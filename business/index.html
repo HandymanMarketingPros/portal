@@ -226,6 +226,9 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .ptile small{display:block;color:#555555;font-weight:400;font-size:13px;overflow-wrap:anywhere}
 .ptile.bad small{color:#B3261E}
 .ptile .link{padding:4px 0;min-height:32px;font-size:13px;text-align:left}
+.photos.tagging{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
+.inp.tag{min-height:40px;padding:6px 8px;font-size:14px}
+.inp.tag.todo{border-color:#007CC2;box-shadow:0 0 0 2px #B9DCF0}
 .pimg{aspect-ratio:1;width:100%;object-fit:cover;border-radius:6px;border:1px solid #E0E4E8;background:#FFFFFF}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -321,10 +324,29 @@ function formatPhone(p){
 function bare(u){return trim(u).replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');}
 function mail(){return '<a href="mailto:'+SUPPORT+'">'+SUPPORT+'</a>';}
 
+// Progress is kept in two places: on this device straight away, and in our database a moment later so they can
+// stop on their phone and finish on a computer. If the second one fails, the first still has it.
+var draftTimer=null,draftSent='';
 function save(){
+  if(state){state.t=Date.now();}
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  if(draftTimer){clearTimeout(draftTimer);}
+  draftTimer=setTimeout(pushDraft,1500);
+}
+function pushDraft(leaving){
+  if(draftTimer){clearTimeout(draftTimer);draftTimer=null;}
+  if(!state||state.sent||sending){return;}
+  var body;
+  try{body=JSON.stringify({action:'save_draft',draft:state});}catch(e){return;}
+  if(body===draftSent||body.length>250000){return;}
+  draftSent=body;
+  try{
+    fetch(API+'?k='+encodeURIComponent(code),{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:!!leaving&&body.length<60000})
+      .then(function(res){if(!res.ok){draftSent='';}},function(){draftSent='';});
+  }catch(e){draftSent='';}
 }
 function dropSaved(){
+  if(draftTimer){clearTimeout(draftTimer);draftTimer=null;}
   try{localStorage.removeItem(KEY);}catch(e){}
 }
 function post(body){
@@ -433,16 +455,23 @@ function fresh(){
   };
 }
 
-// Progress saved earlier on this device wins over what we pre-filled, if it still fits this page.
-function restore(){
-  var s=null;
-  try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){s=null;}
-  if(!s||s.v!==2){return;}
+// Progress saved earlier wins over what we pre-filled, if it still fits this page. It can come from this device
+// or from our database (saved from any device); whichever was saved last is used.
+function fits(s){
+  if(!s||typeof s!=='object'||s.v!==2){return false;}
   var all=['basics','logo','services','details','area','praise','slogan','about','design','gaps','domain'];
   for(var i=0;i<all.length;i++){
-    if(!s[all[i]]||typeof s[all[i]]!=='object'){return;}
+    if(!s[all[i]]||typeof s[all[i]]!=='object'){return false;}
   }
-  if(!Array.isArray(s.services.on)||!Array.isArray(s.area.cities)||!Array.isArray(s.praise.on)||!s.details.per||!s.gaps.a){return;}
+  return Array.isArray(s.services.on)&&Array.isArray(s.area.cities)&&Array.isArray(s.praise.on)&&!!s.details.per&&!!s.gaps.a;
+}
+function restore(){
+  var here=null,ours=D&&D.draft;
+  try{here=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){here=null;}
+  if(!fits(here)){here=null;}
+  if(!fits(ours)){ours=null;}
+  var s=ours&&(!here||(+ours.t||0)>(+here.t||0))?ours:here;
+  if(!s){return;}
   s.sent=false;
   state=s;
 }
@@ -492,8 +521,9 @@ function ensure(name){
   return per[name];
 }
 function priceOf(p){return p.min||trim(p.custom);}
-// A service is finished once it has a price. Services can be done in any order.
-function svcDone(name){var p=state.details.per[name];return !!(p&&priceOf(p));}
+// A service is finished once they say it is, by pressing the button under it. A price is welcome but not
+// required. Services can be done in any order.
+function svcDone(name){var p=state.details.per[name];return !!(p&&p.done);}
 // The next unfinished service after this one, wrapping round to the start. -1 when every other one is done.
 function nextUnfinished(from){
   var list=svcList();
@@ -527,7 +557,7 @@ function summary(id){
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
       return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We will set your name in clean type.');
     case 'services':return s.on.length+' services';
-    case 'details':var st=detailStats();return st.priced+' services priced \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
+    case 'details':var st=detailStats();return st.n+' services \u00b7 '+st.priced+' with a price \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
     case 'area':var n=s.cities.filter(function(c){return c.on;}).length;return trim(s.primary.split(',')[0])+(n?' plus '+n+' nearby '+(n===1?'town':'towns'):'');
     case 'praise':return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean).join(', ')||'Nothing featured';
     case 'slogan':return sloganText()||'No slogan for now';
@@ -588,6 +618,55 @@ function fileTiles(list){
       +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">Remove</button>')
       +'</div>';
   }).join('')+'</div>';
+}
+// The same photos, each with a picker for the service it shows. Used by the "Photos of your work" card.
+function tagTiles(list,services){
+  return '<div class="photos tagging">'+list.map(function(f){
+    var idx=files.indexOf(f);
+    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
+    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:'');
+    var opts=services.slice();
+    if(f.label&&opts.indexOf(f.label)===-1){opts.push(f.label);}
+    var pick=f.status==='done'
+      ?'<label class="sr" for="f-tag-'+idx+'">Which service does '+esc(f.name)+' show?</label>'
+        +'<select class="inp tag'+(f.label?'':' todo')+'" id="f-tag-'+idx+'" data-tag="'+idx+'">'
+        +'<option value="">Which service is this?</option>'
+        +opts.map(function(n){return '<option value="'+esc(n)+'"'+(f.label===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')
+        +'<option value="Team">You and your team</option></select>'
+      :'';
+    return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
+      +(line?'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>':'')
+      +pick
+      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">Remove</button>')
+      +'</div>';
+  }).join('')+'</div>';
+}
+function tagFile(i,label){
+  var f=files[i];
+  if(!f||f.kind!=='photo'||f.status!=='done'){return;}
+  f.label=label||'';
+  if(f.id){post({action:'label_file',file_id:f.id,label:f.label}).catch(function(){});}
+}
+function bWorkPhotos(){
+  var list=svcList();
+  var work=filesOf('photo').filter(function(f){return f.label!=='Team';});
+  var good=work.filter(function(f){return f.status==='done';});
+  var covered=list.filter(function(n){return good.some(function(f){return f.label===n;});}).length;
+  var loose=good.filter(function(f){return !f.label;}).length;
+  var h='<div class="card" id="card-photos"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of your work</h2>'
+    +'<p class="src">Optional, and worth it</p></div>'
+    +'<p class="lead">Add a batch of job photos from your phone, then tell us which service each one shows. Real photos of your own work beat stock photos every time.</p>';
+  if(work.length){
+    h+='<p class="hint" style="margin:0 0 12px">'
+      +(list.length?'You have photos for '+covered+' of your '+list.length+' services.':'')
+      +(loose?' '+loose+(loose===1?' photo still needs':' photos still need')+' a service.':'')+'</p>'
+      +tagTiles(work,list)+'<div style="margin-top:12px">';
+  }else{
+    h+='<div>';
+  }
+  h+=fileBtn('f-work-photos',work.length?'Add more photos':'Add photos','photo','',true)+'</div>'
+    +'<p class="hint">Photos you add inside a service show up here too, already matched.</p></div>';
+  return h;
 }
 function fileBtn(id,text,kind,label,multiple,cls){
   return '<label class="btn '+(cls||'slim')+' file" for="'+id+'">'+esc(text)
@@ -684,12 +763,13 @@ function bDetails(){
     h+='<p class="hint">'+(short?short+' of your '+list.length+' services still '+(short===1?'needs':'need')+' photos.':'Every service has photos now.')+'</p>';
   }
 
-  var nx=nextUnfinished(i),need=priceOf(p)?'':' disabled';
+  var nx=nextUnfinished(i);
   h+='<div class="actions">'
-    +(nx===-1?'<button class="btn primary" data-need-price data-act="ok" data-id="details"'+need+'>Done with services</button>'
-             :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service: '+esc(list[nx])+'</button>')
+    +(nx===-1?'<button class="btn primary" data-act="ok" data-id="details">Done with services</button>'
+             :'<button class="btn primary" data-act="dNext" data-id="details">Done with '+esc(low)+'. Next: '+esc(list[nx])+'</button>')
     +'</div>'
-    +'<p class="hint">Pick a price to finish a service and it gets a check mark. Do them in any order by tapping a name at the top. '
+    +'<p class="hint">Tap Done when a service looks right and it gets a check mark. Do them in any order by tapping a name at the top. '
+    +'A price helps, but you can leave it blank. '
     +(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')
     +' Nothing is sent until you finish the whole page.</p>';
   return h;
@@ -1009,6 +1089,7 @@ function render(focusSel){
       +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
   });
 
+  if(MODE!=='setup'){h+=bWorkPhotos();}
   var team=filesOf('photo','Team');
   h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
     +'<p class="src">Optional, and worth it</p></div>'
@@ -1101,8 +1182,10 @@ function confirmCard(id){
   if(id==='details'){
     var names=svcList();
     if(!names.length){return;}
+    // Pressing "Done with services" also finishes the service they are looking at.
+    ensure(curSvc()).done=true;
     for(var k=0;k<names.length;k++){
-      if(!priceOf(ensure(names[k]))){s.step=k;save();render();goTo('card-details');return;}
+      if(!ensure(names[k]).done){s.step=k;save();render();goTo('card-details');return;}
     }
   }
   if(id==='area'){
@@ -1210,6 +1293,7 @@ function collect(){
     domain_registrar:own&&own===s.domain.name?trim(s.domain.registrar):'',
     domain_wanted:s.domain.help?trim(s.domain.wanted):'',
     team_photos:teamPhotos,
+    work_photos_unmatched:filesOf('photo','').filter(function(f){return f.status==='done';}).length,
     signed_off:ORDER.slice()
   };
 }
@@ -1276,7 +1360,8 @@ app.addEventListener('click',function(e){
       sel='#f-details-dq';
       break;
     case 'dNext':
-      if(!p||!priceOf(p)){return;}
+      if(!p){return;}
+      p.done=true;
       i=nextUnfinished(s.step);
       if(i>-1){s.step=i;}
       s.dq='';s.da='';
@@ -1325,10 +1410,6 @@ app.addEventListener('input',function(e){
       dp.custom=t.value;dp.min='';
       var pc=app.querySelectorAll('#card-details [data-act="dPrice"]');
       for(var a=0;a<pc.length;a++){pc[a].setAttribute('aria-pressed','false');}
-      var nb=app.querySelector('#card-details [data-need-price]');
-      if(nb){nb.disabled=!trim(t.value);}
-      var cur=app.querySelector('#card-details .stepbtn[aria-current="step"]');
-      if(cur){cur.className='stepbtn'+(trim(t.value)?' ok':'');}
     }else{
       dp.faqs[+t.dataset.dfaq].a=t.value;
     }
@@ -1365,12 +1446,23 @@ app.addEventListener('keydown',function(e){
 
 app.addEventListener('change',function(e){
   var t=e.target,kind=t&&t.dataset?t.dataset.file:'';
+  if(state&&!state.sent&&t&&t.dataset&&t.dataset.tag!==undefined){
+    tagFile(+t.dataset.tag,t.value);
+    save();
+    render('#'+t.id);
+    return;
+  }
   if(!state||state.sent||!kind||!t.files||!t.files.length){return;}
   var label=t.dataset.label||'';
   for(var x=0;x<t.files.length;x++){uploadOne(kind,label,t.files[x]);}
   if(kind==='logo'){state.logo.choice='';}
   save();
   render();
+});
+
+// Leaving the page or switching apps: send the latest progress now instead of waiting.
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'&&draftTimer){pushDraft(true);}
 });
 
 /* ---------- loading ---------- */

@@ -55,6 +55,13 @@ service name in `label`).
 
 After they send it, the page shows what they signed off, read-only, with the portal menu.
 
+- **Progress is saved as they go, in two places:** on their device straight away, and in the database
+  (`onboarding_profiles.draft`) a moment after they stop typing, so they can start on a phone and finish
+  on a computer. The page uses whichever copy was saved last. Sending the answers clears it.
+- **A service is finished when they press Done on it.** A price is welcome but not required.
+- **Photos of your work:** one card where they add a batch of photos and pick the service each one shows.
+  It is the same pool as the photos added inside a service and the team photos: a photo's `label` in
+  `onboarding_files` is the service name, `Team`, or empty when they have not said yet.
 - The services a client can pick come from the `onboarding_services` table.
 - The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
 - The standing "things only you know" questions are the first five entries of `GAPS` in `setup()`. The fifth asks which job software (CRM) they use; it is saved as `crm` in their answers.
@@ -113,7 +120,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 ## Where the data comes from (Supabase functions)
 
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
-- `onboarding`: everything on Your business (read, send, uploads).
+- `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 
 ## Giving an existing client a link (in Supabase)
 
