@@ -60,6 +60,20 @@ After they send it, the page shows what they signed off, read-only, with the por
 - The standing "things only you know" questions are the first four entries of `GAPS` in `setup()`.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 
+### Setup pages for existing clients
+
+An existing client can be given a "setup" page: the same prices, questions and photos flow, for the
+services already on their site, plus a real checklist on Home. It is one row in `onboarding_profiles`
+with `kind = 'setup'` and a `setup` column like this:
+
+    {"services": ["Drywall Repair", "Light Plumbing"],      -- the service pages on their site, by their names
+     "have_photos": ["Light Plumbing"],                      -- services we already have real photos for
+     "done": ["Hero photo", "Google Business Profile access"], -- shown under "Already taken care of"
+     "need": ["faqs", "pricing", "service_photos"]}          -- shown under "Still need from you"
+
+Insert the row with `status = 'queued'` and the research drafts two questions per service from their
+site. A setup page never locks the client's portal.
+
 ## Where the data comes from (Supabase functions)
 
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.

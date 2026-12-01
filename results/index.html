@@ -71,7 +71,7 @@
         el('li', null, [
           el('h3', null, 'Photos'),
           el('p', null, 'Showing the people behind the business brings more calls. Real photos of your own work beat stock photos every time.'),
-          (b.state === 'todo' || b.state === 'preparing')
+          (b.state === 'todo' || b.state === 'preparing' || b.state === 'setup')
             ? el('a', { class: 'more end', href: H.href('/business/') }, 'Add photos')
             : el('span', { class: 'pill soon end' }, 'Adding photos here is coming soon')
         ])
