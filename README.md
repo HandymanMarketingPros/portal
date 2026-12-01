@@ -115,6 +115,12 @@ back to the general page.
   plan includes the AI Receptionist add-on (`client_plan_fee`). For everyone else the tile is greyed
   out and says "Not included in your current plan".
 
+- **Their marketing hub.** A client with email marketing set up has a hub at `marketing.<their domain>`.
+  When it is there, "Ask for a review" gains a "Send a review request" button (`/review-request`) and a
+  "Your monthly newsletter" tile appears (`/`). Nobody types this in: the `portal-hub-check` function asks
+  each higher-plan client's hub once a day and notes the answer in `portal_marketing_hubs`. The links show
+  while the hub has answered in the last 4 days.
+
 The Results page tells a client their numbers are in the monthly report only when they pay more than
 $50 a month, since those are the clients who get that report.
 
@@ -146,6 +152,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
+- `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their
   research is ready, with an hourly safety net; it is not called by any page).
 

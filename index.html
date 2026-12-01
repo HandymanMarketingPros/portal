@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=6b912820a1">
+<link rel="stylesheet" href="/assets/portal.css?v=cc01a6abb2">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -270,7 +270,7 @@
   /* ---------- your links ---------- */
 
   function copyButton(value) {
-    var btn = el('button', { class: 'btn btn-quiet end', type: 'button' }, 'Copy link');
+    var btn = el('button', { class: 'btn btn-quiet', type: 'button' }, 'Copy link');
     btn.addEventListener('click', function () {
       var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy link'; }, 2500); };
       var byHand = function () {
@@ -288,10 +288,13 @@
   function linksCard(posts, d) {
     var form = H.projectFormUrl(posts), links = d.links || {};
     var review = https(links.review), pageForm = d.pro ? https(links.page_request) : '';
+    // Clients with email marketing set up have a hub of their own: the monthly newsletter, and a page that
+    // emails a review request to a customer for them.
+    var newsletter = https(links.newsletter_hub), reviewForm = https(links.review_request);
     return el('section', { class: 'card', style: 'gap:20px' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
         el('h2', null, 'Your links'),
-        el('p', { class: 'muted' }, 'The three you’ll use most, always in the same place.')
+        el('p', { class: 'muted' }, 'The ones you’ll use most, always in the same place.')
       ]),
       el('ul', { class: 'tiles' }, [
         el('li', null, [
@@ -302,14 +305,24 @@
         ]),
         el('li', null, [
           el('h3', null, 'Ask for a review'),
-          el('p', null, 'Text or email this link to a happy customer. It opens your Google review box.'),
+          el('p', null, reviewForm
+            ? 'Enter a happy customer’s first name and email and we send the request for you. Or text them your link yourself.'
+            : 'Text or email this link to a happy customer. It opens your Google review box.'),
           review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
-          review ? copyButton(review) : el('span', { class: 'pill soon end' }, 'Coming soon')
+          el('div', { class: 'tile-actions end' }, [
+            reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Send a review request') : null,
+            review ? copyButton(review) : (reviewForm ? null : el('span', { class: 'pill soon' }, 'Coming soon'))
+          ])
         ]),
+        newsletter ? el('li', null, [
+          el('h3', null, 'Your monthly newsletter'),
+          el('p', null, 'Add your owner update, see the projects going in this month’s newsletter, and send yourself a test copy.'),
+          el('a', { class: 'btn btn-quiet end', href: newsletter, target: '_blank', rel: 'noopener noreferrer' }, 'Open newsletter hub')
+        ]) : null,
         el('li', { class: pageForm ? null : 'locked' }, [
           el('h3', null, 'Add a service or city page'),
           el('p', null, 'Tell us about one service you want more of, or one town you work in, and we’ll build a page for it.'),
-          pageForm ? el('a', { class: 'btn btn-quiet end', href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Open the page request form')
+          pageForm ? el('a', { class: 'btn btn-quiet end', href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
                    : el('span', { class: 'pill soon end' }, 'Not included in your current plan')
         ])
       ]),
