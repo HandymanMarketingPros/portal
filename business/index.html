@@ -226,6 +226,8 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .ptile small{display:block;color:#555555;font-weight:400;font-size:13px;overflow-wrap:anywhere}
 .ptile.bad small{color:#B3261E}
 .ptile .link{padding:4px 0;min-height:32px;font-size:13px;text-align:left}
+.cqs{display:grid;gap:18px}
+.cq-q{margin:0 0 8px}
 .found-note{margin-top:10px;font-weight:500}
 .found-note .link{padding:4px 0;min-height:32px}
 .photos.tagging{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
@@ -298,6 +300,8 @@ var D=null;            // what the server sent
 var state=null;        // the owner's progress and answers
 var files=[];          // uploads: {id, kind, label, name, status: 'up'|'done'|'bad', err, url}
 var ORDER=[],META={},GAPS=[],SERVICES_ALL=[],FOUND={},FAQS={},PRAISE=[],SLOGANS=[];
+// The questions every customer asks, whatever the service (the standard_faqs table): [{key, question, options, hint}]
+var COMMON=[];
 var sending=false,sendError='',tries=0;
 // 'onboarding' = a new client's full punch list. 'setup' = an existing client finishing prices, questions and
 // photos for the services already on their site (SETUP lists those services and what we already have).
@@ -414,6 +418,12 @@ function setup(d){
   ORDER=['basics','logo','services','details','area'];
   if(PRAISE.length){ORDER.push('praise');}
   ORDER=ORDER.concat(['slogan','about','design','gaps','domain']);
+  COMMON=(Array.isArray(d.common_questions)?d.common_questions:[]).filter(function(q){
+    return q&&/^[a-z0-9_]+$/.test(q.key||'')&&trim(q.question);
+  }).map(function(q){
+    return {key:q.key,question:trim(q.question),options:(Array.isArray(q.options)?q.options:[]).map(trim).filter(Boolean),hint:trim(q.hint)};
+  });
+  if(COMMON.length){ORDER.splice(ORDER.indexOf('gaps')+1,0,'common');}
   if(MODE==='setup'){ORDER=['details'];}
 
   var hasBio=trim((d.prefill||{}).bio)!=='';
@@ -430,6 +440,7 @@ function setup(d){
     about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
     design:{t:'Pick your site design',src:'Shown with your business name'},
     gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We could not find these anywhere'},
+    common:{t:'Questions every customer asks',src:'Tap an answer. Skip any that do not apply'},
     domain:{t:'Your domain',src:'The address people type to reach your site'}
   };
 }
@@ -463,6 +474,7 @@ function fresh(){
     about:{status:'open',editing:!trim(P.bio),edited:false,text:P.bio||''},
     design:{status:'open',pick:''},
     gaps:{status:'open',step:0,a:{},hidePrices:false},
+    common:{status:'open',a:{}},
     domain:{status:'open',wrong:false,err:'',name:bare(P.domain),registrar:P.domain_registrar||'',fix:'',help:false,wanted:''}
   };
 }
@@ -484,6 +496,8 @@ function restore(){
   if(!fits(ours)){ours=null;}
   var s=ours&&(!here||(+ours.t||0)>(+here.t||0))?ours:here;
   if(!s){return;}
+  // Progress saved before this card existed still fits; it just has no answers for it yet.
+  if(!s.common||typeof s.common!=='object'||!s.common.a||typeof s.common.a!=='object'){s.common={status:'open',a:{}};}
   s.sent=false;
   state=s;
 }
@@ -578,6 +592,7 @@ function summary(id){
     case 'about':var t=s.text.replace(/\s+/g,' ');return t.length>70?t.slice(0,70)+'\u2026':t;
     case 'design':return s.pick+' design';
     case 'gaps':return gapsAnswered()+' of '+GAPS.length+' answered';
+    case 'common':return commonAnswers().length+' of '+COMMON.length+' answered';
     case 'domain':return s.help?'We will help you choose one':domainName()+(s.registrar&&!s.wrong&&s.name?' at '+s.registrar:'');
   }
   return '';
@@ -730,10 +745,41 @@ function bServices(){
     +(nFound?'<button class="btn" data-act="svcAll" data-id="services">'+(s.showAll?'Show fewer':'Show every service')+'</button>':'')+'</div>';
 }
 
+// One answer per standard question: the quick answer they tapped, plus anything they typed.
+function commonAnswers(){
+  var a=state.common.a;
+  return COMMON.map(function(q){
+    var x=a[q.key]||{},pick=q.options.indexOf(x.pick)>-1?x.pick:'',text=trim(x.text);
+    return {key:q.key,question:q.question,choice:pick,detail:text,answer:pick&&text?pick+'. '+text:(pick||text)};
+  }).filter(function(x){return x.answer;});
+}
+function commonList(){
+  var a=state.common.a;
+  return '<div class="cqs">'+COMMON.map(function(q,k){
+    var x=a[q.key]||{};
+    return '<div class="cq"><p class="cq-q"><strong>'+esc(q.question)+'</strong></p>'
+      +(q.options.length?'<div class="chips">'+q.options.map(function(o,i){
+          return '<button class="chip" aria-pressed="'+(x.pick===o)+'" data-act="cq" data-id="common" data-v="'+k+':'+i+'">'+esc(o)+'</button>';
+        }).join('')+'</div>':'')
+      +'<label class="lbl" for="f-cq-'+k+'"'+(q.options.length?' style="margin-top:8px"':'')+'><span class="sr">'+esc(q.question)+' Your answer</span>'
+      +'<input class="inp" id="f-cq-'+k+'" data-cq="'+k+'" value="'+esc(x.text||'')+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'"></label></div>';
+  }).join('')+'</div>';
+}
+function bCommon(){
+  return '<p class="lead">Callers ask these every week, whatever the job. Your answers go on your website and help whoever picks up your phone.</p>'
+    +commonList()
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="common">Done</button></div>'
+    +'<p class="hint">Not sure about one? Leave it blank and move on.</p>';
+}
 // Every service's drafted questions on one page, for a client who is only checking their FAQs.
 function bFaqList(){
   var list=svcList(),d=state.details,h='';
   if(!list.length){return '<p class="lead">We have no services on file for you yet. Email '+mail()+' and we will sort it out.</p>';}
+  if(COMMON.length){
+    h+='<h3 class="sub">About your business</h3>'
+      +'<p class="hint" style="margin:0 0 10px">Callers ask these every week, whatever the job. Tap an answer and skip any that do not apply.</p>'+commonList()
+      +'<h3 class="sub" style="margin-top:28px">About each service</h3>';
+  }
   h+='<p class="lead">Fix any answer that is off, switch off any question you do not want on your site, and add the ones customers really ask.</p>';
   list.forEach(function(n,k){
     var p=ensure(n);
@@ -961,7 +1007,7 @@ function bDomain(){
     +(s.name?'<button class="btn" data-act="domBack" data-id="domain">Go back</button>':'')+'</div>';
 }
 
-var BODY={basics:bBasics,logo:bLogo,services:bServices,details:bDetails,area:bArea,praise:bPraise,slogan:bSlogan,about:bAbout,design:bDesign,gaps:bGaps,domain:bDomain};
+var BODY={basics:bBasics,logo:bLogo,services:bServices,details:bDetails,area:bArea,praise:bPraise,slogan:bSlogan,about:bAbout,design:bDesign,gaps:bGaps,common:bCommon,domain:bDomain};
 
 /* ---------- the portal menu (shown once this page is no longer a job to finish) ---------- */
 
@@ -1008,11 +1054,18 @@ function showRecord(d){
   function list(items){return items.length?'<ul class="rec">'+items.join('')+'</ul>':'';}
   function plural(n,one,many){return n+' '+(n===1?one:many);}
 
+  function commonCard(ans){
+    var rows=(ans.common_faqs||[]).filter(function(q){return q&&trim(q.question)&&trim(q.answer);});
+    return card('Questions every customer asks',list(rows.map(function(q){
+      return '<li><strong>'+esc(q.question)+'</strong><small>'+esc(q.answer)+'</small></li>';
+    })));
+  }
   // An existing client who sent a setup page (their FAQs, say) sees just what they sent, not a new client's record.
   if(a.kind==='setup'){
     var sd=a.service_details||{};
     h+='<header class="top"><h1>Your business</h1><p>This is what you sent us'+(when?' on '+when:'')
       +'. We add it to your site. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
+    h+=commonCard(a);
     (a.services||[]).forEach(function(n){
       var x=sd[n]||{},qs=(x.faqs||[]).filter(function(f){return f&&trim(f.question);});
       var bits=[];
@@ -1059,6 +1112,8 @@ function showRecord(d){
   var know=facts(row('Minimum',a.minimum_fee)+row('Prices',a.show_prices===false?'Kept off your site':'')
     +row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number)+row('Job software (CRM)',a.crm));
   h+=card('Things only you know',know+(asked.length?(know?'<h3 class="sub">Your answers</h3>':'')+list(asked):''));
+
+  h+=commonCard(a);
 
   h+=card('Your domain',facts(a.domain?row('Domain',a.domain)+row('Registered at',a.domain_registrar)
     :row('Domain','We will help you choose one')+row('Your ideas',a.domain_wanted)));
@@ -1375,6 +1430,7 @@ function collect(){
     domain_registrar:own&&own===s.domain.name?trim(s.domain.registrar):'',
     domain_wanted:s.domain.help?trim(s.domain.wanted):'',
     team_photos:teamPhotos,
+    common_faqs:COMMON.length?commonAnswers():[],
     parts:MODE==='setup'&&Array.isArray(SETUP.parts)?SETUP.parts.slice():null,
     work_photos_unmatched:filesOf('photo','').filter(function(f){return f.status==='done';}).length,
     signed_off:ORDER.slice()
@@ -1444,6 +1500,12 @@ app.addEventListener('click',function(e){
       break;
     case 'dPrice':if(!p){return;}p.min=(p.min===v)?'':v;p.custom='';break;
     case 'dFaq':if(!p){return;}p.faqs[+v].on=!p.faqs[+v].on;break;
+    case 'cq':
+      var ck=String(v).split(':'),cq=COMMON[+ck[0]],co=cq?cq.options[+ck[1]]:'';
+      if(!co){return;}
+      var ca=s.a[cq.key]=s.a[cq.key]||{pick:'',text:''};
+      ca.pick=ca.pick===co?'':co;
+      break;
     case 'fqToggle':
       var fk=String(v).split(':'),fn=svcList()[+fk[0]],ff=fn?ensure(fn).faqs[+fk[1]]:null;
       if(!ff){return;}
@@ -1504,6 +1566,15 @@ app.addEventListener('click',function(e){
 app.addEventListener('input',function(e){
   var t=e.target;
   if(!state||state.sent||!t||!t.dataset){return;}
+  if(t.dataset.cq!==undefined){
+    var cqq=COMMON[+t.dataset.cq];
+    if(cqq){
+      var cqa=state.common.a[cqq.key]=state.common.a[cqq.key]||{pick:'',text:''};
+      cqa.text=t.value;
+      save();
+    }
+    return;
+  }
   if(t.dataset.fq!==undefined){
     var fname=svcList()[+t.dataset.fsvc],fitem=fname?ensure(fname).faqs[+t.dataset.fq]:null;
     if(fitem){fitem.a=t.value;save();}
