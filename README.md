@@ -30,6 +30,22 @@ Replace a leaked link: delete the client's row from `portal_links` and insert it
 
 `portal_links.view_count` and `last_viewed_at` show whether a client has opened their page.
 
+## Onboarding review page
+
+`onboarding/index.html` is the page a new client fills in once, in place of the old onboarding form.
+Their link is:
+
+    https://portal.handymanmarketingpros.com/onboarding/?k=<64-character code from onboarding_profiles.token>
+
+When an order arrives, the HMP Brain looks the business up and saves a pre-filled profile. The page
+asks the `onboarding` function for that one profile, the client confirms or fixes it, and their
+answers are saved to `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates
+go to the private `onboarding-uploads` storage bucket and are listed in `onboarding_files`.
+
+- The services a client can tick come from the `onboarding_services` table.
+- The four site designs and their example links are the `DESIGNS` list at the top of the page's script.
+- A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
+
 ## Changing the page
 
-Edit `index.html` and push to `main`. GitHub Pages publishes it within a minute or two.
+Edit `index.html` or `onboarding/index.html` and push to `main`. GitHub Pages publishes it within a minute or two.
