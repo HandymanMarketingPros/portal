@@ -1,867 +1,1294 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Get your website started | Handyman Marketing Pros</title>
+<title>Your new website | Handyman Marketing Pros</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <!--
-  HMP onboarding review page
+  HMP onboarding: "We did our homework"
   Lives at https://portal.handymanmarketingpros.com/onboarding/
 
   A new client's link is this address plus their code:
       https://portal.handymanmarketingpros.com/onboarding/?k=<64-character code from onboarding_profiles.token>
 
-  The page asks the Supabase "onboarding" function for that one client's pre-filled details, lets them
-  confirm or fix them, and sends their answers back. It holds no keys and reads no tables.
+  The page asks the Supabase "onboarding" function for what HMP found about that one business, shows it as a
+  punch list the owner signs off card by card, and sends their answers back. It holds no keys and reads no tables.
 -->
 <style>
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;background:#F5F7FA}
-body{color:#012939;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
-h1,h2,p,ul,fieldset,legend{margin:0;padding:0}
-fieldset{border:0;min-width:0}
-ul{list-style:none}
-a{color:#265D84}a:hover{color:#012939}
-:focus-visible{outline:3px solid #007CC2;outline-offset:2px}
-[hidden]{display:none!important}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.wrap{max-width:820px;margin:0 auto;padding-left:20px;padding-right:20px}
-.bar{background:#012939}
-.bar .wrap{padding-top:18px;padding-bottom:18px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
-.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF}
-.private{font-size:14px;color:#D5E1E8}
-main.wrap{padding-top:36px;padding-bottom:64px;display:flex;flex-direction:column;gap:24px}
-.intro{display:flex;flex-direction:column;gap:12px}
-h1{font-family:Poppins,Arial,sans-serif;font-weight:800;font-size:34px;line-height:1.15}
-.lede{color:#555555;font-size:18px;max-width:660px}
-.card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:20px}
-.card-head{display:flex;gap:14px;align-items:flex-start}
-.card-head>div{display:flex;flex-direction:column;gap:4px;min-width:0}
-.num{flex:0 0 32px;height:32px;border-radius:16px;background:#007CC2;color:#FFFFFF;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
-h2{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:21px;line-height:1.3}
-.muted{color:#555555;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.span2{grid-column:1/-1}
-.field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.field>label,.legend{font-weight:500;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.hint{color:#555555;font-size:14px}
-.req{color:#555555;font-weight:400;font-size:13px}
-.tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:4px;background:#E3F1F9;color:#012939;white-space:nowrap}
-input[type=text],input[type=email],input[type=tel],textarea{width:100%;min-height:48px;padding:11px 12px;border:1px solid #B8C2CC;border-radius:6px;background:#FFFFFF;color:#012939;font:inherit}
-textarea{min-height:96px;resize:vertical}
-input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#B3261E;background:#FFF8F7}
-.err{color:#B3261E;font-size:14px;font-weight:500}
-.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.checks.one{grid-template-columns:minmax(0,1fr)}
-.check{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid #E0E4E8;border-radius:8px;cursor:pointer;min-height:48px;font-weight:400;font-size:16px}
-.check:hover{border-color:#007CC2}
-.check.on{border-color:#007CC2;background:#F2F9FD}
-.check input{flex:0 0 20px;width:20px;height:20px;margin:2px 0 0;accent-color:#007CC2}
-.check>span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
-.check small{color:#555555;font-size:13px}
-.opt{display:flex;flex-direction:column;gap:4px;min-width:0}
-.opt>a{font-size:14px;padding:4px 2px}
-.note{border-radius:8px;padding:14px 18px;background:#F5F7FA;display:flex;flex-direction:column;gap:6px;font-size:15px}
-.note.warn{background:#FFF4C7}
-.note strong{font-weight:500}
-.bullets{list-style:disc;padding-left:20px;display:flex;flex-direction:column;gap:4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 32px;background:#007CC2;color:#FFFFFF;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:17px;border-radius:6px;text-decoration:none;border:0;cursor:pointer}
-.btn:hover{background:#265D84;color:#FFFFFF}
-.btn[disabled]{opacity:.6;cursor:default}
-.btn-quiet{min-height:44px;padding:0 20px;background:#FFFFFF;color:#265D84;border:2px solid #265D84;font-size:15px}
-.btn-quiet:hover{background:#F5F7FA;color:#012939}
-.btn:focus-within{outline:3px solid #007CC2;outline-offset:2px}
-.drop{border:2px dashed #B8C2CC;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.files{width:100%}
-.files li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid #E0E4E8;font-size:15px}
-.files .name{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
-.files .status{color:#555555;font-size:14px}
-.files .status.bad{color:#B3261E}
-.link-btn{background:none;border:0;padding:8px 0;color:#265D84;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
-details>summary{cursor:pointer;font-weight:500;padding:8px 0}
-details>div{display:flex;flex-direction:column;gap:16px;padding-top:8px}
-.send{align-items:flex-start}
-.state{max-width:560px;margin:0 auto;padding:72px 20px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
-.state h1{font-size:30px}
-@media (max-width:600px){h1{font-size:28px}.card{padding:22px 18px}.grid,.checks{grid-template-columns:minmax(0,1fr)}}
+:root{
+  /* Layout: one phone-width column of punch-list cards under a sticky tape-measure progress strip. */
+  --bg:#EDF0F2;
+  --surface:#FFFFFF;
+  --ink:#16202A;
+  --muted:#586573;
+  --line:#D3D9DF;
+  --tape:#F6C915;
+  --tape-ink:#1A1A1A;
+  --tape-edge:#B8930A;
+  --ok:#1B7448;
+  --ok-bg:#E1F2E8;
+  --bad:#A3261C;
+  --focus:#1F5FA8;
+  --font-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --font-body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11161B;
+    --surface:#1A2128;
+    --ink:#E9EDF0;
+    --muted:#9AA6B1;
+    --line:#2E3842;
+    --tape:#F6C915;
+    --tape-ink:#1A1A1A;
+    --tape-edge:#8E7208;
+    --ok:#62CC97;
+    --ok-bg:#17342A;
+    --bad:#F2A29B;
+    --focus:#8DBBF2;
+    color-scheme:dark;
+  }
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:17px;
+  line-height:1.45;
+}
+.wrap{max-width:580px;margin:0 auto;padding:0 16px 56px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.08}
+p{margin:0}
+a{color:var(--ink);text-underline-offset:3px}
+
+.top{padding:26px 0 14px;display:grid;gap:10px}
+.eyebrow{
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:15px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.top h1{font-size:40px;font-weight:700;letter-spacing:.005em}
+.top p{color:var(--muted);max-width:34em}
+
+/* Tape measure progress */
+.tape{
+  position:sticky;top:0;z-index:5;
+  background:var(--bg);
+  padding:10px 0 10px;
+  display:grid;gap:6px;
+}
+.tape-strip{
+  display:flex;
+  height:36px;
+  border:1.5px solid var(--tape-edge);
+  border-radius:4px;
+  overflow:hidden;
+  background:var(--surface);
+}
+.inch{
+  flex:1 1 0;
+  position:relative;
+  border-right:1.5px solid var(--line);
+  background-image:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%);
+  background-size:100% 9px;
+  background-repeat:no-repeat;
+  color:var(--muted);
+}
+.inch:last-child{border-right:0}
+.inch span{
+  position:absolute;right:4px;bottom:1px;
+  font-family:var(--font-display);font-weight:700;font-size:15px;
+  font-variant-numeric:tabular-nums;
+}
+.inch.out{
+  background-color:var(--tape);
+  border-right-color:rgba(0,0,0,.6);
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.6) 0 1px,transparent 1px 25%);
+  color:var(--tape-ink);
+}
+.tape-label{
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.tape-label strong{color:var(--ink);font-weight:600}
+
+.list{display:grid;gap:12px;margin-top:8px}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:18px 16px;
+  scroll-margin-top:86px;
+}
+.card-head{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin-bottom:14px}
+.num{
+  grid-row:span 2;align-self:start;
+  min-width:32px;height:32px;padding:0 6px;
+  display:grid;place-items:center;
+  background:var(--tape);color:var(--tape-ink);
+  border-radius:4px;
+  font-family:var(--font-display);font-weight:700;font-size:19px;
+  font-variant-numeric:tabular-nums;
+}
+.card-head h2{font-size:26px;font-weight:600}
+.src{font-size:14px;color:var(--muted)}
+
+.card.done{
+  padding:12px 14px;
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+}
+.tick{
+  width:32px;height:32px;border-radius:4px;
+  background:var(--ok-bg);color:var(--ok);
+  display:grid;place-items:center;font-weight:700;font-size:18px;
+}
+.card.done h2{font-size:20px;font-weight:600}
+.sum{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.link{
+  background:none;border:0;color:var(--ink);
+  font:500 15px var(--font-body);text-decoration:underline;text-underline-offset:3px;
+  padding:10px 4px;min-height:44px;cursor:pointer;
+}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{
+  flex:1 1 140px;
+  font:600 17px var(--font-body);
+  min-height:50px;padding:12px 16px;
+  border-radius:8px;
+  border:1.5px solid var(--ink);
+  background:transparent;color:var(--ink);
+  cursor:pointer;
+}
+.btn.primary{background:var(--tape);border-color:var(--tape-edge);color:var(--tape-ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.slim{flex:0 0 auto;min-height:44px;padding:8px 14px;font-size:15px}
+
+.facts{display:grid;gap:10px;margin:0}
+.facts div{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline}
+.facts dt{color:var(--muted);font-size:14.5px}
+.facts dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+
+.fields{display:grid;gap:12px}
+.fields label,.lbl{display:grid;gap:5px;font-size:14.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inp{
+  width:100%;
+  font:400 17px var(--font-body);
+  padding:11px 12px;
+  border:1.5px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--ink);
+}
+textarea.inp{min-height:190px;resize:vertical;line-height:1.45}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  font:500 15.5px var(--font-body);
+  min-height:44px;padding:8px 13px;
+  border:1.5px solid var(--line);border-radius:999px;
+  background:transparent;color:var(--ink);
+  cursor:pointer;text-align:left;
+}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.chip[aria-pressed="true"]::before{content:"\2713\00a0"}
+.chip .ev{font-weight:400;opacity:.72;font-size:13.5px;margin-left:6px}
+.hint{color:var(--muted);font-size:15px;margin-top:12px}
+.warn{color:var(--bad);font-size:15px;font-weight:500;margin-top:12px}
+.lead{margin-bottom:14px}
+.sub{font-family:var(--font-body);font-weight:600;font-size:15px;color:var(--muted);margin:16px 0 8px}
+
+.note{
+  margin-top:14px;padding:12px;
+  border-left:4px solid var(--tape);
+  background:var(--bg);border-radius:0 6px 6px 0;
+  font-size:15.5px;display:grid;gap:8px;
+}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .inp{flex:1 1 180px;width:auto}
+
+.file{position:relative;display:inline-grid;place-items:center;text-align:center}
+.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.file:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+
+.opts{display:grid;gap:8px}
+.opt{
+  display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;
+  text-align:left;width:100%;
+  font:500 17px var(--font-body);
+  min-height:52px;padding:10px 14px;
+  border:1.5px solid var(--line);border-radius:8px;
+  background:transparent;color:var(--ink);cursor:pointer;
+}
+.opt::before{
+  content:"";width:18px;height:18px;border-radius:50%;
+  border:2px solid var(--muted);
+}
+.opt[aria-checked="true"]{border-color:var(--ink)}
+.opt[aria-checked="true"]::before{border-color:var(--ink);background:radial-gradient(var(--ink) 0 45%,transparent 50%)}
+
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumb{
+  display:grid;gap:8px;padding:8px;text-align:left;
+  border:1.5px solid var(--line);border-radius:10px;
+  background:transparent;color:var(--ink);cursor:pointer;
+  font:600 16px var(--font-body);
+}
+.thumb[aria-checked="true"]{border-color:var(--tape-edge);box-shadow:0 0 0 3px var(--tape)}
+.thumb small{display:block;font-weight:400;font-size:13.5px;color:var(--muted)}
+.pv{
+  aspect-ratio:4/3;border-radius:6px;overflow:hidden;
+  border:1px solid var(--line);
+  display:flex;flex-direction:column;
+}
+/* The four previews picture client sites, so their colors are fixed and do not follow the page theme. */
+.pv i{display:block;font-style:normal;overflow-wrap:anywhere}
+.pv-classic{background:#FFFFFF}
+.pv-classic .bar{height:14%;background:#1F3A5F}
+.pv-classic .mid{flex:1;display:grid;place-content:center;justify-items:center;gap:6px;padding:6px;text-align:center}
+.pv-classic .nm{font:700 13px Georgia,serif;color:#1F3A5F}
+.pv-classic .cta{width:44px;height:10px;background:#F6C915;border-radius:2px}
+.pv-bold{background:#141A21}
+.pv-bold .mid{flex:1;display:grid;align-content:end;gap:7px;padding:10px}
+.pv-bold .nm{font:700 20px var(--font-display);line-height:.95;text-transform:uppercase;color:#FFFFFF}
+.pv-bold .cta{width:56px;height:12px;background:#F6C915}
+.pv-modern{background:#F2F4F6;flex-direction:row}
+.pv-modern .mid{flex:1;display:grid;align-content:center;gap:6px;padding:8px}
+.pv-modern .nm{font:600 12px var(--font-body);color:#16202A;line-height:1.15}
+.pv-modern .cta{width:40px;height:11px;background:#1F3A5F;border-radius:99px}
+.pv-modern .img{flex:0 0 42%;margin:8px 8px 8px 0;background:#1F3A5F;border-radius:10px}
+.pv-sleek{background:#FFFFFF}
+.pv-sleek .bar{height:1px;background:#16202A;margin:12% 10% 0}
+.pv-sleek .mid{flex:1;display:grid;place-content:center;justify-items:center;gap:7px;text-align:center;padding:6px}
+.pv-sleek .nm{font:400 11px var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:#16202A}
+.pv-sleek .cta{width:46px;height:11px;border:1px solid #16202A}
+.examples{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:15px;color:var(--muted);align-items:center}
+.examples a{padding:8px 0}
+
+.step{font-size:14px;color:var(--muted);margin-bottom:6px;font-variant-numeric:tabular-nums}
+.q{font-family:var(--font-display);font-weight:600;font-size:23px;line-height:1.12;margin-bottom:12px}
+
+.send{
+  margin-top:20px;padding:18px 16px;
+  border:1.5px solid var(--ink);border-radius:10px;background:var(--surface);
+  display:grid;gap:12px;
+}
+.send h2{font-size:26px;font-weight:600}
+.send p{color:var(--muted)}
+.send p.warn{color:var(--bad);margin-top:0}
+.next{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:n}
+.next li{display:grid;grid-template-columns:auto 1fr;gap:12px;counter-increment:n}
+.next li::before{
+  content:counter(n);
+  width:26px;height:26px;border-radius:4px;background:var(--tape);color:var(--tape-ink);
+  display:grid;place-items:center;font:700 16px var(--font-display);
+}
+
+.faqs{display:grid;gap:10px}
+.faq{border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px}
+.faq.off{opacity:.55}
+.faq.add{margin-top:10px;border-style:dashed}
+.faq-q{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.faq-q strong{font-weight:600}
+.inp.faq-a{min-height:88px;font-size:16px}
+.chip.mini{flex:0 0 auto;min-height:36px;padding:5px 11px;font-size:14px;white-space:nowrap}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ptile{display:grid;gap:3px;align-content:start;font:500 13.5px var(--font-body)}
+.ptile .ph{
+  aspect-ratio:1;border-radius:6px;border:1.5px solid var(--ok);
+  background:repeating-linear-gradient(135deg,var(--bg) 0 8px,var(--surface) 8px 16px);
+  display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px;padding:4px;overflow-wrap:anywhere;
+}
+.ptile.bad .ph{border-color:var(--bad)}
+.ptile small{display:block;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.ptile.bad small{color:var(--bad)}
+.ptile .link{padding:4px 0;min-height:32px;font-size:13.5px;text-align:left}
+.pimg{aspect-ratio:1;width:100%;object-fit:cover;border-radius:6px;border:1.5px solid var(--ok);background:#FFFFFF}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.state{padding:56px 0 0;display:grid;gap:14px}
+.state h1{font-size:36px;font-weight:700}
+.state p{color:var(--muted)}
+
+@media (max-width:400px){
+  .top h1{font-size:34px}
+  .facts div{grid-template-columns:1fr;gap:0}
+  .card-head h2{font-size:24px}
+  .two{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){
+  .inch{transition:background-color .25s ease}
+}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div class="wrap"><div id="app"></div></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
+
 <script>
-(function () {
-  'use strict';
+(function(){
+'use strict';
 
-  var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/onboarding';
-  var SUPPORT_EMAIL = 'support@handymanmarketingpros.com';
+var API='https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/onboarding';
+var SUPPORT='support@handymanmarketingpros.com';
+var EYEBROW='Handyman Marketing Pros \u00b7 New client setup';
 
-  // The site designs a client can pick from, each with a live example.
-  var DESIGNS = [
-    { name: 'Classic', url: 'https://lifetime-handyman.com/' },
-    { name: 'Bold', url: 'https://midflhandyman.com/' },
-    { name: 'Sleek', url: 'https://professionallyputtogether.com' },
-    { name: 'Modern', url: 'https://restorationbrothers.services/' }
+// The site designs a client can pick from, each with a live example.
+var DESIGNS=[
+  {k:'Classic',cls:'pv-classic',url:'https://lifetime-handyman.com/'},
+  {k:'Bold',cls:'pv-bold',url:'https://midflhandyman.com/'},
+  {k:'Modern',cls:'pv-modern',url:'https://restorationbrothers.services/'},
+  {k:'Sleek',cls:'pv-sleek',url:'https://professionallyputtogether.com'}
+];
+var PRICES=['Just my visit minimum','$150','$250','$500','$1,000+'];
+var DOMAIN_OWN='I have already purchased a domain.';
+var DOMAIN_HELP='I need help choosing a domain.';
+var FILE_TYPES='.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.svg,.pdf,.ai,.eps';
+var MAX_FILE_BYTES=25*1024*1024;
+
+var app=document.getElementById('app');
+var code=(function(){
+  var m=/[?&]k=([a-f0-9]{64})(?:&|$)/.exec(window.location.search||'');
+  return m?m[1]:'';
+})();
+var KEY='hmp-onboarding-v2-'+code.slice(0,16);
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var D=null;            // what the server sent
+var state=null;        // the owner's progress and answers
+var files=[];          // uploads: {id, kind, label, name, status: 'up'|'done'|'bad', err, url}
+var ORDER=[],META={},GAPS=[],SERVICES_ALL=[],FOUND={},FAQS={},PRAISE=[],SLOGANS=[];
+var sending=false,sendError='',tries=0;
+
+/* ---------- small helpers ---------- */
+
+function esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function trim(v){return typeof v==='string'?v.replace(/^\s+|\s+$/g,''):'';}
+// "Sycamore (named on our call)" -> {name:'Sycamore', note:'named on our call'}
+function splitNote(text){
+  var m=/^(.*?)\s*\(([^()]*)\)\s*$/.exec(trim(text));
+  return m&&trim(m[1])?{name:trim(m[1]),note:trim(m[2])}:{name:trim(text),note:''};
+}
+// Notes written about the owner read better on their own page as "you".
+function toYou(text){
+  return String(text||'').replace(/\b(their|his|her)\b/gi,'your').replace(/\bhim\b/gi,'you').replace(/\b(the )?sales call\b/gi,'our call with you');
+}
+function formatPhone(p){
+  var d=String(p||'').replace(/\D/g,'');
+  if(d.length===11&&d.charAt(0)==='1'){d=d.slice(1);}
+  return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):trim(p);
+}
+function bare(u){return trim(u).replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');}
+function mail(){return '<a href="mailto:'+SUPPORT+'">'+SUPPORT+'</a>';}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+}
+function dropSaved(){
+  try{localStorage.removeItem(KEY);}catch(e){}
+}
+function post(body){
+  return fetch(API+'?k='+encodeURIComponent(code),{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  }).then(function(res){
+    return res.json().catch(function(){return {};}).then(function(j){j.httpStatus=res.status;return j;});
+  });
+}
+
+/* ---------- turning what we found into the punch list ---------- */
+
+function setup(d){
+  D=d;
+  var F=d.found||{},R=F.reviews||{};
+  SERVICES_ALL=(d.service_list||[]).slice();
+  FOUND={};
+  (F.services||[]).forEach(function(s){
+    if(!s||!s.name){return;}
+    FOUND[s.name]=toYou(s.evidence||'');
+    if(SERVICES_ALL.indexOf(s.name)===-1){SERVICES_ALL.push(s.name);}
+  });
+  // Drafted questions arrive as "Service | Question | Answer".
+  FAQS={};
+  (F.service_faqs||[]).forEach(function(line){
+    var p=String(line).split('|');
+    if(p.length<3){return;}
+    var n=trim(p[0]),q=trim(p[1]),a=trim(p.slice(2).join('|'));
+    if(!n||!q||!a){return;}
+    (FAQS[n]=FAQS[n]||[]).push([q,a]);
+  });
+  var themes=(R.themes||[]).map(function(t){var s=splitNote(toYou(t));return {t:s.name,ev:s.note};}).filter(function(p){return p.t;});
+  var extras=(F.differentiators||[]).map(function(t){return trim(toYou(t));})
+    .filter(function(t){return t&&!/\breviews?\b/i.test(t);})
+    .map(function(t){return {t:t,ev:''};});
+  PRAISE=themes.concat(extras);
+  SLOGANS=(F.slogan_options||[]).map(function(s){return splitNote(s).name;}).filter(Boolean);
+
+  GAPS=[
+    {f:'minFee',q:'Do you charge a minimum for a visit?',opts:['No minimum','$75','$95','$150','More than $150'],ph:'Or type your minimum',prices:true},
+    {f:'moreOf',q:'Which jobs do you wish you got more of? Any you would rather not get?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
+    {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
+    {f:'license',q:'Your contractor license number, if you have one',ph:'License number',opts:['Not required for my work']}
   ];
-  var DOMAIN_OWN = 'I have already purchased a domain.';
-  var DOMAIN_HELP = 'I need help choosing a domain.';
-  var LOGO_UPLOAD = 'Upload here';
-  var LOGO_SITE = 'Pull from my current website';
-  var LOGO_NONE = 'I do not have a logo';
-  var SLOGAN_OWN = '__own';
-  var SLOGAN_NONE = '__none';
-  var FILE_TYPES = '.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.svg,.pdf,.ai,.eps';
-  var MAX_FILE_BYTES = 25 * 1024 * 1024;
-  var SEND_LABEL = 'Send to my HMP team';
+  (F.questions||[]).map(trim).filter(Boolean).slice(0,3).forEach(function(q,i){
+    GAPS.push({f:'q'+i,q:toYou(q),ph:'Your answer',asked:q});
+  });
 
-  var app = document.getElementById('app');
-  var code = (function () {
-    var m = /[?&]k=([a-f0-9]{64})(?:&|$)/.exec(window.location.search || '');
-    return m ? m[1] : '';
-  })();
-  var DRAFT_KEY = 'hmp-onboarding-' + code.slice(0, 16);
+  ORDER=['basics','logo','services','details','area'];
+  if(PRAISE.length){ORDER.push('praise');}
+  ORDER=ORDER.concat(['slogan','about','design','gaps','domain']);
 
-  var data = null;      // what the server sent
-  var A = {};           // the client's answers so far
-  var files = [];       // {id, kind, name, status: 'uploading' | 'done' | 'error', error}
-  var fileLists = {};   // kind -> <ul>
-  var towns = [];       // [{name, note, suggested}]
-  var checks = [];      // required-field checks, run when sending
-  var sectionNo = 0;
-  var sending = false;
-  var tries = 0;
+  var hasBio=trim((d.prefill||{}).bio)!=='';
+  var words=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+  META={
+    basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
+    logo:{t:'Your logo',src:'We need this one from you'},
+    services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, your listings, your reviews and our call':'Tap what you do'},
+    details:{t:'Prices, questions and photos',src:'One service at a time'},
+    area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
+    praise:{t:themes.length?'What customers say about you':'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):'Drafted from what we found'},
+    slogan:{t:'Your slogan',src:SLOGANS.length?'Found and drafted for you':'Yours to write'},
+    about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
+    design:{t:'Pick your site design',src:'Shown with your business name'},
+    gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We could not find these anywhere'},
+    domain:{t:'Your domain',src:'The address people type to reach your site'}
+  };
+}
 
-  /* ---------- small helpers ---------- */
+function fresh(){
+  var P=D.prefill||{},F=D.found||{};
+  var home=[trim(P.primary_city),trim(P.primary_state)].filter(Boolean).join(', ');
+  var cities=[],seen={};
+  seen[trim(P.primary_city).toLowerCase()]=true;
+  function addCity(text,found){
+    var t=splitNote(text),k=t.name.toLowerCase();
+    if(!t.name||seen[k]||/\bcounty$/i.test(t.name)){return;}
+    seen[k]=true;
+    cities.push({n:t.name,ev:found?toYou(t.note):'nearby',on:found});
+  }
+  (F.towns_confirmed||[]).forEach(function(t){addCity(t,true);});
+  (F.towns_suggested||[]).forEach(function(t){addCity(t,false);});
+  return {
+    v:2,
+    basics:{status:'open',editing:false,edited:false,err:'',
+      name:P.business_name||'',first:P.first_name||'',last:P.last_name||'',
+      phone:formatPhone(P.phone),email:P.email||'',site:bare(P.current_website),
+      street:P.mailing_street||'',city:P.mailing_city||'',st:P.mailing_state||'',zip:P.mailing_zip||'',
+      google:P.google_profile||'',facebook:P.facebook||'',instagram:P.instagram||'',yelp:P.yelp||''},
+    logo:{status:'open',choice:''},
+    services:{status:'open',on:SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined;}),showAll:!Object.keys(FOUND).length,light:true},
+    details:{status:'open',step:0,per:{},dq:'',da:''},
+    area:{status:'open',primary:home,editing:!home,err:'',draft:'',cities:cities},
+    praise:{status:'open',on:[0,1,2].filter(function(i){return i<PRAISE.length;})},
+    slogan:{status:'open',pick:SLOGANS.length?0:-2,own:''},
+    about:{status:'open',editing:!trim(P.bio),edited:false,text:P.bio||''},
+    design:{status:'open',pick:''},
+    gaps:{status:'open',step:0,a:{},hidePrices:false},
+    domain:{status:'open',wrong:false,err:'',name:bare(P.domain),registrar:P.domain_registrar||'',fix:'',help:false,wanted:''}
+  };
+}
 
-  // el('a', {class: 'x', href: '...'}, 'text' | node | [nodes]) -> element. Text is always set as text.
-  function el(tag, attrs, kids) {
-    var node = document.createElement(tag);
-    if (attrs) {
-      Object.keys(attrs).forEach(function (k) {
-        if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) { node.setAttribute(k, attrs[k]); }
-      });
+// Progress saved earlier on this device wins over what we pre-filled, if it still fits this page.
+function restore(){
+  var s=null;
+  try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){s=null;}
+  if(!s||s.v!==2){return;}
+  var all=['basics','logo','services','details','area','praise','slogan','about','design','gaps','domain'];
+  for(var i=0;i<all.length;i++){
+    if(!s[all[i]]||typeof s[all[i]]!=='object'){return;}
+  }
+  if(!Array.isArray(s.services.on)||!Array.isArray(s.area.cities)||!Array.isArray(s.praise.on)||!s.details.per||!s.gaps.a){return;}
+  s.sent=false;
+  state=s;
+}
+
+/* ---------- what the answers add up to ---------- */
+
+function doneCount(){
+  return ORDER.filter(function(id){return state[id].status==='ok';}).length;
+}
+function areaSentence(){
+  var on=state.area.cities.filter(function(c){return c.on;}).map(function(c){return c.n;});
+  var city=trim(state.area.primary.split(',')[0]);
+  if(!city){return '';}
+  if(!on.length){return 'Serving '+city+' and the surrounding area.';}
+  if(on.length===1){return 'Serving '+city+', '+on[0]+' and the surrounding area.';}
+  return 'Serving '+city+', '+on[0]+', '+on[1]+' and the surrounding area.';
+}
+function sloganText(){
+  var s=state.slogan;
+  if(s.pick===-1){return trim(s.own);}
+  if(s.pick===-2){return '';}
+  return SLOGANS[s.pick]||'';
+}
+function filesOf(kind,label){
+  return files.filter(function(f){return f.kind===kind&&(label===undefined||f.label===label);});
+}
+function uploading(){return files.some(function(f){return f.status==='up';});}
+function gapsAnswered(){
+  var g=state.gaps;
+  return GAPS.filter(function(q){
+    return trim(g.a[q.f])||(q.file&&filesOf('insurance').length)||(q.prices&&g.hidePrices);
+  }).length;
+}
+function svcList(){
+  return SERVICES_ALL.filter(function(n){return state.services.on.indexOf(n)>-1;});
+}
+function curSvc(){
+  var list=svcList(),d=state.details;
+  if(d.step>=list.length){d.step=Math.max(0,list.length-1);}
+  return list[d.step];
+}
+function ensure(name){
+  var per=state.details.per;
+  if(!per[name]){
+    per[name]={min:'',custom:'',faqs:(FAQS[name]||[]).map(function(q){return {q:q[0],a:q[1],on:true};})};
+  }
+  return per[name];
+}
+function priceOf(p){return p.min||trim(p.custom);}
+function detailStats(){
+  var out={n:0,priced:0,faqs:0,photos:filesOf('photo').filter(function(f){return f.status==='done';}).length};
+  svcList().forEach(function(n){
+    var p=ensure(n);
+    out.n++;
+    if(priceOf(p)){out.priced++;}
+    out.faqs+=p.faqs.filter(function(f){return f.on;}).length;
+  });
+  return out;
+}
+function domainName(){
+  var s=state.domain;
+  if(s.help){return '';}
+  return (s.wrong||!s.name)?bare(s.fix):s.name;
+}
+
+function summary(id){
+  var s=state[id];
+  switch(id){
+    case 'basics':return s.name+' \u00b7 '+s.phone;
+    case 'logo':
+      var lf=filesOf('logo').filter(function(f){return f.status==='done';});
+      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We will set your name in clean type.');
+    case 'services':return s.on.length+' services';
+    case 'details':var st=detailStats();return st.priced+' services priced \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
+    case 'area':var n=s.cities.filter(function(c){return c.on;}).length;return trim(s.primary.split(',')[0])+(n?' plus '+n+' nearby '+(n===1?'town':'towns'):'');
+    case 'praise':return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean).join(', ')||'Nothing featured';
+    case 'slogan':return sloganText()||'No slogan for now';
+    case 'about':var t=s.text.replace(/\s+/g,' ');return t.length>70?t.slice(0,70)+'\u2026':t;
+    case 'design':return s.pick+' design';
+    case 'gaps':return gapsAnswered()+' of '+GAPS.length+' answered';
+    case 'domain':return s.help?'We will help you choose one':domainName()+(s.registrar&&!s.wrong&&s.name?' at '+s.registrar:'');
+  }
+  return '';
+}
+
+/* ---------- card bodies ---------- */
+
+function inp(id,label,bind,value,extra){
+  return '<label for="'+id+'">'+esc(label)+'<input class="inp" id="'+id+'" data-bind="'+bind+'" value="'+esc(value)+'"'+(extra||'')+'></label>';
+}
+
+function bBasics(){
+  var s=state.basics;
+  if(s.editing){
+    return '<div class="fields">'
+      +inp('f-basics-name','Business name','basics.name',s.name,' autocomplete="organization"')
+      +'<div class="two">'+inp('f-basics-first','Your first name','basics.first',s.first,' autocomplete="given-name"')
+      +inp('f-basics-last','Last name','basics.last',s.last,' autocomplete="family-name"')+'</div>'
+      +inp('f-basics-phone','Phone shown on your site','basics.phone',s.phone,' inputmode="tel" autocomplete="tel"')
+      +inp('f-basics-email','Email','basics.email',s.email,' inputmode="email" autocomplete="email"')
+      +inp('f-basics-site','Current website, if you have one','basics.site',s.site,' inputmode="url"')
+      +inp('f-basics-street','Mailing address','basics.street',s.street,' autocomplete="street-address"')
+      +'<div class="two">'+inp('f-basics-city','City','basics.city',s.city,' autocomplete="address-level2"')
+      +inp('f-basics-st','State or province','basics.st',s.st,' autocomplete="address-level1"')+'</div>'
+      +inp('f-basics-zip','ZIP or postal code','basics.zip',s.zip,' autocomplete="postal-code"')
+      +inp('f-basics-google','Google Business Profile link, if you have it','basics.google',s.google,' inputmode="url"')
+      +inp('f-basics-facebook','Facebook page','basics.facebook',s.facebook,' inputmode="url"')
+      +inp('f-basics-instagram','Instagram','basics.instagram',s.instagram,' inputmode="url"')
+      +'</div>'
+      +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Save</button></div>';
+  }
+  var owner=trim(s.first+' '+s.last);
+  var addr=[trim(s.street),[trim(s.city),trim(s.st)].filter(Boolean).join(', '),trim(s.zip)].filter(Boolean).join(', ');
+  function row(k,v){return trim(v)?'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':'';}
+  return '<dl class="facts">'
+    +row('Name',s.name)+row('Owner',owner)+row('Phone',s.phone)+row('Email',s.email)
+    +row('Website',s.site)+row('Address',addr)
+    +row('Google',bare(s.google))+row('Facebook',bare(s.facebook))+row('Instagram',bare(s.instagram))
+    +'</dl>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Looks right</button>'
+    +'<button class="btn" data-act="edit" data-id="basics">Fix it</button></div>';
+}
+
+function fileTiles(list){
+  return '<div class="photos">'+list.map(function(f){
+    var idx=files.indexOf(f);
+    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
+    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:'Uploaded');
+    return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
+      +'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>'
+      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">Remove</button>')
+      +'</div>';
+  }).join('')+'</div>';
+}
+function fileBtn(id,text,kind,label,multiple,cls){
+  return '<label class="btn '+(cls||'slim')+' file" for="'+id+'">'+esc(text)
+    +'<input type="file" id="'+id+'" accept="'+FILE_TYPES+'"'+(multiple?' multiple':'')+' data-file="'+kind+'"'+(label?' data-label="'+esc(label)+'"':'')+'></label>';
+}
+
+function bLogo(){
+  var s=state.logo,mine=filesOf('logo');
+  if(mine.length){
+    var good=mine.filter(function(f){return f.status==='done';}).length;
+    return '<p class="lead">Got it. This is the logo we will build your site around.</p>'
+      +fileTiles(mine)
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Looks right</button>'
+      +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
+  }
+  var hasSite=!!trim(state.basics.site);
+  return '<p class="lead">Your logo sets the colors for your whole site. The original file from whoever designed it is best. A clear photo of your truck or business card works too.</p>'
+    +'<div class="actions" style="margin-top:0">'+fileBtn('f-logo-file','Upload my logo','logo','',true,'primary')+'</div>'
+    +'<h3 class="sub">No file handy?</h3>'
+    +'<div class="opts" role="radiogroup" aria-label="Other logo options">'
+    +(hasSite?'<button class="opt" role="radio" aria-checked="'+(s.choice==='site')+'" data-act="logoPick" data-id="logo" data-v="site">Use the one on my current website</button>':'')
+    +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I do not have a logo yet</button>'
+    +'</div>'
+    +(s.choice==='none'?'<p class="hint">No problem. We will set your business name in clean type so your site still looks finished.</p>':'')
+    +(s.choice?'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo">Done</button></div>':'');
+}
+
+function bServices(){
+  var s=state.services,nFound=Object.keys(FOUND).length;
+  var names=s.showAll?SERVICES_ALL:SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined||s.on.indexOf(n)>-1;});
+  var chips=names.map(function(n){
+    var on=s.on.indexOf(n)>-1;
+    return '<button class="chip" aria-pressed="'+on+'" data-act="svc" data-id="services" data-v="'+esc(n)+'">'+esc(n)
+      +(FOUND[n]?'<span class="ev">'+esc(FOUND[n])+'</span>':'')+'</button>';
+  }).join('');
+  var trades=s.on.indexOf('Electrical')>-1||s.on.indexOf('Plumbing')>-1;
+  return '<p class="lead">'+(nFound
+      ?'We found evidence of these '+nFound+' services. Tap to remove any you do not want more of, then add the ones we missed.'
+      :'Tap every service you want on your site.')+'</p>'
+    +'<div class="chips">'+chips+'</div>'
+    +(trades?'<div class="note"><span>Electrical and plumbing are licensed trades in most places. We will list them as light electrical and light plumbing unless you tell us otherwise.</span>'
+      +'<div class="chips"><button class="chip" aria-pressed="'+s.light+'" data-act="light" data-id="services">Minor jobs only</button></div></div>':'')
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="services"'+(s.on.length?'':' disabled')+'>Looks right</button>'
+    +(nFound?'<button class="btn" data-act="svcAll" data-id="services">'+(s.showAll?'Show fewer':'Show every service')+'</button>':'')+'</div>';
+}
+
+function bDetails(){
+  var list=svcList(),d=state.details;
+  if(!list.length){return '<p class="lead">Pick at least one service in the card above first.</p>';}
+  var name=curSvc(),p=ensure(name),i=d.step,low=name.toLowerCase(),h='';
+  h+='<p class="step">Service '+(i+1)+' of '+list.length+'</p><p class="q">'+esc(name)+'</p>';
+
+  h+='<h3 class="sub">Smallest '+esc(low)+' job you take</h3><div class="chips">'
+    +PRICES.map(function(o){
+      return '<button class="chip" aria-pressed="'+(p.min===o)+'" data-act="dPrice" data-id="details" data-v="'+esc(o)+'">'+esc(o)+'</button>';
+    }).join('')+'</div>'
+    +'<label class="lbl" for="f-details-custom" style="margin-top:10px">Or type an amount'
+    +'<input class="inp" id="f-details-custom" data-dbind="custom" value="'+esc(p.custom)+'" placeholder="$" inputmode="decimal"></label>';
+
+  h+='<h3 class="sub">Questions customers ask</h3>';
+  if(p.faqs.length){
+    h+='<p class="hint" style="margin:0 0 10px">We drafted these for you. Fix any answer that is wrong.</p><div class="faqs">'
+      +p.faqs.map(function(f,k){
+        return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
+          +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="dFaq" data-id="details" data-v="'+k+'">'+(f.on?'On my site':'Left off')+'</button></div>'
+          +'<label class="lbl" for="f-faq-'+k+'"><span class="sr">Answer</span>'
+          +'<textarea class="inp faq-a" id="f-faq-'+k+'" data-dfaq="'+k+'">'+esc(f.a)+'</textarea></label></div>';
+      }).join('')+'</div>';
+  }
+  h+='<div class="faq add"><label class="lbl" for="f-details-dq">Add a question you get asked'
+    +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
+    +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
+    +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
+    +'<div><button class="btn slim" data-act="dAddFaq" data-id="details">Add question</button></div></div>';
+
+  var mine=filesOf('photo',name);
+  h+='<h3 class="sub">Photos of your '+esc(low)+' work (optional)</h3>'
+    +(mine.length?fileTiles(mine):'<p class="hint" style="margin:0">Real photos of your own work beat stock photos every time.</p>')
+    +'<div style="margin-top:10px">'+fileBtn('f-details-photos','Add photos from your phone','photo',name,true)+'</div>';
+
+  var last=i===list.length-1,need=priceOf(p)?'':' disabled';
+  h+='<div class="actions">'
+    +(last?'<button class="btn primary" data-need-price data-act="ok" data-id="details"'+need+'>Done with services</button>'
+          :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service</button>')
+    +(i>0?'<button class="btn" data-act="dBack" data-id="details">Back</button>':'')
+    +'</div>'
+    +'<p class="hint">Pick a price to move on. '+(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')+'</p>';
+  return h;
+}
+
+function bArea(){
+  var s=state.area;
+  var chips=s.cities.map(function(c,i){
+    return '<button class="chip" aria-pressed="'+c.on+'" data-act="city" data-id="area" data-v="'+i+'">'+esc(c.n)
+      +(c.ev?'<span class="ev">'+esc(c.ev)+'</span>':'')+'</button>';
+  }).join('');
+  var sentence=areaSentence();
+  return (s.editing
+      ?'<label class="lbl" for="f-area-primary">Home base (city and state)<input class="inp" id="f-area-primary" data-bind="area.primary" value="'+esc(s.primary)+'" placeholder="City, ST"></label>'
+      :'<dl class="facts"><div><dt>Home base</dt><dd>'+esc(s.primary)+' <button class="link" data-act="edit" data-id="area" style="padding:0 4px;min-height:0">Change</button></dd></div>'
+        +(sentence?'<div><dt>On your site</dt><dd>'+esc(sentence)+'</dd></div>':'')+'</dl>')
+    +'<h3 class="sub">Nearby towns you serve</h3>'
+    +(chips?'<div class="chips">'+chips+'</div>':'')
+    +'<div class="row" style="margin-top:12px"><label class="lbl" for="f-area-add" style="flex:1 1 180px">Add a town'
+    +'<input class="inp" id="f-area-add" data-bind="area.draft" value="'+esc(s.draft)+'" placeholder="Town name"></label>'
+    +'<button class="btn slim" data-act="addCity" data-id="area" style="align-self:end">Add</button></div>'
+    +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="area">Looks right</button></div>';
+}
+
+function bPraise(){
+  var s=state.praise;
+  var chips=PRAISE.map(function(p,i){
+    return '<button class="chip" aria-pressed="'+(s.on.indexOf(i)>-1)+'" data-act="praise" data-id="praise" data-v="'+i+'">'+esc(p.t)
+      +(p.ev?'<span class="ev">'+esc(p.ev)+'</span>':'')+'</button>';
+  }).join('');
+  return '<p class="lead">These are the things your customers bring up most. Pick the ones you want front and center on your site.</p>'
+    +'<div class="chips">'+chips+'</div>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="praise">Feature these</button></div>';
+}
+
+function bSlogan(){
+  var s=state.slogan;
+  var opts=SLOGANS.map(function(t,i){
+    return '<button class="opt" role="radio" aria-checked="'+(s.pick===i)+'" data-act="slogan" data-id="slogan" data-v="'+i+'">'+esc(t)+'</button>';
+  }).join('')
+    +'<button class="opt" role="radio" aria-checked="'+(s.pick===-2)+'" data-act="slogan" data-id="slogan" data-v="-2">No slogan for now</button>';
+  return '<div class="opts" role="radiogroup" aria-label="Slogan options">'+opts+'</div>'
+    +'<label class="lbl" for="f-slogan-own" style="margin-top:12px">Or write your own'
+    +'<input class="inp" id="f-slogan-own" data-bind="slogan.own" value="'+esc(s.own)+'" placeholder="Your slogan"></label>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="slogan">'+(s.pick===-2?'Skip the slogan':'Use this one')+'</button></div>';
+}
+
+function bAbout(){
+  var s=state.about;
+  if(s.editing){
+    return '<label class="lbl" for="f-about-text">'+(trim((D.prefill||{}).bio)?'Edit your story':'How did you get started, and what do you want customers to know about you?')
+      +'<textarea class="inp" id="f-about-text" data-bind="about.text">'+esc(s.text)+'</textarea></label>'
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Save</button></div>';
+  }
+  var paras=s.text.split(/\n\s*\n/).map(function(p){return '<p style="margin-bottom:10px">'+esc(p)+'</p>';}).join('');
+  return '<p class="lead" style="color:var(--muted);font-size:15px">We wrote this from what we found. It goes on your About page.</p>'
+    +paras
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Sounds like me</button>'
+    +'<button class="btn" data-act="edit" data-id="about">Fix it</button></div>';
+}
+
+function preview(d,name){
+  var n=esc(name||'Your Business');
+  if(d.k==='Modern'){return '<i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i><i class="img"></i>';}
+  if(d.k==='Bold'){return '<i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i>';}
+  return '<i class="bar"></i><i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i>';
+}
+function bDesign(){
+  var s=state.design,name=state.basics.name;
+  var thumbs=DESIGNS.map(function(d){
+    return '<button class="thumb" role="radio" aria-checked="'+(s.pick===d.k)+'" data-act="design" data-id="design" data-v="'+d.k+'">'
+      +'<span class="pv '+d.cls+'" aria-hidden="true">'+preview(d,name)+'</span>'
+      +'<span>'+d.k+'<small>'+(s.pick===d.k?'Selected':'Tap to pick')+'</small></span>'
+      +'</button>';
+  }).join('');
+  var links=DESIGNS.map(function(d){
+    return '<a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">'+d.k+'</a>';
+  }).join('');
+  var said=trim((D.found||{}).design_notes);
+  return '<p class="lead">Each one is a starting point. We adjust it once your first draft is ready.</p>'
+    +'<div class="thumbs" role="radiogroup" aria-label="Site designs">'+thumbs+'</div>'
+    +'<p class="examples"><span>See a real site in each design:</span>'+links+'</p>'
+    +(said?'<div class="note"><span><strong>From our call:</strong> '+esc(said)+'</span></div>':'')
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="design"'+(s.pick?'':' disabled')+'>'+(s.pick?'Use '+s.pick:'Pick a design')+'</button></div>';
+}
+
+function bGaps(){
+  var g=state.gaps;
+  if(g.step>=GAPS.length){g.step=0;}
+  var i=g.step,q=GAPS[i],val=g.a[q.f]||'',h='';
+  h+='<p class="step">Question '+(i+1)+' of '+GAPS.length+'</p><p class="q">'+esc(q.q)+'</p>';
+  if(q.opts){
+    h+='<div class="chips">'+q.opts.map(function(o){
+      return '<button class="chip" aria-pressed="'+(val===o)+'" data-act="gapSet" data-id="gaps" data-v="'+esc(o)+'">'+esc(o)+'</button>';
+    }).join('')+'</div>';
+  }
+  if(q.ph){
+    h+='<label class="lbl" for="f-gaps-'+q.f+'"'+(q.opts?' style="margin-top:10px"':'')+'><span class="sr">Your answer</span>'
+      +'<input class="inp" id="f-gaps-'+q.f+'" data-gap="'+q.f+'" value="'+esc(q.opts&&q.opts.indexOf(val)>-1?'':val)+'" placeholder="'+esc(q.ph)+'"></label>';
+  }
+  if(q.prices){
+    h+='<div class="note"><span>Some owners would rather talk price on the phone. Your call.</span>'
+      +'<div class="chips"><button class="chip" aria-pressed="'+g.hidePrices+'" data-act="hidePrices" data-id="gaps">Keep prices off my site</button></div></div>';
+  }
+  if(q.file){
+    var mine=filesOf('insurance');
+    h+='<div class="note"><span>'+(mine.length?'Thanks. We will take the coverage amount from your certificate.':'Easier: snap a photo of your insurance certificate and add it here.')+'</span>'
+      +(mine.length?fileTiles(mine):'')
+      +'<div>'+fileBtn('f-gaps-coi',mine.length?'Add another photo':'Add a photo','insurance','',false)+'</div></div>';
+  }
+  var last=i===GAPS.length-1;
+  h+='<div class="actions">'
+    +(last?'<button class="btn primary" data-act="ok" data-id="gaps">Done</button>':'<button class="btn primary" data-act="gapNext" data-id="gaps">Next</button>')
+    +(i>0?'<button class="btn" data-act="gapBack" data-id="gaps">Back</button>':'')
+    +'</div>'
+    +'<p class="hint">Not sure? Leave it blank and move on. We can sort it out later.</p>';
+  return h;
+}
+
+function bDomain(){
+  var s=state.domain;
+  if(s.name&&!s.wrong&&!s.help){
+    return '<dl class="facts"><div><dt>Domain</dt><dd>'+esc(s.name)+'</dd></div>'
+      +(trim(s.registrar)?'<div><dt>Registered at</dt><dd>'+esc(s.registrar)+'</dd></div>':'')+'</dl>'
+      +'<div class="note"><span>We will email you the steps to connect it'+(trim(s.registrar)?' at '+esc(s.registrar):'')+'. Your current site stays up until the new one launches.</span></div>'
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">That is my domain</button>'
+      +'<button class="btn" data-act="domWrong" data-id="domain">Not right</button></div>';
+  }
+  return (s.help
+      ?'<label class="lbl" for="f-domain-wanted">Any names you have in mind?'
+        +'<input class="inp" id="f-domain-wanted" data-bind="domain.wanted" value="'+esc(s.wanted)+'" placeholder="Leave blank and we will suggest a few"></label>'
+      :'<label class="lbl" for="f-domain-fix">'+(s.name?'What is the right domain?':'What domain should your new site use?')
+        +'<input class="inp" id="f-domain-fix" data-bind="domain.fix" value="'+esc(s.fix)+'" placeholder="yourbusiness.com" inputmode="url"></label>')
+    +'<div class="chips" style="margin-top:10px"><button class="chip" aria-pressed="'+s.help+'" data-act="domHelp" data-id="domain">I need help choosing one</button></div>'
+    +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">Save</button>'
+    +(s.name?'<button class="btn" data-act="domBack" data-id="domain">Go back</button>':'')+'</div>';
+}
+
+var BODY={basics:bBasics,logo:bLogo,services:bServices,details:bDetails,area:bArea,praise:bPraise,slogan:bSlogan,about:bAbout,design:bDesign,gaps:bGaps,domain:bDomain};
+
+/* ---------- whole-page states ---------- */
+
+function plain(title,lines,extra){
+  app.innerHTML='<div class="state"><p class="eyebrow">'+EYEBROW+'</p><h1>'+esc(title)+'</h1>'
+    +lines.map(function(l){return '<p>'+l+'</p>';}).join('')+(extra||'')+'</div>';
+}
+function showNotFound(){
+  plain('This link is not working',['Check that you opened the full link from our email.','If it still does not work, email '+mail()+' and we will send you a new one.']);
+}
+function showError(){
+  plain('We could not load your page',['Check your connection and try again.','If it keeps happening, email '+mail()+'.'],
+    '<div class="actions"><button class="btn primary" data-act="retry">Try again</button></div>');
+}
+function showPreparing(d){
+  plain((d.first_name?d.first_name+', we':'We')+' are doing our homework',[
+    'We are looking up '+esc(d.business_name||'your business')+' so you have less to do. This takes a minute or two.',
+    'Keep this page open. It will load by itself.']);
+}
+function showSent(first,business){
+  app.innerHTML='<header class="top"><p class="eyebrow">'+EYEBROW+'</p>'
+    +'<h1>That is everything'+(first?', '+esc(first):'')+'.</h1>'
+    +'<p>Your build team has what it needs'+(business?' for '+esc(business):'')+'.</p></header>'
+    +'<section class="send"><h2>What happens next</h2><ol class="next">'
+    +'<li><span>We build your site using what you signed off.</span></li>'
+    +'<li><span>Your first draft will be ready within 1 to 2 weeks. From there we work with you on changes until you are happy with it.</span></li>'
+    +'<li><span>Watch for our email about your domain and your Google Business Profile. That one needs you.</span></li>'
+    +'</ol><p>Need to add or change something? Email '+mail()+'.</p></section>';
+}
+
+/* ---------- render ---------- */
+
+function render(focusSel){
+  var n=doneCount(),total=ORDER.length,left=total-n,h='';
+  var first=trim(state.basics.first)||trim(D.first_name);
+
+  h+='<header class="top"><p class="eyebrow">'+EYEBROW+'</p>'
+    +(D.researched
+      ?'<h1>'+(first?esc(first)+', we':'We')+' did our homework.</h1>'
+        +'<p>Here is what we found about '+esc(state.basics.name||'your business')+'. Sign off what is right and fix what is not. Set aside about 10 minutes and do it in one sitting.</p>'
+      :'<h1>'+(first?esc(first)+', let':'Let')+'\u2019s get your site started.</h1>'
+        +'<p>Work down the list and sign off each card. Set aside about 15 minutes and do it in one sitting.</p>')
+    +'</header>';
+
+  var mins=0;
+  ORDER.forEach(function(id){if(state[id].status!=='ok'){mins+=(id==='details'?3:0.6);}});
+  h+='<div class="tape" role="group" aria-label="Progress"><div class="tape-strip" aria-hidden="true">';
+  for(var i=0;i<total;i++){h+='<div class="inch'+(i<n?' out':'')+'"><span>'+(i+1)+'</span></div>';}
+  h+='</div><div class="tape-label"><span><strong>'+n+' of '+total+'</strong> signed off</span><span>'
+    +(left?'About '+Math.max(1,Math.ceil(mins))+' min left':'All done')+'</span></div></div>';
+
+  h+='<main class="list">';
+  ORDER.forEach(function(id,idx){
+    var m=META[id];
+    if(state[id].status==='ok'){
+      h+='<section class="card done" id="card-'+id+'"><span class="tick" aria-hidden="true">\u2713</span>'
+        +'<div><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
+        +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Change '+esc(m.t)+'">Change</button></section>';
+    }else{
+      h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
+        +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
     }
-    if (kids !== undefined && kids !== null) {
-      (Array.isArray(kids) ? kids : [kids]).forEach(function (kid) {
-        if (kid === null || kid === undefined || kid === false) { return; }
-        node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
-      });
+  });
+  h+='</main>';
+
+  var busy=uploading();
+  h+='<section class="send" id="send"><h2>'+(left?left+' left to sign off':'Everything is signed off')+'</h2>'
+    +'<p>'+(left?'We start once all '+total+' are signed off. Finish the open cards above and this button unlocks.'
+              :(busy?'Your files are still uploading. Give them a moment.':'Send it over and your build team takes it from here.'))+'</p>'
+    +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
+    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':'Send to my build team')+'</button></div>'
+    +'<p style="font-size:14.5px">Your answers stay on this device until you send them.</p></section>';
+
+  app.innerHTML=h;
+
+  if(focusSel){
+    var f=null;
+    try{f=app.querySelector(focusSel);}catch(e){}
+    if(f&&f.focus){try{f.focus({preventScroll:true});}catch(e){f.focus();}}
+  }
+}
+// Re-draw after something finished in the background (an upload) without losing the owner's place.
+function redraw(){
+  if(!state||state.sent){return;}
+  var a=document.activeElement,id=a&&a.id,start=null;
+  try{start=a&&typeof a.selectionStart==='number'?a.selectionStart:null;}catch(e){}
+  render();
+  if(id){
+    var b=document.getElementById(id);
+    if(b&&b.focus){
+      try{b.focus({preventScroll:true});}catch(e){b.focus();}
+      if(start!==null){try{b.setSelectionRange(start,start);}catch(e){}}
     }
-    return node;
   }
-  function trim(v) { return typeof v === 'string' ? v.replace(/^\s+|\s+$/g, '') : ''; }
-  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
-  function mailLink() { return el('a', { href: 'mailto:' + SUPPORT_EMAIL }, SUPPORT_EMAIL); }
-  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : null; }
-  // "Sycamore (named on the call)" -> {name: 'Sycamore', note: 'named on the call'}
-  function splitNote(text) {
-    var m = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(trim(text));
-    return m && trim(m[1]) ? { name: trim(m[1]), note: trim(m[2]) } : { name: trim(text), note: '' };
-  }
-  // Research notes are written about the client; on their own page they read better as "your".
-  function toYou(text) { return String(text || '').replace(/\b(their|his|her)\b/gi, 'your').replace(/\bhim\b/gi, 'you').replace(/\b(the )?sales call\b/gi, 'our call with you'); }
-  function formatPhone(p) {
-    var d = String(p || '').replace(/\D/g, '');
-    if (d.length === 11 && d.charAt(0) === '1') { d = d.slice(1); }
-    return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : trim(p);
-  }
-  function fileSize(n) {
-    if (!n) { return ''; }
-    return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-  }
+}
 
-  /* ---------- keeping answers on this device until they are sent ---------- */
+function goTo(id){
+  var el=document.getElementById(id);
+  if(el&&el.scrollIntoView){el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+}
+function nextOpenAfter(id){
+  var start=ORDER.indexOf(id);
+  for(var i=start+1;i<ORDER.length;i++){if(state[ORDER[i]].status!=='ok'){return 'card-'+ORDER[i];}}
+  for(var j=0;j<start;j++){if(state[ORDER[j]].status!=='ok'){return 'card-'+ORDER[j];}}
+  return 'send';
+}
 
-  var saveTimer = null;
-  function loadDraft() {
-    try { var raw = window.localStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
-  }
-  function saveDraft() {
-    if (saveTimer) { clearTimeout(saveTimer); }
-    saveTimer = setTimeout(function () {
-      try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(A)); } catch (e) { /* private mode: nothing to do */ }
-    }, 400);
-  }
-  function dropDraft() {
-    if (saveTimer) { clearTimeout(saveTimer); }
-    try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* nothing to do */ }
-  }
-
-  /* ---------- talking to the server ---------- */
-
-  function post(body) {
-    return fetch(API + '?k=' + encodeURIComponent(code), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (j) { j.httpStatus = res.status; return j; });
-    });
-  }
-
-  /* ---------- whole-page states ---------- */
-
-  function shell(content) {
-    clear(app);
-    app.appendChild(el('header', { class: 'bar' }, el('div', { class: 'wrap' }, [
-      el('span', { class: 'brand' }, 'Handyman Marketing Pros'),
-      el('span', { class: 'private' }, 'Your private page')
-    ])));
-    app.appendChild(content);
-  }
-  function stateView(title, lines, action) {
-    var kids = [el('h1', null, title)];
-    lines.forEach(function (l) { kids.push(el('p', { class: 'lede' }, l)); });
-    if (action) { kids.push(action); }
-    shell(el('main', { class: 'state' }, kids));
-  }
-  function showNotFound() {
-    stateView('This link isn’t working', [
-      'Check that you opened the full link from our email.',
-      ['If it still doesn’t work, email ', mailLink(), ' and we’ll send you a new one.']
-    ]);
-  }
-  function showError() {
-    var btn = el('button', { class: 'btn', type: 'button' }, 'Try again');
-    btn.addEventListener('click', function () { tries = 0; load(); });
-    stateView('We couldn’t load your page', [
-      'Check your connection and try again.',
-      ['If it keeps happening, email ', mailLink(), '.']
-    ], btn);
-  }
-  function showPreparing(d) {
-    stateView((d.first_name ? d.first_name + ', we’re' : 'We’re') + ' getting your page ready', [
-      'We’re looking up your business so you have less to fill in. This takes a minute or two.',
-      'Keep this page open. It will load by itself.'
-    ]);
-  }
-  function showSubmitted(firstName) {
-    stateView('Thanks' + (firstName ? ', ' + firstName : '') + '. We’ve got it.', [
-      'Your website’s first draft will be ready within 1 to 2 weeks. From there, we’ll work with you on changes until you’re happy with it.',
-      ['Need to add or change something? Email ', mailLink(), '.']
-    ]);
-  }
-
-  /* ---------- form pieces ---------- */
-
-  function section(title, sub, kids) {
-    sectionNo += 1;
-    var head = el('div', { class: 'card-head' }, [
-      el('span', { class: 'num', 'aria-hidden': 'true' }, String(sectionNo)),
-      el('div', null, [el('h2', null, title), sub ? el('p', { class: 'muted' }, sub) : null])
-    ]);
-    return el('section', { class: 'card' }, [head].concat(kids));
-  }
-
-  function errorLine(id) { return el('span', { class: 'err', id: id, role: 'alert', hidden: '' }); }
-  function setError(id, text) {
-    var e = document.getElementById(id);
-    if (!e) { return; }
-    e.textContent = text || '';
-    if (text) { e.removeAttribute('hidden'); } else { e.setAttribute('hidden', ''); }
-  }
-
-  // One labelled text box bound to A[key]. o: {area, rows, type, hint, required, wide, autocomplete, inputmode, placeholder}
-  function field(key, label, o) {
-    o = o || {};
-    var id = 'f-' + key;
-    var input = o.area
-      ? el('textarea', { id: id, rows: String(o.rows || 3), placeholder: o.placeholder })
-      : el('input', { id: id, type: o.type || 'text', autocomplete: o.autocomplete, inputmode: o.inputmode, placeholder: o.placeholder });
-    input.value = A[key] || '';
-    input.addEventListener('input', function () {
-      A[key] = input.value;
-      input.removeAttribute('aria-invalid');
-      setError('e-' + key, '');
-      saveDraft();
-    });
-    // "We found this" for facts we looked up; o.tag names a draft we wrote for them to edit.
-    var tagText = o.tag ? (trim(A[key]) !== '' ? o.tag : '') : (data.prefill && trim(data.prefill[key]) !== '' ? 'We found this' : '');
-    if (o.required) {
-      checks.push(function () {
-        var ok = trim(A[key]) !== '' && (o.type !== 'email' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(A[key])));
-        if (!ok) {
-          input.setAttribute('aria-invalid', 'true');
-          setError('e-' + key, o.type === 'email' ? 'Enter a valid email address.' : 'Please fill this in.');
-          return { label: label, node: input };
-        }
-        return null;
-      });
+function confirmCard(id){
+  var s=state[id];
+  if(id==='basics'){
+    var okEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(s.email));
+    if(!trim(s.name)||!trim(s.phone)||!okEmail){
+      s.editing=true;
+      s.err='We need your business name, a phone number and a working email.';
+      save();render();goTo('card-basics');return;
     }
-    return el('div', { class: 'field' + (o.wide ? ' span2' : '') }, [
-      el('label', { for: id }, [
-        label,
-        o.required ? el('span', { class: 'req' }, 'Required') : null,
-        tagText ? el('span', { class: 'tag' }, tagText) : null
-      ]),
-      o.hint ? el('span', { class: 'hint' }, o.hint) : null,
-      input,
-      errorLine('e-' + key)
-    ]);
+    s.err='';
   }
-
-  // One tick box or radio button drawn as a tappable row.
-  function choice(type, name, value, checked, label, small, onChange) {
-    var input = el('input', { type: type, name: name, value: value });
-    input.checked = !!checked;
-    var row = el('label', { class: 'check' + (checked ? ' on' : '') }, [
-      input,
-      el('span', null, [label, small ? el('small', null, small) : null])
-    ]);
-    input.addEventListener('change', function () { onChange(input.checked, row); });
-    return row;
+  if(id==='logo'){
+    var good=filesOf('logo').filter(function(f){return f.status==='done';}).length;
+    if(!good&&!s.choice){return;}
   }
-
-  // A group of radio buttons bound to A[key]. options: [{value, label, hint, after}]
-  function radios(key, legend, options, o) {
-    o = o || {};
-    var rows = [];
-    function sync() { rows.forEach(function (r) { r.row.className = 'check' + (A[key] === r.value ? ' on' : ''); }); }
-    var box = el('div', { class: 'checks' + (o.columns ? '' : ' one') });
-    options.forEach(function (opt) {
-      var row = choice('radio', key, opt.value, A[key] === opt.value, opt.label, opt.hint, function () {
-        A[key] = opt.value;
-        sync();
-        setError('e-' + key, '');
-        saveDraft();
-        if (o.onChange) { o.onChange(opt.value); }
-      });
-      rows.push({ value: opt.value, row: row });
-      box.appendChild(opt.after ? el('div', { class: 'opt' }, [row, opt.after]) : row);
-    });
-    var group = el('fieldset', { class: 'field' }, [
-      el('legend', { class: 'legend' }, [legend, o.required ? el('span', { class: 'req' }, 'Required') : null]),
-      o.hint ? el('span', { class: 'hint' }, o.hint) : null,
-      box,
-      errorLine('e-' + key)
-    ]);
-    if (o.required) {
-      checks.push(function () {
-        if (trim(A[key]) === '') { setError('e-' + key, 'Please choose one.'); return { label: o.short || legend, node: group }; }
-        return null;
-      });
+  if(id==='design'&&!s.pick){return;}
+  if(id==='services'&&!s.on.length){return;}
+  if(id==='details'){
+    var names=svcList();
+    if(!names.length){return;}
+    for(var k=0;k<names.length;k++){
+      if(!priceOf(ensure(names[k]))){s.step=k;save();render();goTo('card-details');return;}
     }
-    return group;
   }
-
-  /* ---------- uploads ---------- */
-
-  function uploadMessage(codeText) {
-    if (codeText === 'file_type') { return 'We can’t take that kind of file. Use JPG, PNG, HEIC, PDF, SVG, AI or EPS.'; }
-    if (codeText === 'file_too_large') { return 'That file is over 25 MB.'; }
-    if (codeText === 'too_many_files') { return 'That’s the most files this page can take. Email us the rest.'; }
-    return 'That didn’t upload. Try again.';
+  if(id==='area'){
+    if(!trim(s.primary)){s.editing=true;s.err='Tell us the city you are based in.';save();render('#f-area-primary');return;}
+    s.err='';s.draft='';
   }
-  function renderFiles() {
-    Object.keys(fileLists).forEach(function (kind) {
-      var ul = fileLists[kind];
-      clear(ul);
-      files.filter(function (f) { return f.kind === kind; }).forEach(function (f) {
-        var status = f.status === 'uploading' ? 'Uploading…' : f.status === 'done' ? 'Uploaded' : f.error;
-        var remove = el('button', { class: 'link-btn', type: 'button' }, 'Remove');
-        remove.addEventListener('click', function () { removeFile(f); });
-        ul.appendChild(el('li', null, [
-          el('span', { class: 'name' }, f.name),
-          el('span', { class: 'status' + (f.status === 'error' ? ' bad' : '') }, status),
-          f.status === 'uploading' ? null : remove
-        ]));
-      });
-    });
-  }
-  function removeFile(f) {
-    files = files.filter(function (x) { return x !== f; });
-    renderFiles();
-    if (f.id && f.status === 'done') { post({ action: 'remove_file', file_id: f.id }).catch(function () { /* the file stays; harmless */ }); }
-  }
-  function uploadOne(kind, file) {
-    var item = { id: null, kind: kind, name: file.name, status: 'uploading', error: '' };
-    files.push(item);
-    renderFiles();
-    if (file.size > MAX_FILE_BYTES) {
-      item.status = 'error'; item.error = uploadMessage('file_too_large'); renderFiles();
-      return;
+  if(id==='slogan'&&s.pick===-1&&!trim(s.own)){s.pick=SLOGANS.length?0:-2;}
+  if(id==='about'&&!trim(s.text)){s.editing=true;save();render('#f-about-text');return;}
+  if(id==='domain'){
+    if(!domainName()&&!s.help){
+      if(s.name&&!trim(s.fix)){s.wrong=false;}
+      else{s.err='Type your domain, or tap "I need help choosing one".';save();render('#f-domain-fix');return;}
     }
-    post({ action: 'upload_url', kind: kind, name: file.name, size: file.size, type: file.type || '' }).then(function (r) {
-      if (!r.ok || !r.upload_url) { throw new Error(r.error || 'failed'); }
-      item.id = r.file_id;
-      return fetch(r.upload_url, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
-    }).then(function (res) {
-      if (!res.ok) { throw new Error('failed'); }
-      item.status = 'done';
-    }).catch(function (e) {
-      item.status = 'error';
-      item.error = uploadMessage(e && e.message);
-    }).then(renderFiles);
+    s.err='';
   }
-  function uploader(kind, label, hint, buttonText) {
-    var input = el('input', { class: 'vh', type: 'file', multiple: '', accept: FILE_TYPES, 'aria-label': label });
-    input.addEventListener('change', function () {
-      Array.prototype.forEach.call(input.files || [], function (file) { uploadOne(kind, file); });
-      input.value = '';
-    });
-    var ul = el('ul', { class: 'files' });
-    fileLists[kind] = ul;
-    return el('div', { class: 'field' }, [
-      el('span', { class: 'legend' }, label),
-      hint ? el('span', { class: 'hint' }, hint) : null,
-      el('div', { class: 'drop' }, [el('label', { class: 'btn btn-quiet' }, [buttonText, input]), ul])
-    ]);
+  s.status='ok';
+  if('editing' in s){s.editing=false;}
+  save();
+  render();
+  goTo(nextOpenAfter(id));
+}
+
+function selFor(b){
+  var sel='[data-act="'+b.dataset.act+'"]';
+  if(b.dataset.id){sel+='[data-id="'+b.dataset.id+'"]';}
+  if(b.dataset.v!==undefined){sel+='[data-v="'+String(b.dataset.v).replace(/["\\]/g,'\\$&')+'"]';}
+  return sel;
+}
+
+/* ---------- uploads ---------- */
+
+function uploadMessage(codeText){
+  if(codeText==='file_type'){return 'We cannot take that kind of file';}
+  if(codeText==='file_too_large'){return 'Over 25 MB';}
+  if(codeText==='too_many_files'){return 'Too many files. Email us the rest.';}
+  return 'Did not upload. Try again.';
+}
+function uploadOne(kind,label,file){
+  var item={id:null,kind:kind,label:label||'',name:file.name,status:'up',err:'',url:''};
+  if(/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type||'')){
+    try{item.url=URL.createObjectURL(file);}catch(e){item.url='';}
   }
+  files.push(item);
+  if(file.size>MAX_FILE_BYTES){item.status='bad';item.err=uploadMessage('file_too_large');return;}
+  post({action:'upload_url',kind:kind,label:label||'',name:file.name,size:file.size,type:file.type||''}).then(function(r){
+    if(!r.ok||!r.upload_url){throw new Error(r.error||'failed');}
+    item.id=r.file_id;
+    return fetch(r.upload_url,{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
+  }).then(function(res){
+    if(!res.ok){throw new Error('failed');}
+    item.status='done';
+  }).catch(function(e){
+    item.status='bad';
+    item.err=uploadMessage(e&&e.message);
+  }).then(redraw);
+}
+function removeFile(i){
+  var f=files[i];
+  if(!f||f.status==='up'){return;}
+  files.splice(i,1);
+  if(f.id&&f.status==='done'){post({action:'remove_file',file_id:f.id}).catch(function(){});}
+}
 
-  /* ---------- starting answers ---------- */
+/* ---------- sending ---------- */
 
-  function initAnswers() {
-    var P = data.prefill || {};
-    var F = data.found || {};
-    A = {
-      business_name: P.business_name || '', first_name: P.first_name || '', last_name: P.last_name || '',
-      phone: formatPhone(P.phone), email: P.email || '',
-      mailing_street: P.mailing_street || '', mailing_city: P.mailing_city || '',
-      mailing_state: P.mailing_state || '', mailing_zip: P.mailing_zip || '',
-      years_experience: P.years_experience || '',
-      current_website: P.current_website || '',
-      domain_status: trim(P.domain) ? DOMAIN_OWN : '', domain: P.domain || '',
-      domain_registrar: P.domain_registrar || '', domain_wanted: '',
-      google_profile: P.google_profile || '', facebook: P.facebook || '', instagram: P.instagram || '', yelp: P.yelp || '',
-      other_social: (F.other_profiles || []).join('\n'),
-      services: {}, additional_services: '', services_emphasis: '', service_notes: {},
-      pricing_choice: '', pricing: '',
-      primary_city: P.primary_city || '', primary_state: P.primary_state || '',
-      towns: {}, areas_extra: '', counties: '',
-      bio: P.bio || '', differentiators: (F.differentiators || []).join('\n'),
-      slogan_choice: '', slogan_own: '',
-      license_number: '', insured: '', associations: '',
-      logo_choice: '', site_design: '', design_notes: '',
-      question_answers: {}, anything_else: ''
+function collect(){
+  var s=state,b=s.basics,list=svcList(),det={},g=s.gaps.a;
+  list.forEach(function(n){
+    var p=ensure(n);
+    det[n]={
+      smallest_job:priceOf(p),
+      faqs:p.faqs.filter(function(f){return f.on&&trim(f.q);}).map(function(f){
+        return {question:f.q,answer:trim(f.a),written_by:f.own?'client':'drafted'};
+      }),
+      photos:filesOf('photo',n).filter(function(f){return f.status==='done';}).length
     };
-    (F.services || []).forEach(function (s) { if (s && s.name) { A.services[s.name] = true; } });
+  });
+  var hasLogo=filesOf('logo').some(function(f){return f.status==='done';});
+  var trades=s.services.on.indexOf('Electrical')>-1||s.services.on.indexOf('Plumbing')>-1;
+  var own=domainName();
+  return {
+    version:2,
+    business_name:trim(b.name),first_name:trim(b.first),last_name:trim(b.last),
+    phone:trim(b.phone),email:trim(b.email).toLowerCase(),current_website:trim(b.site),
+    mailing_street:trim(b.street),mailing_city:trim(b.city),mailing_state:trim(b.st),mailing_zip:trim(b.zip),
+    google_profile:trim(b.google),facebook:trim(b.facebook),instagram:trim(b.instagram),yelp:trim(b.yelp),
+    logo_choice:hasLogo?'Upload here':(s.logo.choice==='site'?'Pull from my current website':'I do not have a logo'),
+    services:list,
+    light_trades_only:trades?!!s.services.light:null,
+    service_details:det,
+    primary_city_state:trim(s.area.primary),
+    areas:s.area.cities.filter(function(c){return c.on;}).map(function(c){return c.n;}),
+    service_area_sentence:areaSentence(),
+    featured:ORDER.indexOf('praise')>-1?s.praise.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean):[],
+    slogan:sloganText(),
+    bio:trim(s.about.text),
+    site_design:s.design.pick,
+    minimum_fee:trim(g.minFee),show_prices:!s.gaps.hidePrices,
+    wants_more_of:trim(g.moreOf),insured:trim(g.insured),license_number:trim(g.license),
+    questions:GAPS.filter(function(q){return q.asked;}).map(function(q){return {question:q.asked,answer:trim(g[q.f])};}),
+    domain_status:own?DOMAIN_OWN:DOMAIN_HELP,
+    domain:own,
+    domain_registrar:own&&own===s.domain.name?trim(s.domain.registrar):'',
+    domain_wanted:s.domain.help?trim(s.domain.wanted):'',
+    signed_off:ORDER.slice()
+  };
+}
+function send(){
+  if(sending||doneCount()<ORDER.length||uploading()){return;}
+  sending=true;sendError='';
+  render();
+  post({action:'submit',answers:collect()}).then(function(r){
+    if(!r.ok){throw new Error(r.error||'failed');}
+    sending=false;
+    state.sent=true;
+    dropSaved();
+    showSent(trim(state.basics.first),trim(state.basics.name));
+    window.scrollTo(0,0);
+  }).catch(function(){
+    sending=false;
+    sendError='That did not send. Check your connection and try again. Your answers are still here.';
+    render('[data-act="send"]');
+  });
+}
 
-    // Towns: the ones we found are ticked, nearby suggestions are not. Counties go in the county box.
-    towns = [];
-    var counties = (F.counties || []).map(trim).filter(Boolean);
-    var seen = {};
-    function addTown(text, suggested) {
-      var t = splitNote(text);
-      var key = t.name.toLowerCase();
-      if (!t.name || seen[key]) { return; }
-      if (/\bcounty$/i.test(t.name)) {
-        if (counties.map(function (c) { return c.toLowerCase(); }).indexOf(key) === -1) { counties.push(t.name); }
-        return;
+/* ---------- events ---------- */
+
+app.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!b||b.disabled){return;}
+  var act=b.dataset.act,id=b.dataset.id,v=b.dataset.v,i;
+  if(act==='retry'){tries=0;load();return;}
+  if(!state||state.sent){return;}
+  var s=id?state[id]:null;
+  var sel=selFor(b);
+  var p=(id==='details'&&svcList().length)?ensure(curSvc()):null;
+  switch(act){
+    case 'ok':confirmCard(id);return;
+    case 'send':send();return;
+    case 'reopen':
+      s.status='open';save();render();goTo('card-'+id);return;
+    case 'edit':
+      s.editing=true;save();render();
+      var first=document.querySelector('#card-'+id+' .inp');
+      if(first){first.focus();}
+      return;
+    case 'rmFile':removeFile(+v);sel='';break;
+    case 'logoPick':s.choice=(s.choice===v)?'':v;break;
+    case 'svc':
+      i=s.on.indexOf(v);
+      if(i>-1){s.on.splice(i,1);}else{
+        s.on.push(v);
+        if(state.details.status==='ok'){state.details.status='open';state.details.step=svcList().indexOf(v);}
       }
-      seen[key] = true;
-      towns.push({ name: t.name, note: t.note, suggested: suggested });
-      if (!suggested) { A.towns[t.name] = true; }
-    }
-    (F.towns_confirmed || []).forEach(function (t) { addTown(t, false); });
-    (F.towns_suggested || []).forEach(function (t) { addTown(t, true); });
-    A.counties = counties.join(', ');
-
-    // Anything typed earlier on this device wins over what we pre-filled.
-    var draft = loadDraft();
-    if (draft && typeof draft === 'object') {
-      Object.keys(A).forEach(function (k) {
-        if (draft[k] === undefined || draft[k] === null) { return; }
-        var mapWanted = A[k] && typeof A[k] === 'object';
-        var mapGiven = typeof draft[k] === 'object' && !Array.isArray(draft[k]);
-        if (mapWanted && mapGiven) { A[k] = draft[k]; }
-        if (!mapWanted && typeof draft[k] === 'string') { A[k] = draft[k]; }
-      });
-    }
-
-    files = (data.files || []).map(function (f) {
-      return { id: f.file_id, kind: f.kind, name: f.name, status: 'done', error: '' };
-    });
+      curSvc();
+      break;
+    case 'dPrice':if(!p){return;}p.min=(p.min===v)?'':v;p.custom='';break;
+    case 'dFaq':if(!p){return;}p.faqs[+v].on=!p.faqs[+v].on;break;
+    case 'dAddFaq':
+      if(!p){return;}
+      if(trim(s.dq)){p.faqs.push({q:trim(s.dq),a:trim(s.da),on:true,own:true});s.dq='';s.da='';}
+      sel='#f-details-dq';
+      break;
+    case 'dNext':
+      if(!p||!priceOf(p)){return;}
+      if(s.step<svcList().length-1){s.step++;}
+      s.dq='';s.da='';
+      save();render('#card-details .chip');goTo('card-details');return;
+    case 'dBack':
+      if(s.step>0){s.step--;}
+      save();render('#card-details .chip');goTo('card-details');return;
+    case 'svcAll':s.showAll=!s.showAll;break;
+    case 'light':s.light=!s.light;break;
+    case 'city':s.cities[+v].on=!s.cities[+v].on;break;
+    case 'addCity':
+      var name=trim(s.draft);
+      if(name){s.cities.push({n:name,ev:'added by you',on:true});s.draft='';}
+      sel='#f-area-add';
+      break;
+    case 'praise':
+      i=s.on.indexOf(+v);
+      if(i>-1){s.on.splice(i,1);}else{s.on.push(+v);s.on.sort(function(a,c){return a-c;});}
+      break;
+    case 'slogan':s.pick=+v;if(s.pick!==-1){s.own='';}break;
+    case 'design':s.pick=v;break;
+    case 'gapSet':
+      var f=GAPS[s.step].f;
+      s.a[f]=(s.a[f]===v)?'':v;
+      break;
+    case 'hidePrices':s.hidePrices=!s.hidePrices;break;
+    case 'gapNext':if(s.step<GAPS.length-1){s.step++;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
+    case 'gapBack':if(s.step>0){s.step--;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
+    case 'domWrong':s.wrong=true;sel='#f-domain-fix';break;
+    case 'domBack':s.wrong=false;s.help=false;s.err='';break;
+    case 'domHelp':s.help=!s.help;s.err='';sel=s.help?'#f-domain-wanted':'#f-domain-fix';break;
+    default:return;
   }
+  save();
+  render(sel);
+});
 
-  /* ---------- the form ---------- */
-
-  function buildForm() {
-    var F = data.found || {};
-    var researched = !!data.researched;
-    sectionNo = 0; checks = []; fileLists = {};
-
-    var intro = el('div', { class: 'intro' }, [
-      el('h1', null, (data.first_name ? 'Hi ' + data.first_name + ', let’s' : 'Let’s') + ' get your website started'),
-      el('p', { class: 'lede' }, researched
-        ? 'We looked up ' + (A.business_name || 'your business') + ' and filled in what we could. Check it, fix anything that’s wrong, and add the few things only you know.'
-        : 'Tell us about your business so we can start on your website.'),
-      el('p', { class: 'muted' }, 'Please do this in one sitting. Your answers stay on this device until you send them at the bottom of the page.')
-    ]);
-
-    /* 1. Business */
-    var business = section('Your business', toYou(F.business_note), [
-      el('div', { class: 'grid' }, [
-        field('business_name', 'Business name', { required: true, wide: true, autocomplete: 'organization' }),
-        field('first_name', 'Your first name', { required: true, autocomplete: 'given-name' }),
-        field('last_name', 'Your last name', { autocomplete: 'family-name' }),
-        field('phone', 'Phone number to show on your site', { required: true, type: 'tel', autocomplete: 'tel', inputmode: 'tel' }),
-        field('email', 'Email address', { required: true, type: 'email', autocomplete: 'email', inputmode: 'email' }),
-        field('mailing_street', 'Mailing address', { wide: true, autocomplete: 'street-address' }),
-        field('mailing_city', 'City', { autocomplete: 'address-level2' }),
-        field('mailing_state', 'State or province', { autocomplete: 'address-level1' }),
-        field('mailing_zip', 'ZIP or postal code', { autocomplete: 'postal-code' }),
-        field('years_experience', 'Years in the trade')
-      ])
-    ]);
-
-    /* 2. Website address */
-    var ownBox = el('div', { class: 'grid' }, [
-      field('domain', 'Domain you want to use', { placeholder: 'yourbusiness.com' }),
-      field('domain_registrar', 'Where you bought it', { hint: 'For example GoDaddy, Squarespace or Wix.' })
-    ]);
-    var helpBox = el('div', null, field('domain_wanted', 'Any names you have in mind?', { area: true, rows: 2 }));
-    function syncDomain() {
-      if (A.domain_status === DOMAIN_OWN) { ownBox.removeAttribute('hidden'); } else { ownBox.setAttribute('hidden', ''); }
-      if (A.domain_status === DOMAIN_HELP) { helpBox.removeAttribute('hidden'); } else { helpBox.setAttribute('hidden', ''); }
+app.addEventListener('input',function(e){
+  var t=e.target;
+  if(!state||state.sent||!t||!t.dataset){return;}
+  if(t.dataset.dbind||t.dataset.dfaq!==undefined){
+    if(!svcList().length){return;}
+    var dp=ensure(curSvc());
+    if(t.dataset.dbind){
+      dp.custom=t.value;dp.min='';
+      var pc=app.querySelectorAll('#card-details [data-act="dPrice"]');
+      for(var a=0;a<pc.length;a++){pc[a].setAttribute('aria-pressed','false');}
+      var nb=app.querySelector('#card-details [data-need-price]');
+      if(nb){nb.disabled=!trim(t.value);}
+    }else{
+      dp.faqs[+t.dataset.dfaq].a=t.value;
     }
-    syncDomain();
-    checks.push(function () {
-      if (A.domain_status === DOMAIN_OWN && trim(A.domain) === '') {
-        var input = document.getElementById('f-domain');
-        input.setAttribute('aria-invalid', 'true');
-        setError('e-domain', 'Tell us the domain you own.');
-        return { label: 'Domain you want to use', node: input };
-      }
-      return null;
-    });
-    var address = section('Your website address', 'The address people type to reach your site, like yourbusiness.com.', [
-      field('current_website', 'Your current website, if you have one'),
-      radios('domain_status', 'Do you already own the domain for your new site?', [
-        { value: DOMAIN_OWN, label: 'Yes, I already own it' },
-        { value: DOMAIN_HELP, label: 'No, I need help choosing one' }
-      ], { required: true, short: 'Domain', onChange: syncDomain }),
-      ownBox,
-      helpBox
-    ]);
-
-    /* 3. Online profiles */
-    var online = section('Where people find you online', 'Paste the links you have. Leave the rest blank.', [
-      el('div', { class: 'grid' }, [
-        field('google_profile', 'Google Business Profile', { wide: true }),
-        field('facebook', 'Facebook'),
-        field('instagram', 'Instagram'),
-        field('yelp', 'Yelp'),
-        field('other_social', 'Other pages or listings', { area: true, rows: 2, wide: true, hint: 'One link per line.' })
-      ])
-    ]);
-
-    /* 4. Services */
-    var foundServices = {};
-    (F.services || []).forEach(function (s) { if (s && s.name) { foundServices[s.name] = s.evidence || ''; } });
-    var serviceNames = (data.service_list || []).slice();
-    Object.keys(foundServices).forEach(function (n) { if (serviceNames.indexOf(n) === -1) { serviceNames.push(n); } });
-    var notesBox = el('div');
-    function renderNotes() {
-      clear(notesBox);
-      var ticked = serviceNames.filter(function (n) { return A.services[n]; });
-      if (!ticked.length) { notesBox.appendChild(el('p', { class: 'muted' }, 'Tick a service above to add details about it.')); return; }
-      ticked.forEach(function (n, i) {
-        var id = 'sn-' + i;
-        var ta = el('textarea', { id: id, rows: '2' });
-        ta.value = A.service_notes[n] || '';
-        ta.addEventListener('input', function () { A.service_notes[n] = ta.value; saveDraft(); });
-        notesBox.appendChild(el('div', { class: 'field' }, [el('label', { for: id }, n), ta]));
-      });
-    }
-    var serviceChecks = el('div', { class: 'checks' });
-    serviceNames.forEach(function (n) {
-      var note = foundServices[n] ? 'Found on: ' + toYou(foundServices[n]) : '';
-      serviceChecks.appendChild(choice('checkbox', 'services', n, A.services[n], n, note, function (on, row) {
-        A.services[n] = on;
-        row.className = 'check' + (on ? ' on' : '');
-        setError('e-services', '');
-        renderNotes();
-        saveDraft();
-      }));
-    });
-    renderNotes();
-    var serviceGroup = el('fieldset', { class: 'field' }, [
-      el('legend', { class: 'legend' }, ['Services for your site', el('span', { class: 'req' }, 'Required')]),
-      serviceChecks,
-      errorLine('e-services')
-    ]);
-    checks.push(function () {
-      var any = serviceNames.some(function (n) { return A.services[n]; }) || trim(A.additional_services) !== '';
-      if (!any) { setError('e-services', 'Tick at least one service.'); return { label: 'Services', node: serviceGroup }; }
-      return null;
-    });
-    var services = section('What you do',
-      researched ? 'We ticked the services we found. Tick everything you want on your site and untick anything you don’t do.'
-                 : 'Tick everything you want on your site.', [
-      serviceGroup,
-      field('additional_services', 'Anything you do that isn’t listed?', { area: true, rows: 2 }),
-      field('services_emphasis', 'Which jobs do you want more of? Any you don’t want?', { area: true, rows: 2 }),
-      el('details', null, [
-        el('summary', null, 'Add details about each service (optional)'),
-        el('p', { class: 'muted' }, 'What you do and don’t do, brands you work with, anything that helps us write the page.'),
-        notesBox
-      ])
-    ]);
-
-    /* 5. Prices */
-    var priceBox = el('div', null, field('pricing', 'What should we show?', {
-      area: true, rows: 2, hint: 'For example a minimum service call, an hourly rate or a half-day rate.'
-    }));
-    function syncPrice() {
-      if (A.pricing_choice === 'show') { priceBox.removeAttribute('hidden'); } else { priceBox.setAttribute('hidden', ''); }
-    }
-    syncPrice();
-    checks.push(function () {
-      if (A.pricing_choice === 'show' && trim(A.pricing) === '') {
-        var input = document.getElementById('f-pricing');
-        input.setAttribute('aria-invalid', 'true');
-        setError('e-pricing', 'Tell us what to show.');
-        return { label: 'Prices to show', node: input };
-      }
-      return null;
-    });
-    var prices = section('Prices', null, [
-      radios('pricing_choice', 'Do you want prices on your site?', [
-        { value: 'hide', label: 'No, leave prices off' },
-        { value: 'show', label: 'Yes, show my prices or minimum' }
-      ], { required: true, short: 'Prices', onChange: syncPrice }),
-      priceBox
-    ]);
-
-    /* 6. Service area */
-    var townChecks = el('div', { class: 'checks' });
-    towns.forEach(function (t) {
-      townChecks.appendChild(choice('checkbox', 'towns', t.name, A.towns[t.name], t.name,
-        t.suggested ? 'Nearby. Tick it if you work here.' : (t.note ? 'Found on: ' + toYou(t.note) : ''),
-        function (on, row) { A.towns[t.name] = on; row.className = 'check' + (on ? ' on' : ''); saveDraft(); }));
-    });
-    var area = section('Where you work', null, [
-      el('div', { class: 'grid' }, [
-        field('primary_city', 'Main city', { required: true }),
-        field('primary_state', 'State or province', { required: true })
-      ]),
-      towns.length ? el('fieldset', { class: 'field' }, [
-        el('legend', { class: 'legend' }, 'Towns you serve'),
-        el('span', { class: 'hint' }, 'Tick the ones you want jobs in.'),
-        townChecks
-      ]) : null,
-      field('areas_extra', towns.length ? 'Other towns you serve' : 'Towns you serve', { area: true, rows: 2, hint: 'Separate them with commas.' }),
-      field('counties', 'Counties you serve')
-    ]);
-
-    /* 7. About */
-    var R = F.reviews || {};
-    var themes = (R.themes || []).map(toYou);
-    var reviewNote = themes.length ? el('div', { class: 'note' }, [
-      el('strong', null, 'What your customers say' + (trim(R.rating) && trim(R.count) ? ': ' + R.rating + ' stars from ' + R.count + ' reviews' : '')),
-      el('ul', { class: 'bullets' }, themes.map(function (t) { return el('li', null, t); })),
-      trim(R.source_note) ? el('span', { class: 'muted' }, toYou(R.source_note) + '. We use these to write your site.') : null
-    ]) : null;
-    var sloganOptions = (F.slogan_options || []).map(function (s) { return splitNote(s).name; }).filter(Boolean)
-      .map(function (s) { return { value: s, label: s }; });
-    sloganOptions.push({ value: SLOGAN_OWN, label: sloganOptions.length ? 'I’ll write my own' : 'I have one' });
-    sloganOptions.push({ value: SLOGAN_NONE, label: 'No slogan' });
-    var sloganBox = el('div', null, field('slogan_own', 'Your slogan'));
-    function syncSlogan() {
-      if (A.slogan_choice === SLOGAN_OWN) { sloganBox.removeAttribute('hidden'); } else { sloganBox.setAttribute('hidden', ''); }
-    }
-    syncSlogan();
-    var about = section('About you', researched ? 'We drafted these from what we found. Change them so they sound like you.' : null, [
-      field('bio', 'Your story, for the About page', { area: true, rows: 7, tag: researched ? 'Our draft' : '' }),
-      field('differentiators', 'Why customers choose you', { area: true, rows: 5, hint: 'One reason per line.', tag: researched ? 'Our draft' : '' }),
-      reviewNote,
-      radios('slogan_choice', 'Slogan', sloganOptions, { onChange: syncSlogan }),
-      sloganBox
-    ]);
-
-    /* 8. License and insurance */
-    var license = section('License and insurance', 'We only say you’re licensed or insured if you tell us here.', [
-      el('div', { class: 'grid' }, [
-        field('license_number', 'License number, if you have one'),
-        field('insured', 'Are you insured? For how much?'),
-        field('associations', 'Associations or certifications', { wide: true, hint: 'For example BBB, a trade association or a manufacturer certification.' })
-      ]),
-      uploader('insurance', 'Insurance certificate (optional)', 'PDF or a photo.', 'Choose file')
-    ]);
-
-    /* 9. Logo and photos */
-    var logoUpload = uploader('logo', 'Your logo', 'The best file you have. PNG, SVG, PDF, AI or EPS all work.', 'Choose logo file');
-    function syncLogo() {
-      if (A.logo_choice === LOGO_UPLOAD) { logoUpload.removeAttribute('hidden'); } else { logoUpload.setAttribute('hidden', ''); }
-    }
-    syncLogo();
-    var logo = section('Logo and photos', null, [
-      radios('logo_choice', 'Your logo', [
-        { value: LOGO_UPLOAD, label: 'I’ll upload my logo here' },
-        { value: LOGO_SITE, label: 'Use the logo on my current website' },
-        { value: LOGO_NONE, label: 'I don’t have a logo yet' }
-      ], { required: true, short: 'Logo', onChange: syncLogo }),
-      logoUpload,
-      uploader('photo', 'Photos', 'Your work, your team, your truck, you on the job. Real photos make the biggest difference, so send as many as you like. Up to 25 MB each.', 'Choose photos')
-    ]);
-
-    /* 10. Design */
-    var design = section('Your site design', 'Open each example, then pick the one you like best.', [
-      radios('site_design', 'Design', DESIGNS.map(function (d) {
-        return {
-          value: d.name, label: d.name,
-          after: el('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer' }, 'See a ' + d.name + ' example')
-        };
-      }), { required: true, short: 'Site design', columns: true }),
-      trim(F.design_notes) ? el('div', { class: 'note' }, [
-        el('strong', null, 'From our call, we noted'),
-        el('span', null, F.design_notes)
-      ]) : null,
-      field('design_notes', trim(F.design_notes) ? 'Anything to add or change about the look?' : 'Anything about the look you want?', {
-        area: true, rows: 3, hint: 'Colors, sites you like, things to avoid.'
-      })
-    ]);
-
-    /* 11. Questions only the client can answer */
-    var questions = (F.questions || []).map(trim).filter(Boolean);
-    var asks = questions.length ? section('A few things only you can tell us', 'Skip any you already answered above.',
-      questions.map(function (q, i) {
-        var id = 'q-' + i;
-        var ta = el('textarea', { id: id, rows: '2' });
-        ta.value = A.question_answers[q] || '';
-        ta.addEventListener('input', function () { A.question_answers[q] = ta.value; saveDraft(); });
-        return el('div', { class: 'field' }, [el('label', { for: id }, q), ta]);
-      })) : null;
-
-    /* 12. Send */
-    var sendBtn = el('button', { class: 'btn', type: 'button', id: 'send' }, SEND_LABEL);
-    sendBtn.addEventListener('click', function () { submit(sendBtn); });
-    var send = section('Anything else?', null, [
-      field('anything_else', 'Anything else we should know before we start?', { area: true, rows: 3 }),
-      el('div', { class: 'note warn', id: 'send-msg', role: 'alert', hidden: '' }),
-      el('div', { class: 'field send' }, [
-        sendBtn,
-        el('span', { class: 'hint' }, ['After you send this, changes go through ', mailLink(), '.'])
-      ])
-    ]);
-
-    shell(el('main', { class: 'wrap' }, [intro, business, address, online, services, prices, area, about, license, logo, design, asks, send]));
-    renderFiles();
+    save();
+    return;
   }
-
-  /* ---------- sending ---------- */
-
-  function collect() {
-    var serviceNames = (data.service_list || []).slice();
-    Object.keys(A.services).forEach(function (n) { if (serviceNames.indexOf(n) === -1) { serviceNames.push(n); } });
-    var picked = serviceNames.filter(function (n) { return A.services[n]; });
-    var notes = {};
-    picked.forEach(function (n) { if (trim(A.service_notes[n])) { notes[n] = trim(A.service_notes[n]); } });
-
-    var areas = towns.filter(function (t) { return A.towns[t.name]; }).map(function (t) { return t.name; });
-    var have = {};
-    areas.forEach(function (a) { have[a.toLowerCase()] = true; });
-    String(A.areas_extra || '').split(/[\n,;]+/).map(trim).filter(Boolean).forEach(function (a) {
-      if (!have[a.toLowerCase()]) { have[a.toLowerCase()] = true; areas.push(a); }
-    });
-
-    var slogan = A.slogan_choice === SLOGAN_OWN ? trim(A.slogan_own)
-      : (A.slogan_choice === SLOGAN_NONE || A.slogan_choice === '') ? '' : A.slogan_choice;
-
-    var asked = ((data.found || {}).questions || []).map(trim).filter(Boolean).map(function (q) {
-      return { question: q, answer: trim(A.question_answers[q]) };
-    });
-
-    var own = A.domain_status === DOMAIN_OWN;
-    return {
-      version: 1,
-      business_name: trim(A.business_name), first_name: trim(A.first_name), last_name: trim(A.last_name),
-      phone: trim(A.phone), email: trim(A.email).toLowerCase(),
-      mailing_street: trim(A.mailing_street), mailing_city: trim(A.mailing_city),
-      mailing_state: trim(A.mailing_state), mailing_zip: trim(A.mailing_zip),
-      years_experience: trim(A.years_experience),
-      current_website: trim(A.current_website),
-      domain_status: A.domain_status,
-      domain: own ? trim(A.domain) : '',
-      domain_registrar: own ? trim(A.domain_registrar) : '',
-      domain_wanted: own ? '' : trim(A.domain_wanted),
-      google_profile: trim(A.google_profile), facebook: trim(A.facebook), instagram: trim(A.instagram), yelp: trim(A.yelp),
-      other_social: trim(A.other_social),
-      services: picked, additional_services: trim(A.additional_services),
-      services_emphasis: trim(A.services_emphasis), service_notes: notes,
-      pricing_choice: A.pricing_choice, pricing: A.pricing_choice === 'show' ? trim(A.pricing) : '',
-      primary_city: trim(A.primary_city), primary_state: trim(A.primary_state),
-      areas: areas, counties: trim(A.counties),
-      bio: trim(A.bio), differentiators: trim(A.differentiators), slogan: slogan,
-      license_number: trim(A.license_number), insured: trim(A.insured), associations: trim(A.associations),
-      logo_choice: A.logo_choice, site_design: A.site_design, design_notes: trim(A.design_notes),
-      questions: asked, anything_else: trim(A.anything_else)
-    };
+  if(t.dataset.gap){
+    state.gaps.a[t.dataset.gap]=t.value;
+    var chips=app.querySelectorAll('#card-gaps [data-act="gapSet"]');
+    for(var j=0;j<chips.length;j++){chips[j].setAttribute('aria-pressed','false');}
+    save();
+    return;
   }
-
-  function sendMessage(kids) {
-    var box = document.getElementById('send-msg');
-    if (!box) { return; }
-    clear(box);
-    if (!kids) { box.setAttribute('hidden', ''); return; }
-    (Array.isArray(kids) ? kids : [kids]).forEach(function (k) { box.appendChild(typeof k === 'string' ? el('span', null, k) : k); });
-    box.removeAttribute('hidden');
+  var bind=t.dataset.bind;
+  if(!bind){return;}
+  var p=bind.split('.'),s=state[p[0]];
+  s[p[1]]=t.value;
+  if('edited' in s){s.edited=true;}
+  if(bind==='slogan.own'){
+    s.pick=trim(t.value)?-1:(SLOGANS.length?0:-2);
+    var opts=app.querySelectorAll('[data-act="slogan"]');
+    for(var i=0;i<opts.length;i++){opts[i].setAttribute('aria-checked',String(String(s.pick)===opts[i].dataset.v));}
   }
+  save();
+});
 
-  function submit(btn) {
-    if (sending) { return; }
-    var problems = checks.map(function (c) { return c(); }).filter(Boolean);
-    if (problems.length) {
-      sendMessage([
-        el('strong', null, 'A few things still need an answer:'),
-        el('ul', { class: 'bullets' }, problems.map(function (p) { return el('li', null, p.label); }))
-      ]);
-      var first = problems[0].node;
-      if (first.scrollIntoView) { first.scrollIntoView({ block: 'center' }); }
-      if (first.focus && /^(INPUT|TEXTAREA)$/.test(first.tagName)) { first.focus({ preventScroll: true }); }
+app.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target&&e.target.id==='f-area-add'){
+    e.preventDefault();
+    var btn=app.querySelector('[data-act="addCity"]');
+    if(btn){btn.click();}
+  }
+});
+
+app.addEventListener('change',function(e){
+  var t=e.target,kind=t&&t.dataset?t.dataset.file:'';
+  if(!state||state.sent||!kind||!t.files||!t.files.length){return;}
+  var label=t.dataset.label||'';
+  for(var x=0;x<t.files.length;x++){uploadOne(kind,label,t.files[x]);}
+  if(kind==='logo'){state.logo.choice='';}
+  save();
+  render();
+});
+
+/* ---------- loading ---------- */
+
+function load(){
+  if(!code){showNotFound();return;}
+  if(tries===0){plain('Loading your page\u2026',[]);}
+  fetch(API+'?k='+encodeURIComponent(code),{headers:{Accept:'application/json'}}).then(function(res){
+    if(res.status===404){return {state:'not_found'};}
+    if(!res.ok){throw new Error('unavailable');}
+    return res.json();
+  }).then(function(d){
+    if(!d||d.state==='not_found'){showNotFound();return;}
+    if(d.state==='submitted'){showSent(trim(d.first_name),trim(d.business_name));return;}
+    if(d.state==='preparing'){
+      showPreparing(d);
+      tries+=1;
+      if(tries<45){setTimeout(load,8000);}else{showError();}
       return;
     }
-    if (files.some(function (f) { return f.status === 'uploading'; })) {
-      sendMessage('Your files are still uploading. Give them a moment, then send again.');
-      return;
-    }
-    sending = true;
-    btn.setAttribute('disabled', '');
-    btn.textContent = 'Sending…';
-    sendMessage(null);
-    post({ action: 'submit', answers: collect() }).then(function (r) {
-      if (!r.ok) { throw new Error(r.error || 'failed'); }
-      dropDraft();
-      showSubmitted(trim(A.first_name));
-      window.scrollTo(0, 0);
-    }).catch(function () {
-      sending = false;
-      btn.removeAttribute('disabled');
-      btn.textContent = SEND_LABEL;
-      sendMessage('That didn’t send. Check your connection and try again. Your answers are still here.');
+    setup(d);
+    state=fresh();
+    restore();
+    files=(d.files||[]).map(function(f){
+      return {id:f.file_id,kind:f.kind,label:f.label||'',name:f.name,status:'done',err:'',url:''};
     });
-  }
+    render();
+  }).catch(showError);
+}
 
-  /* ---------- loading ---------- */
+load();
 
-  function load() {
-    if (!code) { showNotFound(); return; }
-    if (tries === 0) { stateView('Loading your page…', []); }
-    fetch(API + '?k=' + encodeURIComponent(code), { headers: { Accept: 'application/json' } }).then(function (res) {
-      if (res.status === 404) { return { state: 'not_found' }; }
-      if (!res.ok) { throw new Error('unavailable'); }
-      return res.json();
-    }).then(function (d) {
-      if (!d || d.state === 'not_found') { showNotFound(); return; }
-      if (d.state === 'submitted') { showSubmitted(d.first_name); return; }
-      if (d.state === 'preparing') {
-        showPreparing(d);
-        tries += 1;
-        if (tries < 45) { setTimeout(load, 8000); } else { showError(); }
-        return;
-      }
-      data = d;
-      initAnswers();
-      buildForm();
-    }).catch(showError);
-  }
-
-  load();
 })();
 </script>
 </body>
