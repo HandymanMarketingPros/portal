@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=1909f01673">
+<link rel="stylesheet" href="/assets/portal.css?v=0bf4deb82f">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -373,9 +373,12 @@
     ]);
   }
 
-  var HUB_FIRST = 6, HUB_MORE = 12;
+  var HUB_FIRST = 6, HUB_MORE = 12, ASK_FIRST = 8;
 
-  // data: {groups: [{key, label}], for_you: [{id, note}], items: [{id, title, url, type, about, date, groups}]}
+  // "Google Reviews!" -> ['google', 'reviews']
+  function tokens(s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+
+  // data: {groups: [{key, label}], for_you: [{id, note}], searches: [{label, q}], items: [{id, title, url, type, about, find, date, groups}]}
   function fillHub(data) {
     var body = document.getElementById('hub-body'), box = document.getElementById('hub-q');
     if (!body || !box) { return; }
@@ -384,7 +387,9 @@
       if (!r || typeof r !== 'object' || !text(r.title) || !https(r.url)) { return; }
       var it = { id: r.id, title: text(r.title), url: https(r.url), kind: KINDS[text(r.type)] || 'Resource', about: text(r.about),
                  groups: Array.isArray(r.groups) ? r.groups.map(text) : [] };
-      it.hay = (it.title + ' ' + it.about + ' ' + it.kind).toLowerCase();
+      // Search reads the title, the whole summary and the topic words; a typed word matches the start of any of them.
+      it.inTitle = tokens(it.title);
+      it.words = tokens(it.title + ' ' + it.about + ' ' + it.kind + ' ' + text(r.find));
       byId[it.id] = it;
       // the same piece listed twice shows once
       if (!seen[it.title.toLowerCase()]) { seen[it.title.toLowerCase()] = true; all.push(it); }
@@ -406,22 +411,70 @@
     var view = { group: groups[0].key, shown: HUB_FIRST, q: '' };
 
     var chips = el('div', { class: 'hub-chips', role: 'group', 'aria-label': 'Browse by topic' });
+    var forLine = el('p', { class: 'small-text hub-for' });
     var list = el('ul', { class: 'tiles res' });
     var foot = el('div', { class: 'hub-foot' });
     var status = el('p', { class: 'sr', role: 'status' });
 
+    // Every typed word has to start a word in the piece. Pieces with all of them in the title come first.
+    function search(q) {
+      var words = tokens(q);
+      if (!words.length) { return []; }
+      var has = function (list, w) { return list.some(function (t) { return t.indexOf(w) === 0; }); };
+      var hit = all.filter(function (it) { return words.every(function (w) { return has(it.words, w); }); });
+      var top = hit.filter(function (it) { return words.every(function (w) { return has(it.inTitle, w); }); });
+      return top.concat(hit.filter(function (it) { return top.indexOf(it) === -1; }));
+    }
     function matches() {
-      var words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
-      if (words.length) {
-        return all.filter(function (it) { return words.every(function (w) { return it.hay.indexOf(w) > -1; }); })
-                  .map(function (it) { return { it: it, note: '' }; });
-      }
+      if (tokens(view.q).length) { return search(view.q).map(function (it) { return { it: it, note: '' }; }); }
       if (view.group === '*you') { return forYou; }
       return all.filter(function (it) { return view.group === '*all' || it.groups.indexOf(view.group) > -1; })
                 .map(function (it) { return { it: it, note: '' }; });
     }
+
+    // Suggested searches come from what clients ask us most. One that would find nothing is never offered,
+    // so a suggestion added before its resource exists simply appears once the resource does.
+    var asked = {};
+    var asks = ((data && Array.isArray(data.searches)) ? data.searches : []).map(function (s) {
+      var label = s ? text(s.label) : '', q = s ? text(s.q) : '', key = tokens(q).join(' ');
+      if (!label || !key || asked[key] || !search(q).length) { return null; }
+      asked[key] = true;
+      return { label: label, q: q, key: key };
+    }).filter(Boolean);
+    var askList = el('div', { class: 'hub-ask-list', role: 'group', 'aria-label': 'Suggested searches' });
+    var askRow = asks.length ? el('div', { class: 'hub-asks' }, [el('p', { class: 'small-text' }, 'Other handymen ask us about'), askList]) : null;
+    var askOpen = false;
+    function drawAsks() {
+      if (!askRow) { return; }
+      var now = tokens(view.q).join(' ');
+      var btns = (askOpen ? asks : asks.slice(0, ASK_FIRST)).map(function (s) {
+        var b = el('button', { type: 'button', class: 'hub-ask', 'aria-pressed': String(now === s.key) }, s.label);
+        b.addEventListener('click', function () { box.value = s.q; view.q = s.q; view.shown = HUB_FIRST; draw(); reveal(); });
+        return b;
+      });
+      if (!askOpen && asks.length > ASK_FIRST) {
+        var more = el('button', { type: 'button', class: 'hub-ask more', 'aria-expanded': 'false' }, 'More ideas');
+        more.addEventListener('click', function () {
+          askOpen = true; drawAsks();
+          var next = askList.querySelectorAll('.hub-ask')[ASK_FIRST];
+          if (next) { next.focus(); }
+        });
+        btns.push(more);
+      }
+      askList.replaceChildren.apply(askList, btns);
+    }
+
+    // On a phone the results can sit below the fold after a suggestion is tapped; bring them into view.
+    function reveal() {
+      if (typeof forLine.scrollIntoView !== 'function' || typeof forLine.getBoundingClientRect !== 'function') { return; }
+      if (forLine.getBoundingClientRect().top > (window.innerHeight || 0) * 0.6) { forLine.scrollIntoView({ block: 'start' }); }
+    }
+
     function draw() {
-      var found = matches(), searching = !!view.q.trim();
+      var found = matches(), searching = !!tokens(view.q).length;
+      drawAsks();
+      forLine.hidden = !(searching && found.length);
+      forLine.textContent = found.length + (found.length === 1 ? ' result' : ' results') + ' for “' + view.q.trim() + '”';
       chips.replaceChildren.apply(chips, groups.map(function (g) {
         var b = el('button', { type: 'button', class: 'hub-chip', 'aria-pressed': String(!searching && view.group === g.key) }, g.label);
         b.addEventListener('click', function () { view.group = g.key; view.q = ''; box.value = ''; view.shown = HUB_FIRST; draw(); });
@@ -440,12 +493,12 @@
         more.addEventListener('click', function () { view.shown += HUB_MORE; draw(); });
       }
       foot.replaceChildren.apply(foot, !found.length
-        ? [el('p', { class: 'note' }, ['Nothing matches “' + view.q.trim() + '”. Try a shorter word, or email ', H.mail(), ' and we’ll point you to the right one.'])]
+        ? [el('p', { class: 'note' }, ['Nothing matches “' + view.q.trim() + '”. Try a shorter word' + (asks.length ? ' or one of the ideas above' : '') + ', or email ', H.mail(), ' and we’ll point you to the right one.'])]
         : [el('span', { class: 'small-text' }, 'Showing ' + Math.min(view.shown, found.length) + ' of ' + found.length), more].filter(Boolean));
       status.textContent = found.length + (found.length === 1 ? ' resource' : ' resources');
     }
     box.addEventListener('input', function () { view.q = box.value; view.shown = HUB_FIRST; draw(); });
-    body.replaceChildren(chips, list, foot, status);
+    body.replaceChildren.apply(body, [askRow, chips, forLine, list, foot, status].filter(Boolean));
     draw();
   }
 

@@ -134,6 +134,14 @@ h2.out{font-size:22px}
 .head>.hub-search{flex:0 1 300px;gap:4px}
 .field{height:44px;width:100%;padding:0 14px;border:1px solid #8A959E;border-radius:6px;font:400 16px Roboto,Arial,sans-serif;color:#012939;background:#FFFFFF}
 .hub-body{display:flex;flex-direction:column;gap:20px}
+.hub-asks{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:8px;background:#F5F7FA}
+.hub-ask-list{display:flex;flex-wrap:wrap;gap:8px}
+.hub-ask{min-height:40px;padding:0 14px;border:1px solid #D5DCE2;border-radius:6px;background:#FFFFFF;color:#265D84;font:500 15px Roboto,Arial,sans-serif;cursor:pointer}
+.hub-ask:hover{border-color:#265D84;color:#012939}
+.hub-ask[aria-pressed="true"]{border-color:#012939;color:#012939;box-shadow:inset 0 0 0 1px #012939}
+.hub-ask.more{border-style:dashed;border-color:#8A959E;color:#012939}
+.hub-for{scroll-margin-top:16px;margin-bottom:-8px;color:#012939;font-weight:500}
+.hub-for[hidden]{display:none}
 .hub-chips{display:flex;flex-wrap:wrap;gap:8px}
 .hub-chip{min-height:44px;padding:0 18px;border:1px solid #8A959E;border-radius:22px;background:#FFFFFF;color:#012939;font:600 14px Poppins,Arial,sans-serif;cursor:pointer}
 .hub-chip:hover{border-color:#012939}
