@@ -91,9 +91,12 @@ a.btn{text-decoration:none}
 .bul{margin:0;padding-left:20px;display:grid;gap:8px}
 #card-details{border:2px solid #265D84}
 .steps{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.steps li{background:#F5F7FA;color:#555555;font-size:13px;font-weight:500;padding:6px 12px;border-radius:4px}
-.steps li[aria-current="step"]{background:#012939;color:#FFFFFF}
-.steps li.ok::before{content:"\2713\00a0";color:#007CC2}
+.stepbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid transparent;border-radius:4px;background:#F5F7FA;color:#012939;font:500 14px Roboto,Arial,sans-serif;cursor:pointer;text-align:left}
+.stepbtn:hover{border-color:#8A959E}
+.stepbtn.ok{background:#E3F1F9}
+.stepbtn.ok::after{content:"\2713";color:#007CC2;font-weight:700}
+.stepbtn[aria-current="step"]{background:#012939;color:#FFFFFF}
+.stepbtn[aria-current="step"].ok::after{color:#F7C71E}
 .foot{margin-top:32px;display:grid;gap:8px;color:#555555;font-size:15px}
 .foot .fine{font-size:14px}
 
@@ -470,6 +473,17 @@ function ensure(name){
   return per[name];
 }
 function priceOf(p){return p.min||trim(p.custom);}
+// A service is finished once it has a price. Services can be done in any order.
+function svcDone(name){var p=state.details.per[name];return !!(p&&priceOf(p));}
+// The next unfinished service after this one, wrapping round to the start. -1 when every other one is done.
+function nextUnfinished(from){
+  var list=svcList();
+  for(var k=1;k<list.length;k++){
+    var j=(from+k)%list.length;
+    if(!svcDone(list[j])){return j;}
+  }
+  return -1;
+}
 function detailStats(){
   var out={n:0,priced:0,faqs:0,photos:filesOf('photo').filter(function(f){return f.status==='done';}).length};
   svcList().forEach(function(n){
@@ -605,10 +619,12 @@ function bDetails(){
   var list=svcList(),d=state.details;
   if(!list.length){return '<p class="lead">Pick at least one service in the card above first.</p>';}
   var name=curSvc(),p=ensure(name),i=d.step,low=name.toLowerCase(),h='';
-  h+='<p class="step">Service '+(i+1)+' of '+list.length+'</p><ol class="steps">'
+  var doneN=list.filter(svcDone).length;
+  h+='<p class="step">Service '+(i+1)+' of '+list.length+' \u00b7 '+doneN+' done</p><ol class="steps">'
     +list.map(function(n,k){
-      var pk=d.per[n];
-      return '<li'+(k===i?' aria-current="step"':'')+(k!==i&&pk&&priceOf(pk)?' class="ok"':'')+'>'+esc(n)+'</li>';
+      var fin=svcDone(n);
+      return '<li><button type="button" class="stepbtn'+(fin?' ok':'')+'"'+(k===i?' aria-current="step"':'')
+        +' data-act="dGo" data-id="details" data-v="'+k+'">'+(k+1)+'. '+esc(n)+(fin?'<span class="sr"> (done)</span>':'')+'</button></li>';
     }).join('')+'</ol><p class="q sr">'+esc(name)+'</p>';
 
   h+='<h3 class="sub" style="margin-top:16px">Smallest '+esc(low)+' job you take</h3><div class="chips">'
@@ -639,13 +655,14 @@ function bDetails(){
     +(mine.length?fileTiles(mine):'<p class="hint" style="margin:0">Real photos of your own work beat stock photos every time.</p>')
     +'<div style="margin-top:10px">'+fileBtn('f-details-photos','Add photos from your phone','photo',name,true)+'</div>';
 
-  var last=i===list.length-1,need=priceOf(p)?'':' disabled';
+  var nx=nextUnfinished(i),need=priceOf(p)?'':' disabled';
   h+='<div class="actions">'
-    +(last?'<button class="btn primary" data-need-price data-act="ok" data-id="details"'+need+'>Done with services</button>'
-          :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service: '+esc(list[i+1])+'</button>')
-    +(i>0?'<button class="btn" data-act="dBack" data-id="details">Back</button>':'')
+    +(nx===-1?'<button class="btn primary" data-need-price data-act="ok" data-id="details"'+need+'>Done with services</button>'
+             :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service: '+esc(list[nx])+'</button>')
     +'</div>'
-    +'<p class="hint">Pick a price to move on. '+(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')+' Nothing is sent until you finish the whole page.</p>';
+    +'<p class="hint">Pick a price to finish a service and it gets a check mark. Do them in any order by tapping a name at the top. '
+    +(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')
+    +' Nothing is sent until you finish the whole page.</p>';
   return h;
 }
 
@@ -1208,12 +1225,14 @@ app.addEventListener('click',function(e){
       break;
     case 'dNext':
       if(!p||!priceOf(p)){return;}
-      if(s.step<svcList().length-1){s.step++;}
+      i=nextUnfinished(s.step);
+      if(i>-1){s.step=i;}
       s.dq='';s.da='';
-      save();render('#card-details .chip');goTo('card-details');return;
-    case 'dBack':
-      if(s.step>0){s.step--;}
-      save();render('#card-details .chip');goTo('card-details');return;
+      save();render('#card-details .stepbtn[aria-current="step"]');goTo('card-details');return;
+    case 'dGo':
+      if(+v>=0&&+v<svcList().length){s.step=+v;}
+      s.dq='';s.da='';
+      save();render('#card-details .stepbtn[aria-current="step"]');return;
     case 'svcAll':s.showAll=!s.showAll;break;
     case 'light':s.light=!s.light;break;
     case 'city':s.cities[+v].on=!s.cities[+v].on;break;
@@ -1256,6 +1275,8 @@ app.addEventListener('input',function(e){
       for(var a=0;a<pc.length;a++){pc[a].setAttribute('aria-pressed','false');}
       var nb=app.querySelector('#card-details [data-need-price]');
       if(nb){nb.disabled=!trim(t.value);}
+      var cur=app.querySelector('#card-details .stepbtn[aria-current="step"]');
+      if(cur){cur.className='stepbtn'+(trim(t.value)?' ok':'');}
     }else{
       dp.faqs[+t.dataset.dfaq].a=t.value;
     }
