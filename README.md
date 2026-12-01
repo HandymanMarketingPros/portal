@@ -97,19 +97,30 @@ back to the general page.
 - **Ask for a review** shows the client's `google_review_link` from `clients`, with a copy button.
   With no link on file it says "Coming soon".
 - **Add a service or city page** opens the page request form for clients paying $399 a month or more
-  (`monthly_fee`, divided by 12 when `billing_cycle` is annual). The plan's name is not used. For
-  everyone else the tile is greyed out and says "Not included in your current plan".
+  for their plan itself: `monthly_fee`, divided by 12 when `billing_cycle` is annual, less $199 when the
+  plan includes the AI Receptionist add-on (`client_plan_fee`). For everyone else the tile is greyed
+  out and says "Not included in your current plan".
 
 The Results page tells a client their numbers are in the monthly report only when they pay more than
 $50 a month, since those are the clients who get that report.
 
-### Setup pages (parked)
+### Setup pages for existing clients
 
-The Your business page can also run as a "setup" page for an existing client: the prices, questions
-and photos flow for the services already on their site. It is a row in `onboarding_profiles` with
-`kind = 'setup'` and a `setup` column of `{"services": [...]}`; inserting it with `status = 'queued'`
-drafts two questions per service. No client has one switched on: a profile with `active = false` is
-kept in the database but never shown. A setup page never locks the client's portal.
+The Your business page can run as a "setup" page for an existing client. It is a row in
+`onboarding_profiles` with `kind = 'setup'` and a `setup` column; inserting it with `status = 'queued'`
+has the research draft two questions for each service on their site. A setup page never locks the
+client's portal, and a profile with `active = false` is kept but never shown.
+
+    {"services": ["Drywall Repair", "Light Plumbing"],   -- the service pages on their site, by their names
+     "parts": ["faqs"]}                                  -- what the page is for
+
+- `"parts": ["faqs"]` is an **FAQ check**: every service's drafted questions on one page, with no prices
+  and no photos. The client fixes answers, switches questions off, adds their own and sends.
+- On Home, a checklist item whose key is in `parts` shows a button to that page instead of "how to
+  send it" (today: `faqs`).
+- When the client sends it, the keys in `parts` move from `need` to `done` in their `portal_checklists`
+  row, so the item ticks itself.
+- Without `parts` the page is the full prices, questions and photos flow, one service at a time.
 
 ## After changing anything in `assets/`
 

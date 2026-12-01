@@ -300,6 +300,9 @@ var sending=false,sendError='',tries=0;
 // 'onboarding' = a new client's full punch list. 'setup' = an existing client finishing prices, questions and
 // photos for the services already on their site (SETUP lists those services and what we already have).
 var MODE='onboarding',SETUP={};
+// A setup page can be cut down to one job. FAQ_ONLY = an existing client checking the questions we drafted:
+// every service on one page, no prices and no photos (setup.parts = ["faqs"]).
+var FAQ_ONLY=false;
 
 /* ---------- small helpers ---------- */
 
@@ -363,6 +366,7 @@ function setup(d){
   D=d;
   MODE=d.kind==='setup'?'setup':'onboarding';
   SETUP=d.setup||{};
+  FAQ_ONLY=MODE==='setup'&&Array.isArray(SETUP.parts)&&SETUP.parts.length===1&&SETUP.parts[0]==='faqs';
   var F=d.found||{},R=F.reviews||{};
   SERVICES_ALL=(d.service_list||[]).slice();
   FOUND={};
@@ -411,7 +415,8 @@ function setup(d){
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
     logo:{t:'Your logo',src:'We need this one from you'},
     services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, your listings, your reviews and our call':'Tap what you do'},
-    details:{t:'Prices, questions and photos',src:MODE==='setup'?'For the '+SERVICES_ALL.length+' services on your site':'One service at a time'},
+    details:FAQ_ONLY?{t:'Your questions and answers',src:'Drafted for the '+SERVICES_ALL.length+' services on your site'}
+      :{t:'Prices, questions and photos',src:MODE==='setup'?'For the '+SERVICES_ALL.length+' services on your site':'One service at a time'},
     area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
     praise:{t:themes.length?'What customers say about you':'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):'Drafted from what we found'},
     slogan:{t:'Your slogan',src:SLOGANS.length?'Found and drafted for you':'Yours to write'},
@@ -557,7 +562,9 @@ function summary(id){
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
       return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We will set your name in clean type.');
     case 'services':return s.on.length+' services';
-    case 'details':var st=detailStats();return st.n+' services \u00b7 '+st.priced+' with a price \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
+    case 'details':var st=detailStats();
+      if(FAQ_ONLY){return st.faqs+' questions for your '+st.n+' services';}
+      return st.n+' services \u00b7 '+st.priced+' with a price \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
     case 'area':var n=s.cities.filter(function(c){return c.on;}).length;return trim(s.primary.split(',')[0])+(n?' plus '+n+' nearby '+(n===1?'town':'towns'):'');
     case 'praise':return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean).join(', ')||'Nothing featured';
     case 'slogan':return sloganText()||'No slogan for now';
@@ -713,7 +720,38 @@ function bServices(){
     +(nFound?'<button class="btn" data-act="svcAll" data-id="services">'+(s.showAll?'Show fewer':'Show every service')+'</button>':'')+'</div>';
 }
 
+// Every service's drafted questions on one page, for a client who is only checking their FAQs.
+function bFaqList(){
+  var list=svcList(),d=state.details,h='';
+  if(!list.length){return '<p class="lead">We have no services on file for you yet. Email '+mail()+' and we will sort it out.</p>';}
+  h+='<p class="lead">Fix any answer that is off, switch off any question you do not want on your site, and add the ones customers really ask.</p>';
+  list.forEach(function(n,k){
+    var p=ensure(n);
+    h+='<h3 class="sub">'+esc(n)+'</h3>';
+    h+=p.faqs.length?'<div class="faqs">'+p.faqs.map(function(f,i){
+      var id='f-fq-'+k+'-'+i;
+      return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
+        +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="fqToggle" data-id="details" data-v="'+k+':'+i+'">'+(f.on?'On my site':'Left off')+'</button></div>'
+        +'<label class="lbl" for="'+id+'"><span class="sr">Answer</span>'
+        +'<textarea class="inp faq-a" id="'+id+'" data-fsvc="'+k+'" data-fq="'+i+'">'+esc(f.a)+'</textarea></label></div>';
+    }).join('')+'</div>':'<p class="hint" style="margin:0">No questions drafted for this one yet. Add yours below.</p>';
+  });
+  h+='<h3 class="sub">Add a question you get asked</h3><div class="faq add">'
+    +'<label class="lbl" for="f-details-dsvc">Which service is it about?'
+    +'<select class="inp" id="f-details-dsvc" data-bind="details.dsvc">'
+    +list.map(function(n,k){return '<option value="'+k+'"'+(String(d.dsvc||0)===String(k)?' selected':'')+'>'+esc(n)+'</option>';}).join('')
+    +'</select></label>'
+    +'<label class="lbl" for="f-details-dq"><span class="sr">Question</span>'
+    +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
+    +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
+    +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
+    +'<div><button class="btn slim" data-act="fqAdd" data-id="details">Add question</button></div></div>';
+  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="details">These look right</button></div>'
+    +'<p class="hint">Nothing goes on your site until you send this. To change something later, email us.</p>';
+  return h;
+}
 function bDetails(){
+  if(FAQ_ONLY){return bFaqList();}
   var list=svcList(),d=state.details;
   if(!list.length){return '<p class="lead">Pick at least one service in the card above first.</p>';}
   var name=curSvc(),p=ensure(name),i=d.step,low=name.toLowerCase(),h='';
@@ -960,6 +998,27 @@ function showRecord(d){
   function list(items){return items.length?'<ul class="rec">'+items.join('')+'</ul>':'';}
   function plural(n,one,many){return n+' '+(n===1?one:many);}
 
+  // An existing client who sent a setup page (their FAQs, say) sees just what they sent, not a new client's record.
+  if(a.kind==='setup'){
+    var sd=a.service_details||{};
+    h+='<header class="top"><h1>Your business</h1><p>This is what you sent us'+(when?' on '+when:'')
+      +'. We add it to your site. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
+    (a.services||[]).forEach(function(n){
+      var x=sd[n]||{},qs=(x.faqs||[]).filter(function(f){return f&&trim(f.question);});
+      var bits=[];
+      if(x.smallest_job){bits.push('Starting at: '+x.smallest_job);}
+      if(x.photos){bits.push(plural(x.photos,'photo','photos'));}
+      if(!qs.length&&!bits.length){return;}
+      h+='<section class="card"><div class="rec-top"><h2 class="rec-h">'+esc(n)+'</h2></div>'
+        +(bits.length?'<p class="hint" style="margin-top:0">'+esc(bits.join(' \u00b7 '))+'</p>':'')
+        +list(qs.map(function(f){return '<li><strong>'+esc(f.question)+'</strong><small>'+esc(f.answer||'')+'</small></li>';}))+'</section>';
+    });
+    h+='</main>'+footer(a.business_name||d.business_name);
+    privateFor(a.business_name||d.business_name);
+    app.innerHTML=h;
+    return;
+  }
+
   h+='<header class="top"><h1>Your business</h1><p>This is what you signed off'+(when?' on '+when:'')
     +'. We build your site from it. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
 
@@ -1039,7 +1098,7 @@ function showSent(first,business){
     +'<p>Your build team has what it needs'+(business?' for '+esc(business):'')+'.</p></header>'
     +'<section class="send"><h2>What happens next</h2><ol class="next">'
     +(MODE==='setup'
-      ?'<li><span>We add your prices, questions and photos to your site.</span></li>'
+      ?'<li><span>'+(FAQ_ONLY?'We add your questions and answers to your site.':'We add your prices, questions and photos to your site.')+'</span></li>'
         +'<li><span>Nothing changes on your site that you did not sign off.</span></li>'
       :'<li><span>We build your site using what you signed off.</span></li>'
         +'<li><span>Your first draft will be ready within 1 to 2 weeks. From there we work with you on changes until you are happy with it.</span></li>'
@@ -1056,7 +1115,10 @@ function render(focusSel){
 
   privateFor(state.basics.name);
   h+='<header class="top">'
-    +(MODE==='setup'
+    +(FAQ_ONLY
+      ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
+        +'<p>Two questions for each of your services, written from what your site already says. Some will be off, so check them. It takes about 10 minutes.</p>'
+      :MODE==='setup'
       ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
         +'<p>We drafted the questions customers ask for each of your services. Set a starting price for each one, fix any answer that\u2019s wrong and add photos where we still need them.</p>'
       :D.researched
@@ -1071,7 +1133,7 @@ function render(focusSel){
   // An existing client's progress is counted in services, since that is the whole job.
   var barN=n,barTotal=total,barLeft=left,barWord='signed off';
   if(MODE==='setup'){
-    barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord='services done';mins=barLeft;
+    barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;
   }
   h+='<div class="tape" role="group" aria-label="Progress">'
     +'<div class="tape-label"><span><strong>'+barN+' of '+barTotal+'</strong> '+barWord+'</span><span>'
@@ -1091,24 +1153,27 @@ function render(focusSel){
 
   if(MODE!=='setup'){h+=bWorkPhotos();}
   var team=filesOf('photo','Team');
+  if(!FAQ_ONLY){
   h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
     +'<p class="src">Optional, and worth it</p></div>'
     +'<p class="lead">People hire people. A photo of you by the van does more for trust than any headline we can write.</p>'
     +(team.length?fileTiles(team)+'<div style="margin-top:10px">':'<div>')
     +fileBtn('f-team-photos','Add photos','photo','Team',true)+'</div></div>';
+  }
 
   var busy=uploading();
-  h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to sign off'):'Everything is signed off')+'</h2>'
-    +'<p>'+(left?(MODE==='setup'?'Give each service a starting price and this button unlocks.':'We start once all '+total+' are signed off. Finish the open cards above and this button unlocks.')
+  h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(FAQ_ONLY?'One step left':MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to sign off'):'Everything is signed off')+'</h2>'
+    +'<p>'+(left?(FAQ_ONLY?'Check the questions above and press \u201cThese look right\u201d. Then this button unlocks.':MODE==='setup'?'Mark each service done and this button unlocks.':'We start once all '+total+' are signed off. Finish the open cards above and this button unlocks.')
               :(busy?'Your files are still uploading. Give them a moment.':'Send it over and your build team takes it from here.'))+'</p>'
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
-    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':'Send to my build team')+'</button></div>'
+    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':(FAQ_ONLY?'Send my FAQs':'Send to my build team'))+'</button></div>'
     +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Sending this unlocks the rest of your portal: your project posts, your results and your links.</p>':'')
     +'<p style="font-size:14.5px">Your answers stay on this device until you send them.</p></section>';
   h+='</main>';
 
   var doneIds=ORDER.filter(function(id){return state[id].status==='ok';});
-  var had=(SETUP.done||[]).map(trim).filter(Boolean);
+  // On an FAQ-only page the full list of what we have lives on Home's checklist, so it is not repeated here.
+  var had=FAQ_ONLY?[]:(SETUP.done||[]).map(trim).filter(Boolean);
   h+='<aside class="side"><div class="side-card"><h2>Already taken care of</h2>'
     +(doneIds.length||had.length
       ?'<ul class="taken">'+had.map(function(t){
@@ -1120,9 +1185,9 @@ function render(focusSel){
       :'<p>Nothing yet. Each card you sign off moves here, and you can change it any time before you send.</p>')
     +'</div>'
     +'<div class="side-card"><h2>Where your answers go</h2><ul class="bul">'
-    +'<li>Prices go on your pricing page, so homeowners know what to expect before they call. You can keep them off your site if you prefer.</li>'
+    +(FAQ_ONLY?'':'<li>Prices go on your pricing page, so homeowners know what to expect before they call. You can keep them off your site if you prefer.</li>')
     +'<li>Questions and answers go on each service page, where Google and AI tools can read them.</li>'
-    +'<li>Photos replace stock images with your own work.</li></ul>'
+    +(FAQ_ONLY?'':'<li>Photos replace stock images with your own work.</li>')+'</ul>'
     +'<p>Nothing goes live until you\u2019ve signed it off.</p></div>'
     +'<div class="side-card"><h2>Rather talk it through?</h2><p>Write to '+mail()+' and we\u2019ll help you finish.</p></div>'
     +'</aside></div>';
@@ -1184,6 +1249,8 @@ function confirmCard(id){
     if(!names.length){return;}
     // Pressing "Done with services" also finishes the service they are looking at.
     ensure(curSvc()).done=true;
+    // Checking FAQs is one job for every service at once.
+    if(FAQ_ONLY){names.forEach(function(n){ensure(n).done=true;});}
     for(var k=0;k<names.length;k++){
       if(!ensure(names[k]).done){s.step=k;save();render();goTo('card-details');return;}
     }
@@ -1293,6 +1360,7 @@ function collect(){
     domain_registrar:own&&own===s.domain.name?trim(s.domain.registrar):'',
     domain_wanted:s.domain.help?trim(s.domain.wanted):'',
     team_photos:teamPhotos,
+    parts:MODE==='setup'&&Array.isArray(SETUP.parts)?SETUP.parts.slice():null,
     work_photos_unmatched:filesOf('photo','').filter(function(f){return f.status==='done';}).length,
     signed_off:ORDER.slice()
   };
@@ -1354,6 +1422,17 @@ app.addEventListener('click',function(e){
       break;
     case 'dPrice':if(!p){return;}p.min=(p.min===v)?'':v;p.custom='';break;
     case 'dFaq':if(!p){return;}p.faqs[+v].on=!p.faqs[+v].on;break;
+    case 'fqToggle':
+      var fk=String(v).split(':'),fn=svcList()[+fk[0]],ff=fn?ensure(fn).faqs[+fk[1]]:null;
+      if(!ff){return;}
+      ff.on=!ff.on;
+      break;
+    case 'fqAdd':
+      var an=svcList()[+s.dsvc||0];
+      if(!an){return;}
+      if(trim(s.dq)){ensure(an).faqs.push({q:trim(s.dq),a:trim(s.da),on:true,own:true});s.dq='';s.da='';}
+      sel='#f-details-dq';
+      break;
     case 'dAddFaq':
       if(!p){return;}
       if(trim(s.dq)){p.faqs.push({q:trim(s.dq),a:trim(s.da),on:true,own:true});s.dq='';s.da='';}
@@ -1403,6 +1482,11 @@ app.addEventListener('click',function(e){
 app.addEventListener('input',function(e){
   var t=e.target;
   if(!state||state.sent||!t||!t.dataset){return;}
+  if(t.dataset.fq!==undefined){
+    var fname=svcList()[+t.dataset.fsvc],fitem=fname?ensure(fname).faqs[+t.dataset.fq]:null;
+    if(fitem){fitem.a=t.value;save();}
+    return;
+  }
   if(t.dataset.dbind||t.dataset.dfaq!==undefined){
     if(!svcList().length){return;}
     var dp=ensure(curSvc());
