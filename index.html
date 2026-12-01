@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=07c969a157">
+<link rel="stylesheet" href="/assets/portal.css?v=6b912820a1">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -48,20 +48,26 @@
 
   /* ---------- a client's own checklist ---------- */
 
-  // From the portal_checklists table, when this client has one:
-  //   {done: [...], need: ["Title: note", ...], photos_have: [services], photos_need: [services]}
-  // The service photos count as one item on the list, ticked once no service is missing photos.
+  // From the database, when this client has a checklist (see portal_checklist):
+  //   {need: [{title, why, how, time, resource: {type, title, url}, photos_have, photos_need}], done: ["Hero photo", ...]}
+  // The wording for each item comes from the master list (portal_requirements), so it is written once for every client.
+  function text(v) { return typeof v === 'string' ? v.trim() : ''; }
+  function names(v) { return Array.isArray(v) ? v.map(text).filter(Boolean) : []; }
+  function https(v) { return /^https:\/\/[^\s"'<>]+$/i.test(text(v)) ? text(v) : ''; }
+
   function checklist(c) {
     if (!c || typeof c !== 'object') { return null; }
-    var arr = function (v) {
-      return Array.isArray(v) ? v.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); }) : [];
-    };
-    var list = { done: arr(c.done), need: arr(c.need), have: arr(c.photos_have), want: arr(c.photos_need) };
-    list.photos = list.have.length + list.want.length;
-    list.open = list.need.length + (list.want.length ? 1 : 0);
-    list.total = list.done.length + list.need.length + (list.photos ? 1 : 0);
-    list.ticked = list.total - list.open;
-    return list.total ? list : null;
+    var need = (Array.isArray(c.need) ? c.need : []).map(function (n) {
+      if (!n || typeof n !== 'object' || !text(n.title)) { return null; }
+      var r = n.resource && typeof n.resource === 'object' ? n.resource : {};
+      return {
+        title: text(n.title), why: text(n.why), how: text(n.how), time: text(n.time),
+        resource: https(r.url) && text(r.title) ? { type: text(r.type), title: text(r.title), url: https(r.url) } : null,
+        have: names(n.photos_have), want: names(n.photos_need)
+      };
+    }).filter(Boolean);
+    var done = names(c.done), total = need.length + done.length;
+    return total ? { need: need, done: done, total: total } : null;
   }
 
   // A check box that is only ever shown, never clicked: ticked for what we have, empty for what we need.
@@ -70,44 +76,48 @@
   }
   function said(on) { return el('span', { class: 'sr' }, on ? 'Done: ' : 'Still needed: '); }
 
-  function checkRow(on, title, note, side, extra) {
-    return el('li', { class: on ? 'on' : null }, [
-      box(on),
+  // Our support address inside a sentence becomes a link.
+  function withMail(t) {
+    var at = 'support@handymanmarketingpros.com', parts = t.split(at), out = [];
+    parts.forEach(function (part, i) { if (i) { out.push(H.mail()); } out.push(part); });
+    return out;
+  }
+
+  var KINDS = { guide: 'Guide', article: 'Article', tool: 'Tool', webinar: 'Webinar replay', video: 'Video', podcast: 'Podcast' };
+
+  // One thing we still need: what it is, why it matters, how to get it to us, and a resource of ours that helps.
+  function needRow(n, first) {
+    var photos = n.have.length + n.want.length;
+    var side = photos ? 'Have photos for ' + n.have.length + ' of ' + photos + ' services' : n.time;
+    return el('li', null, [
+      box(false),
       el('div', { class: 'check-body' }, [
-        el('div', { class: 'top' }, [el('h3', null, [said(on), title]), side ? el('span', { class: 'small-text' }, side) : null]),
-        note ? el('p', null, note) : null,
-        extra || null
+        first ? el('span', { class: 'tag' }, 'Needed first') : null,
+        el('div', { class: 'top' }, [el('h3', null, [said(false), n.title]), side ? el('span', { class: 'small-text' }, side) : null]),
+        n.why ? el('p', null, n.why) : null,
+        photos ? el('ul', { class: 'svc' }, n.want.map(function (t) { return el('li', null, [box(false, true), el('span', null, [said(false), t])]); })
+          .concat(n.have.map(function (t) { return el('li', { class: 'on' }, [box(true, true), el('span', null, [said(true), t])]); }))) : null,
+        n.how ? el('p', { class: 'how' }, [el('b', null, 'How to send it: ')].concat(withMail(n.how))) : null,
+        n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
+          (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
       ])
     ]);
   }
 
   function checklistCard(list) {
-    var rows = [];
-    list.need.forEach(function (t) {
-      var i = t.indexOf(': '), title = i > 0 ? t.slice(0, i) : t, note = i > 0 ? t.slice(i + 2).trim() : '';
-      rows.push(checkRow(false, title, note ? note.charAt(0).toUpperCase() + note.slice(1) : ''));
-    });
-    if (list.want.length) {
-      rows.push(checkRow(false, 'Photos of your own work for these services',
-        'Real photos of your own jobs beat stock photos every time. Phone photos are fine.',
-        'Have photos for ' + list.have.length + ' of ' + list.photos + ' services',
-        el('ul', { class: 'svc' }, list.want.map(function (n) { return el('li', null, [box(false, true), el('span', null, [said(false), n])]); })
-          .concat(list.have.map(function (n) { return el('li', { class: 'on' }, [box(true, true), el('span', null, [said(true), n])]); })))));
-    }
-    list.done.forEach(function (t) { rows.push(checkRow(true, t, '', 'We have this')); });
-    if (list.photos && !list.want.length) {
-      rows.push(checkRow(true, 'Photos of your own work for each service', '', 'We have these'));
-    }
+    var open = list.need.length;
     return el('section', { class: 'card' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
-        el('h2', { class: 'big' }, list.open ? 'Here’s what we still need from you' : 'We have everything we need from you'),
-        el('p', { class: 'muted', style: 'font-size:17px' }, list.open
-          ? 'Empty boxes are what we’re waiting on. Ticked boxes are already taken care of.'
+        el('h2', { class: 'big' }, open ? 'Here’s what we still need from you' : 'We have everything we need from you'),
+        el('p', { class: 'muted', style: 'font-size:17px' }, open
+          ? 'For each one: why it matters, how to get it to us, and something of ours that makes it easier.'
           : 'Every item on your list is ticked. Thank you.')
       ]),
-      el('ul', { class: 'checks' }, rows),
-      list.open ? el('p', { class: 'note' }, ['How to send these: reply to any email from us, or write to ', H.mail(),
-        '. Send what you have, in any order. It doesn’t need to come all at once.']) : null
+      open ? el('ul', { class: 'checks' }, list.need.map(function (n, i) { return needRow(n, i === 0 && open > 1); })) : null,
+      list.done.length ? el('div', { class: 'sec', style: 'gap:12px' }, [
+        el('h3', { class: 'label' }, 'Already taken care of'),
+        el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
+      ]) : null
     ]);
   }
 
@@ -121,10 +131,10 @@
       list
         ? el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [
-              el('span', null, list.ticked + ' of ' + list.total + ' items from you are done'),
-              el('span', null, list.open ? list.open + ' to go' : 'All done')
+              el('span', null, list.done.length + ' of ' + list.total + ' items from you are done'),
+              el('span', null, list.need.length ? list.need.length + ' to go' : 'All done')
             ]),
-            el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.ticked / list.total) + '%' }))
+            el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.done.length / list.total) + '%' }))
           ])
         : el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [el('span', null, 'Your setup checklist'), el('span', null, 'Coming soon')]),
@@ -248,8 +258,25 @@
 
   /* ---------- your links ---------- */
 
-  function linksCard(posts) {
-    var form = H.projectFormUrl(posts);
+  function copyButton(value) {
+    var btn = el('button', { class: 'btn btn-quiet end', type: 'button' }, 'Copy link');
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy link'; }, 2500); };
+      var byHand = function () {
+        // Older browsers: select the text in a throwaway box and copy that.
+        var t = el('textarea', { readonly: 'readonly', style: 'position:fixed;top:0;left:0;opacity:0' });
+        t.value = value; document.body.appendChild(t); t.select();
+        try { if (document.execCommand('copy')) { done(); } } catch (e) { /* the link is on the page to copy by hand */ }
+        document.body.removeChild(t);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(value).then(done, byHand); } else { byHand(); }
+    });
+    return btn;
+  }
+
+  function linksCard(posts, d) {
+    var form = H.projectFormUrl(posts), links = d.links || {};
+    var review = https(links.review), pageForm = d.pro ? https(links.page_request) : '';
     return el('section', { class: 'card', style: 'gap:20px' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
         el('h2', null, 'Your links'),
@@ -265,12 +292,14 @@
         el('li', null, [
           el('h3', null, 'Ask for a review'),
           el('p', null, 'Text or email this link to a happy customer. It opens your Google review box.'),
-          el('span', { class: 'pill soon end' }, 'Coming soon')
+          review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
+          review ? copyButton(review) : el('span', { class: 'pill soon end' }, 'Coming soon')
         ]),
-        el('li', null, [
+        el('li', { class: pageForm ? null : 'locked' }, [
           el('h3', null, 'Add a service or city page'),
           el('p', null, 'Tell us about one service you want more of, or one town you work in, and we’ll build a page for it.'),
-          el('span', { class: 'pill soon end' }, 'Coming soon')
+          pageForm ? el('a', { class: 'btn btn-quiet end', href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Open the page request form')
+                   : el('span', { class: 'pill soon end' }, 'Included with the Pro plan')
         ])
       ]),
       el('p', { class: 'note' }, ['Billing: update your card or download a receipt in the ',
@@ -318,7 +347,7 @@
         list ? checklistCard(list) : neededFirst(b, name),
         postsCard(posts),
         list ? null : stillNeed(b),
-        linksCard(posts),
+        linksCard(posts, d),
         resultsTeaser(),
         list ? null : takenCareOf(b),
         resourceHub(),

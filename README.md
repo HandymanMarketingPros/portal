@@ -60,20 +60,37 @@ After they send it, the page shows what they signed off, read-only, with the por
 - The standing "things only you know" questions are the first four entries of `GAPS` in `setup()`.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 
-### A checklist on Home for one client
+### The checklist on Home
 
-A client can be given a plain checklist on Home: ticked boxes for what we have, empty boxes for what
-we still need. Nothing to fill in; they send things by email. It is one row in `portal_checklists`,
-keyed by the client's id, with an `items` column like this:
+A client can be given a checklist on Home: each thing we still need, with why it matters, how to get
+it to us, how long it takes and one of our own resources that helps; then ticks for what we have.
+Nothing to fill in; they send things by email. It is built from two tables.
 
-    {"done": ["Hero photo", "Google Business Profile access"],          -- ticked
-     "need": ["Pricing: a \"Starting at\" minimum price for each service"], -- empty box; text before ": " is the title, the rest is the note
-     "photos_have": ["Light Plumbing"],                                  -- services we have real photos for (ticked)
-     "photos_need": ["Drywall Repair"]}                                  -- services we still need photos for (empty box)
+**`portal_requirements`: the master list, written once for every client.** One row per thing we can
+need: `key`, `title` (while needed), `done_title` (once ticked), `why`, `how`, `time_note`,
+`resource_id` (a row in `resources`; its type, title and link are shown) and `sort_order` (lower
+shows first; the first open item is tagged "Needed first"). Change the wording here and every
+client's page follows. To start asking for something new, add a row.
 
-When something comes in, move it from `need` to `done` (or from `photos_need` to `photos_have`) and
-the page follows. The service photos count as one item on the progress bar. Delete the row and the
-client's Home goes back to the general page.
+**`portal_checklists`: one row per client, saying which items apply.** `items` looks like this:
+
+    {"done": ["hero_photo", "gbp_access"],      -- keys from the master list: ticked
+     "need": ["faqs", "pricing"],               -- keys from the master list: still needed
+     "photos_have": ["Light Plumbing"],         -- services we have real photos for (ticked)
+     "photos_need": ["Drywall Repair"]}         -- services we still need photos for
+
+When something comes in, move its key from `need` to `done` (or the service from `photos_need` to
+`photos_have`). The service photos are one item (`service_photos` in the master list): needed while
+any service is in `photos_need`, ticked once none is. Text that is not a key is shown as written, so
+a one-off item for one client works too ("Title: note"). Delete the row and the client's Home goes
+back to the general page.
+
+### Your links on Home
+
+- **Ask for a review** shows the client's `google_review_link` from `clients`, with a copy button.
+  With no link on file it says "Coming soon".
+- **Add a service or city page** opens the page request form for clients whose `plan_tier` starts
+  with "PRO Plan". For every other plan the tile is greyed out and says "Included with the Pro plan".
 
 ### Setup pages (parked)
 
