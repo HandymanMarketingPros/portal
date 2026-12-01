@@ -228,6 +228,7 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .ptile .link{padding:4px 0;min-height:32px;font-size:13px;text-align:left}
 .cqs{display:grid;gap:18px}
 .cq-q{margin:0 0 8px}
+.cq-found{margin:6px 0 0;font-size:14px;color:#265D84}
 .found-note{margin-top:10px;font-weight:500}
 .found-note .link{padding:4px 0;min-height:32px}
 .photos.tagging{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
@@ -440,11 +441,24 @@ function setup(d){
     about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
     design:{t:'Pick your site design',src:'Shown with your business name'},
     gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We could not find these anywhere'},
-    common:{t:'Questions every customer asks',src:'Tap an answer. Skip any that do not apply'},
+    common:{t:'Questions every customer asks',src:((d.found||{}).common_faqs||[]).length?'We filled in what we found. Check those, answer the rest':'Tap an answer. Skip any that do not apply'},
     domain:{t:'Your domain',src:'The address people type to reach your site'}
   };
 }
 
+// Answers to the standard questions that we found on their website or listings, each 'key | quick answer | detail'.
+// They arrive filled in and marked as found, for the owner to check.
+function foundCommon(){
+  var out={};
+  ((D.found||{}).common_faqs||[]).forEach(function(line){
+    var parts=String(line).split('|').map(trim),q=null;
+    for(var i=0;i<COMMON.length;i++){if(COMMON[i].key===parts[0]){q=COMMON[i];}}
+    if(!q||out[q.key]){return;}
+    var pick=q.options.indexOf(parts[1])>-1?parts[1]:'',text=trim(parts.slice(2).join(' '));
+    if(pick||text){out[q.key]={pick:pick,text:text,found:true};}
+  });
+  return out;
+}
 function fresh(){
   var P=D.prefill||{},F=D.found||{};
   var home=[trim(P.primary_city),trim(P.primary_state)].filter(Boolean).join(', ');
@@ -474,7 +488,7 @@ function fresh(){
     about:{status:'open',editing:!trim(P.bio),edited:false,text:P.bio||''},
     design:{status:'open',pick:''},
     gaps:{status:'open',step:0,a:{},hidePrices:false},
-    common:{status:'open',a:{}},
+    common:{status:'open',a:foundCommon()},
     domain:{status:'open',wrong:false,err:'',name:bare(P.domain),registrar:P.domain_registrar||'',fix:'',help:false,wanted:''}
   };
 }
@@ -750,7 +764,7 @@ function commonAnswers(){
   var a=state.common.a;
   return COMMON.map(function(q){
     var x=a[q.key]||{},pick=q.options.indexOf(x.pick)>-1?x.pick:'',text=trim(x.text);
-    return {key:q.key,question:q.question,choice:pick,detail:text,answer:pick&&text?pick+'. '+text:(pick||text)};
+    return {key:q.key,question:q.question,choice:pick,detail:text,answer:pick&&text?pick+'. '+text:(pick||text),written_by:x.found?'found':'client'};
   }).filter(function(x){return x.answer;});
 }
 function commonList(){
@@ -762,7 +776,8 @@ function commonList(){
           return '<button class="chip" aria-pressed="'+(x.pick===o)+'" data-act="cq" data-id="common" data-v="'+k+':'+i+'">'+esc(o)+'</button>';
         }).join('')+'</div>':'')
       +'<label class="lbl" for="f-cq-'+k+'"'+(q.options.length?' style="margin-top:8px"':'')+'><span class="sr">'+esc(q.question)+' Your answer</span>'
-      +'<input class="inp" id="f-cq-'+k+'" data-cq="'+k+'" value="'+esc(x.text||'')+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'"></label></div>';
+      +'<input class="inp" id="f-cq-'+k+'" data-cq="'+k+'" value="'+esc(x.text||'')+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'"></label>'
+      +(x.found?'<p class="cq-found">We found this on your website or listings. Fix it if it is wrong.</p>':'')+'</div>';
   }).join('')+'</div>';
 }
 function bCommon(){
@@ -1505,6 +1520,7 @@ app.addEventListener('click',function(e){
       if(!co){return;}
       var ca=s.a[cq.key]=s.a[cq.key]||{pick:'',text:''};
       ca.pick=ca.pick===co?'':co;
+      ca.found=false;
       break;
     case 'fqToggle':
       var fk=String(v).split(':'),fn=svcList()[+fk[0]],ff=fn?ensure(fn).faqs[+fk[1]]:null;
@@ -1571,6 +1587,13 @@ app.addEventListener('input',function(e){
     if(cqq){
       var cqa=state.common.a[cqq.key]=state.common.a[cqq.key]||{pick:'',text:''};
       cqa.text=t.value;
+      // Once they change it, it is their answer, not ours.
+      if(cqa.found){
+        cqa.found=false;
+        var note=t.closest?t.closest('.cq'):null;
+        note=note?note.querySelector('.cq-found'):null;
+        if(note&&note.parentNode){note.parentNode.removeChild(note);}
+      }
       save();
     }
     return;

@@ -73,7 +73,9 @@ After they send it, the page shows what they signed off, read-only, with the por
   on) come from the `standard_faqs` table: the question, quick answers to tap, and a hint for the text
   box. New clients get them as their own card after "things only you know"; an existing client's FAQ
   check shows them first, above the per-service questions. Answers are saved as `common_faqs`. To change
-  the set, edit that table; no page changes.
+  the set, edit that table; no page changes. Where the research finds an answer on the client's own
+  website or listings, it arrives filled in and marked "We found this", and becomes theirs once they
+  change it. It never fills in a dollar amount.
 - The services a client can pick come from the `onboarding_services` table.
 - The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
 - The standing "things only you know" questions are the first five entries of `GAPS` in `setup()`. The fifth asks which job software (CRM) they use; it is saved as `crm` in their answers.
