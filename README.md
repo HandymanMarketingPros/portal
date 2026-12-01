@@ -62,6 +62,13 @@ After they send it, the page shows what they signed off, read-only, with the por
 - **Photos of your work:** one card where they add a batch of photos and pick the service each one shows.
   It is the same pool as the photos added inside a service and the team photos: a photo's `label` in
   `onboarding_files` is the service name, `Team`, or empty when they have not said yet.
+- **Photos we find for them:** when a new client's research is ready, the `onboarding-photos` function reads
+  up to 5 pages of their current website, keeps the real job and team photos (not logos, badges or stock
+  photos), matches each to a service and stores up to 12 (`onboarding_files.source = 'website'`). The
+  client sees them in the photo card as "From your website", can change the service, or press "Not my
+  work" to remove one. `onboarding_profiles.photos_status` and `photos_note` say what happened.
+- **Previews:** every picture on file is shown from a link that works for six hours and only for that
+  file. If a preview cannot load, the tile shows the file name instead.
 - The services a client can pick come from the `onboarding_services` table.
 - The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
 - The standing "things only you know" questions are the first five entries of `GAPS` in `setup()`. The fifth asks which job software (CRM) they use; it is saved as `crm` in their answers.
@@ -132,6 +139,8 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
+- `onboarding-photos`: finds photos on a new client's current website (started by the database when their
+  research is ready, with an hourly safety net; it is not called by any page).
 
 ## Giving an existing client a link (in Supabase)
 

@@ -330,6 +330,11 @@ function mail(){return '<a href="mailto:'+SUPPORT+'">'+SUPPORT+'</a>';}
 // Progress is kept in two places: on this device straight away, and in our database a moment later so they can
 // stop on their phone and finish on a computer. If the second one fails, the first still has it.
 var draftTimer=null,draftSent='';
+// A preview picture is only ever shown from our own private storage.
+function previewUrl(u){
+  var at=API.replace(/\/functions\/v1\/.*$/,'')+'/storage/v1/object/sign/';
+  return typeof u==='string'&&u.indexOf(at)===0&&!/["'<>\s]/.test(u)?u:'';
+}
 function save(){
   if(state){state.t=Date.now();}
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
@@ -618,8 +623,8 @@ function bBasics(){
 function fileTiles(list){
   return '<div class="photos">'+list.map(function(f){
     var idx=files.indexOf(f);
-    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
-    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:'Uploaded');
+    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="" data-name="'+esc(f.name)+'">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
+    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:(f.source==='website'?'From your website':'Uploaded'));
     return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
       +'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>'
       +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">Remove</button>')
@@ -630,8 +635,8 @@ function fileTiles(list){
 function tagTiles(list,services){
   return '<div class="photos tagging">'+list.map(function(f){
     var idx=files.indexOf(f);
-    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
-    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:'');
+    var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="" data-name="'+esc(f.name)+'">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
+    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:(f.source==='website'?'From your website':''));
     var opts=services.slice();
     if(f.label&&opts.indexOf(f.label)===-1){opts.push(f.label);}
     var pick=f.status==='done'
@@ -644,7 +649,7 @@ function tagTiles(list,services){
     return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
       +(line?'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>':'')
       +pick
-      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">Remove</button>')
+      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">'+(f.source==='website'?'Not my work':'Remove')+'</button>')
       +'</div>';
   }).join('')+'</div>';
 }
@@ -660,9 +665,12 @@ function bWorkPhotos(){
   var good=work.filter(function(f){return f.status==='done';});
   var covered=list.filter(function(n){return good.some(function(f){return f.label===n;});}).length;
   var loose=good.filter(function(f){return !f.label;}).length;
+  var pulled=good.filter(function(f){return f.source==='website';}).length;
   var h='<div class="card" id="card-photos"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of your work</h2>'
     +'<p class="src">Optional, and worth it</p></div>'
-    +'<p class="lead">Add a batch of job photos from your phone, then tell us which service each one shows. Real photos of your own work beat stock photos every time.</p>';
+    +'<p class="lead">'+(pulled
+      ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and matched '+(pulled===1?'it':'them')+' to your services. Fix any we got wrong and remove any that are not your own work. Then add more from your phone.'
+      :'Add a batch of job photos from your phone, then tell us which service each one shows. Real photos of your own work beat stock photos every time.')+'</p>';
   if(work.length){
     h+='<p class="hint" style="margin:0 0 12px">'
       +(list.length?'You have photos for '+covered+' of your '+list.length+' services.':'')
@@ -1291,7 +1299,7 @@ function uploadMessage(codeText){
   return 'Did not upload. Try again.';
 }
 function uploadOne(kind,label,file){
-  var item={id:null,kind:kind,label:label||'',name:file.name,status:'up',err:'',url:''};
+  var item={id:null,kind:kind,label:label||'',name:file.name,status:'up',err:'',url:'',source:''};
   if(/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type||'')){
     try{item.url=URL.createObjectURL(file);}catch(e){item.url='';}
   }
@@ -1390,6 +1398,12 @@ function send(){
 app.addEventListener('error',function(e){
   var t=e.target;
   if(t&&t.classList&&t.classList.contains('shot')&&t.parentNode){t.parentNode.removeChild(t);}
+  // A photo preview that will not load (its link ran out, or a phone format browsers cannot draw) shows its name instead.
+  if(t&&t.classList&&t.classList.contains('pimg')&&t.parentNode){
+    var ph=document.createElement('span');
+    ph.className='ph';ph.setAttribute('aria-hidden','true');ph.textContent=t.getAttribute('data-name')||'';
+    t.parentNode.replaceChild(ph,t);
+  }
 },true);
 app.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('[data-act]'):null;
@@ -1579,7 +1593,8 @@ function load(){
     state=fresh();
     restore();
     files=(d.files||[]).map(function(f){
-      return {id:f.file_id,kind:f.kind,label:f.label||'',name:f.name,status:'done',err:'',url:''};
+      // source: '' = they uploaded it, 'website' = we found it on their site. url = a short-lived preview from our storage.
+      return {id:f.file_id,kind:f.kind,label:f.label||'',name:f.name,status:'done',err:'',url:previewUrl(f.url),source:f.source||''};
     });
     render();
   }).catch(showError);
