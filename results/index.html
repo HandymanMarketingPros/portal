@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your results | Handyman Marketing Pros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/portal.css">
+<!--
+  HMP client portal: Results (not built yet)
+  Lives at https://portal.handymanmarketingpros.com/results/
+
+  A placeholder that says what this page will show. It loads no client data.
+-->
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
+<script src="/assets/portal.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var H = window.HMP, el = H.el;
+  if (!H.code) { H.notFound('results'); return; }
+
+  function soon() { return el('span', { class: 'pill' }, 'Coming soon'); }
+  function card(title, text) {
+    return el('section', { class: 'card' }, [
+      el('div', { class: 'card-top' }, [el('h2', null, title), soon()]),
+      el('p', { class: 'muted' }, text)
+    ]);
+  }
+
+  H.show('results', el('main', { class: 'wrap' }, [
+    el('div', { class: 'intro' }, [
+      el('h1', null, 'Your results'),
+      el('p', { class: 'lede' }, 'We’re building this page now. It will show what your website and Google profile are bringing in, month by month.')
+    ]),
+    el('div', { class: 'grid' }, [
+      card('Calls and messages', 'How many people called or messaged you from your website and your Google profile.'),
+      card('Your Google profile', 'How often you show up in search and on the map, and what people do when they find you.'),
+      card('Your reviews', 'Your rating, your newest reviews and how fast they are growing.'),
+      card('What moves the numbers', 'The things you can do that speed your results up, and how you are doing on each.')
+    ]),
+    el('section', { class: 'card' }, [
+      el('h2', null, 'What to expect in the meantime'),
+      el('p', { class: 'muted' }, 'SEO is a marathon, not a sprint. Most sites take 3 to 6 months to build momentum, so we don’t expect results in the first month.'),
+      el('div', { class: 'acts' }, el('a', { class: 'btn btn-quiet', href: H.href('/posts/') }, 'See your project posts'))
+    ]),
+    el('p', { class: 'foot' }, ['Questions about your results? Email ', H.mail(), '.'])
+  ]));
+})();
+</script>
+</body>
+</html>

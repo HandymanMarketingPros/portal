@@ -1,54 +1,63 @@
 # HMP client portal
 
-The page clients see at https://portal.handymanmarketingpros.com/
+What clients see at https://portal.handymanmarketingpros.com/
 
-## What is here
+## One link per client
 
-- `index.html`: the Project posts page. One file, no build step.
-- `CNAME`: tells GitHub Pages to serve this repository at portal.handymanmarketingpros.com.
-- `robots.txt`: asks search engines to stay out.
-- `.nojekyll`: tells GitHub Pages to serve the files as they are.
+Every client has one private link. It is the portal address plus their 64-character code:
 
-## How it works
+    https://portal.handymanmarketingpros.com/?k=<their code>
 
-A client opens their private link:
+The same code opens every page, and every menu link carries it along. The code is either the client's
+onboarding code (`onboarding_profiles.token`, made when they order) or a portal code
+(`portal_links.token`). The HMP Brain (Supabase) works out whose it is. A missing, wrong or
+switched-off code shows "This link isn't working" and no data. The pages hold no keys and read no tables.
 
-    https://portal.handymanmarketingpros.com/?k=<their 64-character code>
+## Pages
 
-The page sends that code to the `portal` function in the HMP Brain (Supabase), which returns
-that one client's project posts. The page holds no keys and reads no tables. A missing, wrong
-or switched-off code shows a "This link isn't working" message and no data.
+| Page | Address | File | Status |
+| --- | --- | --- | --- |
+| Home | `/` | `index.html` | Live. Unbuilt items say "Coming soon". |
+| Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
+| Project posts | `/posts/` | `posts/index.html` | Live. |
+| Results | `/results/` | `results/index.html` | "Coming soon" placeholder. |
 
-## Giving a client a link (in Supabase)
+`onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
-    insert into portal_links (client_id) values (<client id>);
-    select token from portal_links where client_id = <client id>;
+`assets/portal.css` and `assets/portal.js` hold the shared look and menu for Home and Results. The
+Project posts and Your business pages carry their own copy of the same styles.
 
-Switch a link off: `update portal_links set revoked_at = now() where client_id = <client id>;`
+### Your business (onboarding: "We did our homework")
 
-Replace a leaked link: delete the client's row from `portal_links` and insert it again.
+When an order arrives, the HMP Brain looks the business up and saves what it found. Until the client
+sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, a progress
+bar tracks how far they are, and "Send to my build team" unlocks when every card is signed off. There
+is no menu on it, so they finish in one sitting. Their answers are saved to
+`onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to the private
+`onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos carry the
+service name in `label`).
 
-`portal_links.view_count` and `last_viewed_at` show whether a client has opened their page.
-
-## Onboarding page ("We did our homework")
-
-`onboarding/index.html` is the page a new client opens once, in place of the old onboarding form.
-Their link is:
-
-    https://portal.handymanmarketingpros.com/onboarding/?k=<64-character code from onboarding_profiles.token>
-
-When an order arrives, the HMP Brain looks the business up and saves what it found. The page shows
-that as a punch list: the owner signs off each card ("Looks right") or fixes it, a tape measure
-tracks progress, and "Send to my build team" unlocks when every card is signed off. Their answers
-are saved to `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to
-the private `onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos
-carry the service name in `label`).
+After they send it, the page shows what they signed off, read-only, with the portal menu.
 
 - The services a client can pick come from the `onboarding_services` table.
 - The four site designs and their example links are the `DESIGNS` list at the top of the page's script.
 - The standing "things only you know" questions are the first four entries of `GAPS` in `setup()`.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 
-## Changing the page
+## Where the data comes from (Supabase functions)
 
-Edit `index.html` or `onboarding/index.html` and push to `main`. GitHub Pages publishes it within a minute or two.
+- `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
+- `onboarding`: everything on Your business (read, send, uploads).
+
+## Giving an existing client a link (in Supabase)
+
+    insert into portal_links (client_id) values (<client id>);
+    select token from portal_links where client_id = <client id>;
+
+Switch a link off: `update portal_links set revoked_at = now() where client_id = <client id>;`
+
+`portal_links.view_count` and `last_viewed_at` show whether a client has opened their portal.
+
+## Changing a page
+
+Edit its file and push to `main`. GitHub Pages publishes it within a minute or two.

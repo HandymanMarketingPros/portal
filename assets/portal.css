@@ -1,0 +1,64 @@
+/* HMP client portal: shared look for the Home and Results pages.
+   Navy, blue and yellow; Poppins headings, Roboto text; white cards on a light grey page. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F5F7FA;color:#012939;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+h1,h2,h3{font-family:Poppins,Arial,sans-serif;text-wrap:balance}
+a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
+:focus-visible{outline:3px solid #007CC2;outline-offset:2px}
+
+.bar{background:#012939}
+.bar-in,.nav,.wrap{max-width:1120px;margin:0 auto;padding-left:24px;padding-right:24px}
+.bar-in{padding-top:18px;padding-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF;text-decoration:none}
+.brand:hover{color:#FFFFFF}
+.private{font-size:14px;color:#D5E1E8}
+.nav{display:flex;flex-wrap:wrap;gap:0 28px}
+.nav a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid transparent}
+.nav a:hover{color:#FFFFFF}
+.nav a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}
+
+main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:column;gap:32px}
+.intro{display:flex;flex-direction:column;gap:12px}
+h1{font-weight:800;font-size:38px;line-height:1.15}
+.lede{color:#555555;font-size:18px;max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:28px 32px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.card.first{border-color:#007CC2;box-shadow:0 0 0 3px #E3F1F9}
+.card-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;align-self:stretch}
+h2{font-weight:700;font-size:22px;line-height:1.25}
+.muted{color:#555555;font-size:15px}
+.tag{background:#F7C71E;color:#012939;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:13px;padding:4px 12px;border-radius:4px}
+.pill{font-size:13px;font-weight:500;padding:4px 10px;border-radius:4px;background:#FFF4C7;color:#012939;white-space:nowrap}
+.pill.ok{background:#E3F1F9}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:10px 28px;background:#007CC2;color:#FFFFFF;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:16px;border-radius:6px;text-decoration:none;border:2px solid #007CC2;cursor:pointer}
+.btn:hover{background:#265D84;border-color:#265D84;color:#FFFFFF}
+.btn-quiet{min-height:44px;padding:8px 20px;background:#FFFFFF;color:#265D84;border-color:#265D84;font-size:15px}
+.btn-quiet:hover{background:#F5F7FA;color:#012939;border-color:#265D84}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.nums{display:flex;flex-wrap:wrap;gap:8px 28px}
+.nums div{display:flex;flex-direction:column}
+.nums b{font-family:Poppins,Arial,sans-serif;font-weight:800;font-size:30px;line-height:1.1}
+.nums span{color:#555555;font-size:14px}
+.links{align-self:stretch}
+.links li{padding:14px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center}
+.links li:first-child{padding-top:0}
+.links li:last-child{border-bottom:0;padding-bottom:0}
+.links div{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}
+.links strong{font-weight:500}
+.links small{font-size:14px;color:#555555}
+.foot{color:#555555;font-size:15px}
+.state{max-width:560px;padding-top:72px;padding-bottom:72px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.state h1{font-size:30px}
+
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){
+  .bar-in,.nav,.wrap{padding-left:16px;padding-right:16px}
+  .nav{gap:0 16px}
+  .nav a{font-size:14px}
+  h1{font-size:30px}
+  .card{padding:22px 18px}
+  main.wrap{padding-top:28px;gap:24px}
+}
