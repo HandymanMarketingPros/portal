@@ -89,8 +89,12 @@ back to the general page.
 
 - **Ask for a review** shows the client's `google_review_link` from `clients`, with a copy button.
   With no link on file it says "Coming soon".
-- **Add a service or city page** opens the page request form for clients whose `plan_tier` starts
-  with "PRO Plan". For every other plan the tile is greyed out and says "Included with the Pro plan".
+- **Add a service or city page** opens the page request form for clients paying $399 a month or more
+  (`monthly_fee`, divided by 12 when `billing_cycle` is annual). The plan's name is not used. For
+  everyone else the tile is greyed out and says "Not included in your current plan".
+
+The Results page tells a client their numbers are in the monthly report only when they pay more than
+$50 a month, since those are the clients who get that report.
 
 ### Setup pages (parked)
 

@@ -48,7 +48,8 @@
       : el('section', { class: 'card navy' }, [
           el('h2', { style: 'font-size:22px' }, 'We’re building this page now'),
           el('p', null, 'Soon it will show how your online presence is building, month by month: website visitors from Google, activity on your Google profile, and reviews. Plain English, good news or bad.'),
-          el('p', null, 'Until then, your numbers are in the monthly report we email you.')
+          // Only clients who get the monthly report by email are told to look there.
+          d.monthly_report ? el('p', null, 'Until then, your numbers are in the monthly report we email you.') : null
         ]);
 
     var speed = el('section', { class: 'sec' }, [
