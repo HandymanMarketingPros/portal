@@ -56,7 +56,7 @@ service name in `label`).
 After they send it, the page shows what they signed off, read-only, with the portal menu.
 
 - The services a client can pick come from the `onboarding_services` table.
-- The four site designs and their example links are the `DESIGNS` list at the top of the page's script.
+- The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others.
 - The standing "things only you know" questions are the first four entries of `GAPS` in `setup()`.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 

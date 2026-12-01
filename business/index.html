@@ -189,6 +189,12 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .pv-sleek .mid{flex:1;display:grid;place-content:center;justify-items:center;gap:7px;text-align:center;padding:6px}
 .pv-sleek .nm{font:400 11px Roboto,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#012939}
 .pv-sleek .cta{width:46px;height:11px;border:1px solid #012939}
+.pv-fresh{background:#2F4270}
+.pv-fresh .bar{height:13%;background:#FFFFFF}
+.pv-fresh .mid{flex:1;display:grid;justify-items:center;align-content:end;gap:6px;padding:8px 8px 0;text-align:center}
+.pv-fresh .nm{font:700 13px Poppins,Arial,sans-serif;line-height:1.1;color:#FFFFFF}
+.pv-fresh .cta{width:46px;height:10px;background:#6FA8CC;border-radius:2px}
+.pv-fresh .img{width:62%;height:38px;margin-top:4px;background:#C9D6E2;border-radius:8px 8px 0 0}
 .examples{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:15px;color:#555555;align-items:center}
 .examples a{padding:8px 0;font-weight:500}
 
@@ -263,7 +269,8 @@ var DESIGNS=[
   {k:'Classic',cls:'pv-classic',url:'https://lifetime-handyman.com/'},
   {k:'Bold',cls:'pv-bold',url:'https://midflhandyman.com/'},
   {k:'Modern',cls:'pv-modern',url:'https://restorationbrothers.services/'},
-  {k:'Sleek',cls:'pv-sleek',url:'https://professionallyputtogether.com'}
+  {k:'Sleek',cls:'pv-sleek',url:'https://professionallyputtogether.com'},
+  {k:'Fresh',cls:'pv-fresh',url:'https://titoshomeandtech.com/'}
 ];
 var PRICES=['Just my visit minimum','$150','$250','$500','$1,000+'];
 var DOMAIN_OWN='I have already purchased a domain.';
@@ -744,6 +751,7 @@ function preview(d,name){
   var n=esc(name||'Your Business');
   if(d.k==='Modern'){return '<i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i><i class="img"></i>';}
   if(d.k==='Bold'){return '<i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i>';}
+  if(d.k==='Fresh'){return '<i class="bar"></i><i class="mid"><i class="nm">'+n+'</i><i class="cta"></i><i class="img"></i></i>';}
   return '<i class="bar"></i><i class="mid"><i class="nm">'+n+'</i><i class="cta"></i></i>';
 }
 function bDesign(){
