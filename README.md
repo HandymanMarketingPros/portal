@@ -17,12 +17,16 @@ switched-off code shows "This link isn't working" and no data. The pages hold no
 
 | Page | Address | File | Status |
 | --- | --- | --- | --- |
-| Home | `/` | `index.html` | Live. Unbuilt items say "Coming soon". |
+| Home | `/` | `index.html` | Live: needed first, project posts, links, billing. The checklist, "still need from you" list and resource hub say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
-| Results | `/results/` | `results/index.html` | "Coming soon" placeholder. |
+| Results | `/results/` | `results/index.html` | Live as the "first months" page (what to expect, what speeds it up). The monthly numbers say "Coming soon". |
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
+
+Every page follows the dashboard mockup section by section. A section with real data behind it works;
+a section that is not connected yet keeps its place in the layout and says "Coming soon". No page
+shows sample numbers.
 
 `assets/portal.css` and `assets/portal.js` hold the shared look and menu for Home and Results. The
 Project posts and Your business pages carry their own copy of the same styles.
@@ -30,9 +34,10 @@ Project posts and Your business pages carry their own copy of the same styles.
 ### Your business (onboarding: "We did our homework")
 
 When an order arrives, the HMP Brain looks the business up and saves what it found. Until the client
-sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, a progress
-bar tracks how far they are, and "Send to my build team" unlocks when every card is signed off. There
-is no menu on it, so they finish in one sitting. Their answers are saved to
+sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, the card
+moves to "Already taken care of" in the side column, a progress bar tracks how far they are, and "Send
+to my build team" unlocks when every card is signed off. There is no menu on it, so they finish in one
+sitting. Their answers are saved to
 `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to the private
 `onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos carry the
 service name in `label`).

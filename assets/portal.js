@@ -35,25 +35,45 @@
   function href(path) { return path + (code ? '?k=' + code : ''); }
   function mail() { return el('a', { href: 'mailto:' + SUPPORT }, SUPPORT); }
 
-  function header(active, withMenu) {
-    var bar = el('header', { class: 'bar' }, el('div', { class: 'bar-in' }, [
+  function header(active, withMenu, businessName) {
+    var bar = el('header', { class: 'bar' + (withMenu ? '' : ' plain') }, el('div', { class: 'bar-in' }, [
       el('a', { class: 'brand', href: href('/') }, 'Handyman Marketing Pros'),
-      el('span', { class: 'private' }, 'Your private page')
+      el('span', { class: 'private' }, businessName ? 'Private page for ' + businessName : 'Your private page')
     ]));
     if (withMenu) {
-      bar.appendChild(el('nav', { class: 'nav', 'aria-label': 'Your portal' }, PAGES.map(function (p) {
+      bar.appendChild(el('nav', { class: 'nav', 'aria-label': 'Your pages' }, PAGES.map(function (p) {
         return el('a', { href: href(p.path), 'aria-current': p.id === active ? 'page' : null }, p.label);
       })));
     }
     return bar;
   }
 
-  // Replaces the page with the top bar (and menu) plus the given content.
-  function show(active, content, withMenu) {
+  // Replaces the page with the top bar (and menu) plus the given content (one node or several).
+  function show(active, content, withMenu, businessName) {
     var app = document.getElementById('app');
     while (app.firstChild) { app.removeChild(app.firstChild); }
-    app.appendChild(header(active, withMenu !== false));
-    app.appendChild(content);
+    app.appendChild(header(active, withMenu !== false, businessName));
+    (Array.isArray(content) ? content : [content]).forEach(function (node) { if (node) { app.appendChild(node); } });
+  }
+  function soon(text) { return el('span', { class: 'pill soon' }, text || 'Coming soon'); }
+  function footer(businessName) {
+    return el('footer', { class: 'foot' }, [
+      el('p', { class: 'lead' }, ['Questions? Reply to any email from us, or write to ', mail(), '.']),
+      el('p', null, 'Rooting for you, the HMP team'),
+      el('p', { class: 'fine' }, 'This page is private to ' + (businessName || 'you') + '. Please don\u2019t share the link.')
+    ]);
+  }
+  // The project form, pre-filled with this client's email and website.
+  function projectFormUrl(posts) {
+    var base = posts && posts.links && posts.links.send_project;
+    if (!/^https:\/\//i.test(base || '')) { return null; }
+    var client = posts.client || {}, parts = [];
+    if (client.email) { parts.push('email=' + encodeURIComponent(client.email)); }
+    if (client.website) {
+      var site = String(client.website).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      if (site) { parts.push('website=' + encodeURIComponent('https://' + site + '/')); }
+    }
+    return parts.length ? base + (base.indexOf('?') === -1 ? '?' : '&') + parts.join('&') : base;
   }
   function message(active, title, lines, action, withMenu) {
     var kids = [el('h1', null, title)];
@@ -72,11 +92,23 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
   }
-  function day(iso) {
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function day(iso) { // 'Dec 5'
     var d = parseDay(iso);
-    if (!d) { return ''; }
-    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCDate();
+    return d ? MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() : '';
+  }
+  function weekday(iso) { // 'Sat, Dec 5'
+    var d = parseDay(iso);
+    return d ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ', ' + day(iso) : '';
+  }
+  function monthsSince(iso) {
+    var d = parseDay(iso);
+    return d ? (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24 * 30.44) : null;
   }
 
-  window.HMP = { code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound, day: day, SUPPORT: SUPPORT };
+  window.HMP = {
+    code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
+    soon: soon, footer: footer, projectFormUrl: projectFormUrl,
+    day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT
+  };
 })();

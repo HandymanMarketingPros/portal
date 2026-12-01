@@ -34,18 +34,18 @@ a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
 :focus-visible{outline:3px solid #007CC2;outline-offset:2px}
 
 .bar{background:#012939}
-.bar-in{max-width:728px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.bar-in{max-width:1120px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
 .brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF}
 .private{font-size:14px;color:#D5E1E8}
 .brand{text-decoration:none}
 .brand:hover{color:#FFFFFF}
 [hidden]{display:none!important}
 .bar.has-menu .bar-in{padding-bottom:10px}
-.nav{max-width:728px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:0 28px}
+.nav{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:0 28px}
 .nav a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid transparent}
 .nav a:hover{color:#FFFFFF}
 .nav a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}
-.wrap{max-width:728px;margin:0 auto;padding:0 24px 56px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 56px}
 a.btn{text-decoration:none}
 .pill{display:inline-block;font-size:13px;font-weight:500;padding:4px 10px;border-radius:4px;background:#FFF4C7;color:#012939;white-space:nowrap}
 .rec-top{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -58,7 +58,7 @@ a.btn{text-decoration:none}
 .rec small{color:#555555;font-size:14px}
 
 .top{padding:40px 0 12px;display:grid;gap:16px}
-.top h1{font-weight:800;font-size:38px;line-height:1.15}
+.top h1{font-weight:800;font-size:38px;line-height:1.15;max-width:760px}
 .top p{color:#555555;font-size:18px;max-width:680px}
 
 /* Progress: the portal's yellow bar, one section per card, pinned while you scroll */
@@ -67,12 +67,36 @@ a.btn{text-decoration:none}
 .tape-label strong{font-weight:600}
 .tape-label span:last-child{color:#265D84}
 .tape-strip{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#D5E1E8}
+.tape-label,.tape-strip{max-width:680px}
 .inch{flex:1 1 0}
 .inch.out{background:#F7C71E}
 
-.list{display:grid;gap:16px;margin-top:12px}
+.list{display:grid;gap:24px;margin-top:12px}
+.list.narrow{max-width:760px}
+.cols{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-top:12px}
+.cols .list{flex:3 1 480px;min-width:0;margin-top:0}
+.side{flex:2 1 300px;min-width:0;display:grid;gap:24px}
+.side-card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:24px;display:grid;gap:10px}
+.side-card h2{font-weight:700;font-size:18px;line-height:1.25}
+.side-card p,.side-card li{color:#555555;font-size:15px}
+.taken{list-style:none;margin:0;padding:0}
+.taken li{padding:10px 0;border-bottom:1px solid #E0E4E8;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.taken li:first-child{padding-top:0}
+.taken li:last-child{border-bottom:0;padding-bottom:0}
+.taken svg{flex:0 0 auto}
+.taken .t{display:block;font-weight:500;font-size:15px;color:#012939}
+.taken .sum{font-size:14px}
+.taken .link{padding:8px 0;font-size:14px}
+.bul{margin:0;padding-left:20px;display:grid;gap:8px}
+#card-details{border:2px solid #265D84}
+.steps{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.steps li{background:#F5F7FA;color:#555555;font-size:13px;font-weight:500;padding:6px 12px;border-radius:4px}
+.steps li[aria-current="step"]{background:#012939;color:#FFFFFF}
+.steps li.ok::before{content:"\2713\00a0";color:#007CC2}
+.foot{margin-top:32px;display:grid;gap:8px;color:#555555;font-size:15px}
+.foot .fine{font-size:14px}
 
-.card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:24px 32px;scroll-margin-top:76px}
+.card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:28px 32px;scroll-margin-top:76px}
 .card-head{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;margin-bottom:16px}
 .num{grid-row:span 2;align-self:start;width:32px;height:32px;border-radius:16px;background:#007CC2;color:#FFFFFF;display:grid;place-items:center;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .card-head h2{font-weight:700;font-size:22px;line-height:1.25}
@@ -116,7 +140,7 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .warn{color:#B3261E;font-size:15px;font-weight:500;margin-top:12px}
 .lead{margin-bottom:16px}
 .lead.quiet{color:#555555;font-size:15px}
-.sub{font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:16px;line-height:1.3;color:#012939;margin:22px 0 8px}
+.sub{font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:18px;line-height:1.3;color:#012939;margin:24px 0 8px}
 
 .note{margin-top:16px;padding:14px 18px;background:#F5F7FA;border-radius:8px;font-size:15px;display:grid;gap:10px}
 .note strong{font-weight:500}
@@ -199,6 +223,8 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .state p{color:#555555;font-size:18px}
 
 @media (max-width:480px){
+  .cols{gap:24px}
+  .side-card{padding:22px 18px}
   .bar-in{padding-left:16px;padding-right:16px}
   .nav{padding-left:16px;padding-right:16px;gap:0 16px}
   .nav a{font-size:14px}
@@ -217,7 +243,7 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 </style>
 </head>
 <body>
-<header class="bar" id="bar"><div class="bar-in"><a class="brand" id="brand" href="/">Handyman Marketing Pros</a><span class="private">Your private page</span></div><nav class="nav" id="nav" aria-label="Your portal" hidden></nav></header>
+<header class="bar" id="bar"><div class="bar-in"><a class="brand" id="brand" href="/">Handyman Marketing Pros</a><span class="private" id="private">Your private page</span></div><nav class="nav" id="nav" aria-label="Your pages" hidden></nav></header>
 <div class="wrap"><div id="app"></div></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
 
@@ -578,9 +604,13 @@ function bDetails(){
   var list=svcList(),d=state.details;
   if(!list.length){return '<p class="lead">Pick at least one service in the card above first.</p>';}
   var name=curSvc(),p=ensure(name),i=d.step,low=name.toLowerCase(),h='';
-  h+='<p class="step">Service '+(i+1)+' of '+list.length+'</p><p class="q">'+esc(name)+'</p>';
+  h+='<p class="step">Service '+(i+1)+' of '+list.length+'</p><ol class="steps">'
+    +list.map(function(n,k){
+      var pk=d.per[n];
+      return '<li'+(k===i?' aria-current="step"':'')+(k!==i&&pk&&priceOf(pk)?' class="ok"':'')+'>'+esc(n)+'</li>';
+    }).join('')+'</ol><p class="q sr">'+esc(name)+'</p>';
 
-  h+='<h3 class="sub">Smallest '+esc(low)+' job you take</h3><div class="chips">'
+  h+='<h3 class="sub" style="margin-top:16px">Smallest '+esc(low)+' job you take</h3><div class="chips">'
     +PRICES.map(function(o){
       return '<button class="chip" aria-pressed="'+(p.min===o)+'" data-act="dPrice" data-id="details" data-v="'+esc(o)+'">'+esc(o)+'</button>';
     }).join('')+'</div>'
@@ -611,10 +641,10 @@ function bDetails(){
   var last=i===list.length-1,need=priceOf(p)?'':' disabled';
   h+='<div class="actions">'
     +(last?'<button class="btn primary" data-need-price data-act="ok" data-id="details"'+need+'>Done with services</button>'
-          :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service</button>')
+          :'<button class="btn primary" data-need-price data-act="dNext" data-id="details"'+need+'>Next service: '+esc(list[i+1])+'</button>')
     +(i>0?'<button class="btn" data-act="dBack" data-id="details">Back</button>':'')
     +'</div>'
-    +'<p class="hint">Pick a price to move on. '+(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')+'</p>';
+    +'<p class="hint">Pick a price to move on. '+(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')+' Nothing is sent until you finish the whole page.</p>';
   return h;
 }
 
@@ -770,6 +800,15 @@ function menu(on){
   nav.removeAttribute('hidden');
   bar.className='bar has-menu';
 }
+var TICK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007CC2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+function privateFor(name){
+  var p=document.getElementById('private');
+  if(p){p.textContent=name?'Private page for '+name:'Your private page';}
+}
+function footer(name){
+  return '<footer class="foot"><p>Rooting for you, the HMP team</p>'
+    +'<p class="fine">This page is private to '+esc(name||'you')+'. Please don\u2019t share the link.</p></footer>';
+}
 function day(iso){
   var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');
   return m?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+(+m[3]):'';
@@ -787,7 +826,7 @@ function showRecord(d){
   function plural(n,one,many){return n+' '+(n===1?one:many);}
 
   h+='<header class="top"><h1>Your business</h1><p>This is what you signed off'+(when?' on '+when:'')
-    +'. We build your site from it. Need to change something? Email '+mail()+'.</p></header><main class="list">';
+    +'. We build your site from it. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
 
   var addr=[a.mailing_street,[a.mailing_city,a.mailing_state].filter(Boolean).join(', '),a.mailing_zip].filter(Boolean).join(', ');
   h+=card('Basics',facts(row('Name',a.business_name)+row('Owner',trim((a.first_name||'')+' '+(a.last_name||'')))+row('Phone',a.phone)
@@ -828,10 +867,12 @@ function showRecord(d){
 
   h+='<section class="card"><div class="rec-top"><h2 class="rec-h">What we still need from you</h2><span class="pill">Coming soon</span></div>'
     +'<p class="hint" style="margin-top:0">Soon this will list anything we are waiting on, like access to your Google Business Profile or your domain.</p></section>';
-  h+='</main>';
+  h+='</main>'+footer(a.business_name||d.business_name);
+  privateFor(a.business_name||d.business_name);
   app.innerHTML=h;
 }
 function showNone(d){
+  privateFor(d.business_name);
   menu(true);
   plain('Your business',[
     '<span class="pill">Coming soon</span>',
@@ -875,10 +916,11 @@ function render(focusSel){
   var n=doneCount(),total=ORDER.length,left=total-n,h='';
   var first=trim(state.basics.first)||trim(D.first_name);
 
+  privateFor(state.basics.name);
   h+='<header class="top">'
     +(D.researched
-      ?'<h1>'+(first?esc(first)+', we':'We')+' did our homework.</h1>'
-        +'<p>Here is what we found about '+esc(state.basics.name||'your business')+'. Sign off what is right and fix what is not. Set aside about 10 minutes and do it in one sitting.</p>'
+      ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
+        +'<p>Wherever we could find an answer on your website, in your reviews or from your call with us, we filled it in. Sign off what\u2019s right and fix what isn\u2019t. Set aside about 10 minutes and do it in one sitting.</p>'
       :'<h1>'+(first?esc(first)+', let':'Let')+'\u2019s get your site started.</h1>'
         +'<p>Work down the list and sign off each card. Set aside about 15 minutes and do it in one sitting.</p>')
     +'</header>';
@@ -892,27 +934,48 @@ function render(focusSel){
   for(var i=0;i<total;i++){h+='<div class="inch'+(i<n?' out':'')+'"></div>';}
   h+='</div></div>';
 
-  h+='<main class="list">';
+  // Left: what still needs signing off. Right: what is already taken care of.
+  h+='<div class="cols"><main class="list">';
   ORDER.forEach(function(id,idx){
     var m=META[id];
-    if(state[id].status==='ok'){
-      h+='<section class="card done" id="card-'+id+'"><span class="tick" aria-hidden="true">\u2713</span>'
-        +'<div><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
-        +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Change '+esc(m.t)+'">Change</button></section>';
-    }else{
-      h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
-        +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
-    }
+    if(state[id].status==='ok'){return;}
+    h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
+      +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
   });
-  h+='</main>';
+
+  var team=filesOf('photo','Team');
+  h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
+    +'<p class="src">Optional, and worth it</p></div>'
+    +'<p class="lead">People hire people. A photo of you by the van does more for trust than any headline we can write.</p>'
+    +(team.length?fileTiles(team)+'<div style="margin-top:10px">':'<div>')
+    +fileBtn('f-team-photos','Add photos','photo','Team',true)+'</div></div>';
 
   var busy=uploading();
-  h+='<section class="send" id="send"><h2>'+(left?left+' left to sign off':'Everything is signed off')+'</h2>'
+  h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?left+' left to sign off':'Everything is signed off')+'</h2>'
     +'<p>'+(left?'We start once all '+total+' are signed off. Finish the open cards above and this button unlocks.'
               :(busy?'Your files are still uploading. Give them a moment.':'Send it over and your build team takes it from here.'))+'</p>'
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
     +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':'Send to my build team')+'</button></div>'
     +'<p style="font-size:14.5px">Your answers stay on this device until you send them.</p></section>';
+  h+='</main>';
+
+  var doneIds=ORDER.filter(function(id){return state[id].status==='ok';});
+  h+='<aside class="side"><div class="side-card"><h2>Already taken care of</h2>'
+    +(doneIds.length
+      ?'<ul class="taken">'+doneIds.map(function(id){
+          return '<li class="done" id="card-'+id+'">'+TICK+'<div><span class="t">'+esc(META[id].t)+'</span><p class="sum">'+esc(summary(id))+'</p></div>'
+            +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Change '+esc(META[id].t)+'">Change</button></li>';
+        }).join('')+'</ul>'
+      :'<p>Nothing yet. Each card you sign off moves here, and you can change it any time before you send.</p>')
+    +'</div>'
+    +'<div class="side-card"><h2>Where your answers go</h2><ul class="bul">'
+    +'<li>Prices go on your pricing page, so homeowners know what to expect before they call. You can keep them off your site if you prefer.</li>'
+    +'<li>Questions and answers go on each service page, where Google and AI tools can read them.</li>'
+    +'<li>Photos replace stock images with your own work.</li></ul>'
+    +'<p>Nothing goes live until you\u2019ve signed it off.</p></div>'
+    +'<div class="side-card"><h2>Rather talk it through?</h2><p>Write to '+mail()+' and we\u2019ll help you finish.</p></div>'
+    +'</aside></div>';
+  h+=footer(state.basics.name);
 
   app.innerHTML=h;
 
@@ -1047,6 +1110,7 @@ function collect(){
       photos:filesOf('photo',n).filter(function(f){return f.status==='done';}).length
     };
   });
+  var teamPhotos=filesOf('photo','Team').filter(function(f){return f.status==='done';}).length;
   var hasLogo=filesOf('logo').some(function(f){return f.status==='done';});
   var trades=s.services.on.indexOf('Electrical')>-1||s.services.on.indexOf('Plumbing')>-1;
   var own=domainName();
@@ -1074,6 +1138,7 @@ function collect(){
     domain:own,
     domain_registrar:own&&own===s.domain.name?trim(s.domain.registrar):'',
     domain_wanted:s.domain.help?trim(s.domain.wanted):'',
+    team_photos:teamPhotos,
     signed_off:ORDER.slice()
   };
 }

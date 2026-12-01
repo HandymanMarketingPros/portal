@@ -17,8 +17,9 @@
   A client's link is this address plus their code:
       https://portal.handymanmarketingpros.com/?k=<their 64-character code>
 
-  The page asks the Supabase "portal" function for that one client's summary and draws it.
-  It holds no keys and reads no tables. Anything not built yet is marked "Coming soon".
+  The layout follows the dashboard mockup section by section. Sections with real data behind them work;
+  the rest keep their place and say "Coming soon". The page asks the Supabase "portal" function for that
+  one client's summary and project posts. It holds no keys and reads no tables.
 -->
 </head>
 <body>
@@ -29,111 +30,227 @@
 (function () {
   'use strict';
 
-  var H = window.HMP, el = H.el;
+  var H = window.HMP, el = H.el, soon = H.soon;
   var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
+  var BILLING = 'https://billing.handymanmarketingpros.com/portal/handymanmarketingpros';
 
-  function soon() { return el('span', { class: 'pill' }, 'Coming soon'); }
-  function cardTop(title, pill) { return el('div', { class: 'card-top' }, [el('h2', null, title), pill || null]); }
-
-  // The project form, pre-filled with this client's email and website.
-  function sendProjectUrl(posts) {
-    var base = posts && posts.links && posts.links.send_project;
-    if (!/^https:\/\//i.test(base || '')) { return null; }
-    var client = posts.client || {}, parts = [];
-    if (client.email) { parts.push('email=' + encodeURIComponent(client.email)); }
-    if (client.website) {
-      var site = String(client.website).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-      if (site) { parts.push('website=' + encodeURIComponent('https://' + site + '/')); }
-    }
-    return parts.length ? base + (base.indexOf('?') === -1 ? '?' : '&') + parts.join('&') : base;
+  function tick() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '18'); svg.setAttribute('height', '18');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#007CC2');
+    svg.setAttribute('stroke-width', '3'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+    svg.appendChild(path);
+    return svg;
   }
 
-  function businessCard(b, name) {
-    if (b.state === 'done') {
-      return el('section', { class: 'card' }, [
-        cardTop('Your business', el('span', { class: 'pill ok' }, 'Signed off' + (H.day(b.submitted_on) ? ' ' + H.day(b.submitted_on) : ''))),
-        el('p', { class: 'muted' }, 'Your services, towns, story, design and logo, as you signed them off.'),
-        el('div', { class: 'acts' }, el('a', { class: 'btn btn-quiet', href: H.href('/business/') }, 'See what you signed off'))
+  /* ---------- hero ---------- */
+
+  function hero(first) {
+    return el('section', { class: 'hero' }, el('div', { class: 'wrap' }, [
+      el('h1', null, first ? 'Hi ' + first + ', here’s where things stand.' : 'Here’s where things stand.'),
+      el('p', { class: 'lede' }, 'This page shows what we still need from you, exactly how to get it to us, and where your project posts stand.'),
+      // The full checklist isn't connected yet, so the bar keeps its place without made-up numbers.
+      el('div', { class: 'progress' }, [
+        el('div', { class: 'progress-top' }, [el('span', null, 'Your setup checklist'), el('span', null, 'Coming soon')]),
+        el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:0' }))
+      ])
+    ]));
+  }
+
+  /* ---------- needed first ---------- */
+
+  function neededFirst(b, name) {
+    var todo = b.state === 'todo' || b.state === 'preparing';
+    if (todo) {
+      return el('section', { class: 'card split' }, [
+        el('div', { class: 'col-3' }, [
+          el('span', { class: 'tag' }, 'Needed first'),
+          el('h2', { class: 'big' }, 'Sign off your business details'),
+          el('p', { class: 'muted', style: 'font-size:17px' }, b.state === 'preparing'
+            ? 'We’re looking up ' + (name || 'your business') + ' right now, so you have less to fill in. It will be ready in a minute or two.'
+            : 'We did the homework on ' + (name || 'your business') + ' first. Sign off what’s right and fix what isn’t. We can’t start your site until this is done.'),
+          el('p', { class: 'small-text' }, 'Takes about 10 minutes, in one sitting.'),
+          el('a', { class: 'btn', href: H.href('/business/') }, 'Get started')
+        ]),
+        el('div', { class: 'why' }, [
+          el('h3', null, 'Why it matters'),
+          el('p', null, 'Your website is built from what you sign off: your services, your towns, your story and your design.'),
+          el('p', null, 'Nothing goes live until you’ve signed it off.')
+        ])
       ]);
     }
-    if (b.state === 'todo' || b.state === 'preparing') {
-      return el('section', { class: 'card' }, [
-        cardTop('Your business', el('span', { class: 'pill' }, 'Waiting on you')),
-        el('p', { class: 'muted' }, b.state === 'preparing'
-          ? 'We’re looking up ' + (name || 'your business') + ' right now. It will be ready in a minute or two.'
-          : 'We can’t start your site until you sign this off.'),
-        el('div', { class: 'acts' }, el('a', { class: 'btn btn-quiet', href: H.href('/business/') }, 'Sign off your details'))
-      ]);
-    }
-    return el('section', { class: 'card' }, [
-      cardTop('Your business', soon()),
-      el('p', { class: 'muted' }, 'Your services, towns, story and logo in one place, so you can see exactly what we have on file.')
+    return el('section', { class: 'card split' }, [
+      el('div', { class: 'col-3' }, [
+        soon(),
+        el('h2', { class: 'big' }, 'What we need from you next'),
+        el('p', { class: 'muted', style: 'font-size:17px' }, 'This spot will show the one thing holding the most up, and exactly how to get it to us.')
+      ]),
+      el('div', { class: 'why' }, [
+        el('h3', null, 'For example'),
+        el('p', null, 'Adding us to your Google Business Profile, so we can update it and post your finished projects to Google.')
+      ])
     ]);
   }
 
+  /* ---------- project posts ---------- */
+
   function postsCard(posts) {
-    if (!posts || !posts.available) {
-      return el('section', { class: 'card' }, [
-        cardTop('Project posts'),
+    if (!posts || posts.state === 'not_yet' || !posts.counts) {
+      return el('section', { class: 'card tight' }, [
+        el('h2', null, 'Your project posts'),
         el('p', { class: 'muted' }, 'Once your site is underway, this is where you send us finished jobs and see when each one is posted.')
       ]);
     }
-    var c = posts.counts || {}, send = sendProjectUrl(posts);
-    function num(n, label) { return el('div', null, [el('b', null, String(n || 0)), el('span', null, label)]); }
+    var c = posts.counts, form = H.projectFormUrl(posts);
+    var bits = [];
+    if (c.scheduled) { bits.push(c.scheduled + ' scheduled'); }
+    if (c.writing) { bits.push(c.writing + ' being written'); }
+    bits.push((c.published || 0) + ' published');
+    var perMonth = Number((posts.client || {}).posts_per_month) || 4;
+    var rule = perMonth === 4 ? 'We publish one a week, so extra projects wait their turn. Nothing you send gets lost.'
+                              : 'We publish ' + perMonth + ' a month, so extra projects wait their turn. Nothing you send gets lost.';
+
+    var upcoming = (posts.upcoming || []).slice(0, 4).map(function (u) {
+      var writing = u.state === 'writing';
+      return el('li', null, [
+        el('span', { class: 'when' }, writing ? 'Date to come' : H.weekday(u.date)),
+        el('span', { class: 'what' }, u.title || (u.sent_on ? 'The project you sent on ' + H.day(u.sent_on) : 'A project you sent')),
+        el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Writing it up' : 'Scheduled')
+      ]);
+    });
+    var published = (posts.published || []).slice(0, 3).map(function (p) {
+      var url = /^https?:\/\//i.test(p.url || '') ? p.url : null;
+      return el('li', null, [
+        el('span', { class: 'when' }, H.weekday(p.date)),
+        el('span', { class: 'what' }, p.title || 'Project post'),
+        url ? el('a', { class: 'view', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'View post') : null
+      ]);
+    });
+
     return el('section', { class: 'card' }, [
-      cardTop('Project posts'),
-      el('div', { class: 'nums' }, [num(c.sent, 'sent to us'), num(c.published, 'published'), num(c.scheduled, 'scheduled')]),
-      el('p', { class: 'muted' }, posts.last_scheduled
-        ? 'You’re set through ' + H.day(posts.last_scheduled) + '.'
-        : 'Nothing is scheduled right now. Send us a finished job and we’ll write it up.'),
-      el('div', { class: 'acts' }, [
-        el('a', { class: 'btn btn-quiet', href: H.href('/posts/') }, 'See your project posts'),
-        send ? el('a', { class: 'btn', href: send, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project') : null
+      el('div', { class: 'head' }, [
+        el('div', null, [
+          el('h2', null, 'Your project posts'),
+          el('p', { class: 'strong' }, bits.join(', ')),
+          el('p', { class: 'muted' }, rule)
+        ]),
+        form ? el('a', { class: 'btn btn-quiet', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project') : null
+      ]),
+      el('div', { class: 'split' }, [
+        el('div', { class: 'col-3', style: 'gap:4px;align-items:stretch' }, [
+          el('h3', { class: 'label' }, 'Coming up'),
+          upcoming.length ? el('ul', { class: 'rows' }, upcoming)
+                          : el('p', { class: 'note', style: 'margin-top:8px' }, 'Nothing is scheduled right now. Send us a finished job and we’ll write it up.')
+        ]),
+        el('div', { class: 'col-2', style: 'gap:4px' }, [
+          el('h3', { class: 'label' }, 'Published'),
+          published.length ? el('ul', { class: 'rows' }, published)
+                           : el('p', { class: 'note', style: 'margin-top:8px' }, 'Your first post will show up here.'),
+          el('a', { class: 'more', href: H.href('/posts/') }, 'See all your project posts')
+        ])
       ])
     ]);
   }
 
-  function resultsCard() {
-    return el('section', { class: 'card' }, [
-      cardTop('Results', soon()),
-      el('p', { class: 'muted' }, 'Calls, Google profile views and reviews, month by month. SEO is a marathon, not a sprint, so this matters most after your first 3 to 6 months.'),
-      el('div', { class: 'acts' }, el('a', { class: 'btn btn-quiet', href: H.href('/results/') }, 'See what’s coming'))
-    ]);
-  }
+  /* ---------- still need from you ---------- */
 
-  function linksCard(d) {
-    function row(title, note, action) {
-      return el('li', null, [el('div', null, [el('strong', null, title), el('small', null, note)]), action]);
-    }
-    var billing = d.links && /^https:\/\//i.test(d.links.billing || '') ? d.links.billing : null;
-    return el('section', { class: 'card' }, [
-      cardTop('Your links'),
-      el('ul', { class: 'links' }, [
-        billing ? row('Billing', 'Invoices and your card on file. It has its own login.',
-          el('a', { class: 'btn btn-quiet', href: billing, target: '_blank', rel: 'noopener noreferrer' }, 'Open billing')) : null,
-        row('Ask for a review', 'One link to text a happy customer.', soon()),
-        row('Add a service or city page', 'Grow the site as your business grows.', soon())
-      ])
-    ]);
-  }
-
-  function render(d) {
-    var first = d.first_name || '', name = d.business_name || '', b = d.business || { state: 'none' };
-    var kids = [el('div', { class: 'intro' }, [
-      el('h1', null, first ? 'Hi ' + first : 'Welcome'),
-      el('p', { class: 'lede' }, name ? 'Everything for ' + name + ', in one place.' : 'Everything for your website, in one place.')
-    ])];
-    if (b.state === 'todo') {
-      kids.push(el('section', { class: 'card first' }, [
-        el('span', { class: 'tag' }, 'Start here'),
-        el('h2', null, 'Sign off your business details'),
-        el('p', { class: 'muted' }, 'We did our homework on ' + (name || 'your business') + '. Check what we found and fix anything that’s wrong. It takes about 10 minutes, in one sitting.'),
-        el('div', { class: 'acts' }, el('a', { class: 'btn', href: H.href('/business/') }, 'Get started'))
+  function stillNeed(b) {
+    var items = [];
+    if (b.state === 'todo' || b.state === 'preparing') {
+      items.push(el('li', null, [
+        el('div', { class: 'top' }, [el('h3', null, 'Your business details'), el('span', { class: 'small-text' }, 'About 10 minutes')]),
+        el('p', null, 'Your services, prices, the questions customers ask and your photos. Most of it is already filled in for you.'),
+        el('a', { class: 'more', href: H.href('/business/') }, 'Sign off what we found')
       ]));
     }
-    kids.push(el('div', { class: 'grid' }, [businessCard(b, name), postsCard(d.posts), resultsCard(), linksCard(d)]));
-    kids.push(el('p', { class: 'foot' }, ['Questions? Email ', H.mail(), ' and we’ll get back to you.']));
-    H.show('home', el('main', { class: 'wrap' }, kids));
+    items.push(el('li', null, [
+      el('div', { class: 'top' }, [el('h3', null, 'Everything else we’re waiting on'), soon()]),
+      el('p', null, 'Soon this list will show each thing we still need from you, why it matters and how long it takes.')
+    ]));
+    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Still need from you'), el('ul', { class: 'need' }, items)]);
+  }
+
+  /* ---------- your links ---------- */
+
+  function linksCard(posts) {
+    var form = H.projectFormUrl(posts);
+    return el('section', { class: 'card', style: 'gap:20px' }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('h2', null, 'Your links'),
+        el('p', { class: 'muted' }, 'The three you’ll use most, always in the same place.')
+      ]),
+      el('ul', { class: 'tiles' }, [
+        el('li', null, [
+          el('h3', null, 'Send us a project'),
+          el('p', null, 'Photos and a few words about a finished job. We turn it into a page on your site.'),
+          form ? el('a', { class: 'btn btn-quiet end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Open the project form')
+               : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
+        ]),
+        el('li', null, [
+          el('h3', null, 'Ask for a review'),
+          el('p', null, 'Text or email this link to a happy customer. It opens your Google review box.'),
+          el('span', { class: 'pill soon end' }, 'Coming soon')
+        ]),
+        el('li', null, [
+          el('h3', null, 'Add a service or city page'),
+          el('p', null, 'Tell us about one service you want more of, or one town you work in, and we’ll build a page for it.'),
+          el('span', { class: 'pill soon end' }, 'Coming soon')
+        ])
+      ]),
+      el('p', { class: 'note' }, ['Billing: update your card or download a receipt in the ',
+        el('a', { href: BILLING, target: '_blank', rel: 'noopener noreferrer' }, 'billing portal'),
+        '. It has its own login, so sign in with your billing email.'])
+    ]);
+  }
+
+  /* ---------- the rest ---------- */
+
+  function resultsTeaser() {
+    return el('section', { class: 'card', style: 'flex-direction:row;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center' }, [
+      el('div', { style: 'flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px' }, [
+        el('h2', null, 'Your results'),
+        el('p', { class: 'muted' }, 'Each month we show how your online presence is building: website visitors from Google, activity on your Google profile, and reviews. Plain English, good news or bad.')
+      ]),
+      el('a', { class: 'btn btn-quiet', href: H.href('/results/') }, 'See your results')
+    ]);
+  }
+
+  function takenCareOf(b) {
+    var chips = [];
+    if (b.state === 'done') {
+      chips.push(el('li', null, [tick(), el('span', null, 'Business details signed off' + (H.day(b.submitted_on) ? ' ' + H.day(b.submitted_on) : ''))]));
+    }
+    chips.push(el('li', { class: 'soon' }, el('span', null, 'Your full checklist is coming soon')));
+    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Already taken care of'), el('ul', { class: 'done' }, chips)]);
+  }
+
+  function resourceHub() {
+    return el('section', { class: 'card tight' }, [
+      el('div', { class: 'sec-head' }, [el('h2', null, 'Resource hub'), soon()]),
+      el('p', { class: 'muted' }, 'Guides, videos and tools we’ve made for handyman businesses, picked for where you are right now.')
+    ]);
+  }
+
+  function render(d, posts) {
+    var name = d.business_name || '', b = d.business || { state: 'none' };
+    // The summary knows whether posts are open; the posts call has the lists.
+    if (!d.posts || !d.posts.available) { posts = null; }
+    H.show('home', [
+      hero(d.first_name || ''),
+      el('main', { class: 'wrap lift' }, [
+        neededFirst(b, name),
+        postsCard(posts),
+        stillNeed(b),
+        linksCard(posts),
+        resultsTeaser(),
+        takenCareOf(b),
+        resourceHub(),
+        H.footer(name)
+      ])
+    ], true, name);
   }
 
   function fail() {
@@ -142,16 +259,22 @@
     H.message('home', 'We couldn’t load your page', ['Check your connection and try again.', ['If it keeps happening, email ', H.mail(), '.']], btn, false);
   }
 
+  function get(view) {
+    return fetch(API + '?' + (view ? 'view=' + view + '&' : '') + 'k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (res) {
+        if (res.status === 404) { return null; }
+        if (!res.ok) { throw new Error('unavailable'); }
+        return res.json();
+      });
+  }
+
   function load() {
     if (!H.code) { H.notFound('home'); return; }
     H.message('home', 'Loading your page…', [], null, false);
-    fetch(API + '?view=home&k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (res) {
-      if (res.status === 404) { return null; }
-      if (!res.ok) { throw new Error('unavailable'); }
-      return res.json();
-    }).then(function (d) {
-      if (!d) { H.notFound('home'); return; }
-      render(d);
+    // The posts list is a nice-to-have on this page: if it fails, Home still loads.
+    Promise.all([get('home'), get('').catch(function () { return null; })]).then(function (r) {
+      if (!r[0]) { H.notFound('home'); return; }
+      render(r[0], r[1]);
     }).catch(fail);
   }
 

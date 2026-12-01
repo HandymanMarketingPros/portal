@@ -11,10 +11,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/assets/portal.css">
 <!--
-  HMP client portal: Results (not built yet)
+  HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
 
-  A placeholder that says what this page will show. It loads no client data.
+  Follows the "first months" results mockup: no numbers yet, what to expect, and what speeds it up.
+  A client in their first six months sees "Your foundation is going in"; a longer-standing client is told
+  their numbers are on the way. The monthly charts are not built yet and say "Coming soon".
 -->
 </head>
 <body>
@@ -25,35 +27,107 @@
 (function () {
   'use strict';
 
-  var H = window.HMP, el = H.el;
-  if (!H.code) { H.notFound('results'); return; }
+  var H = window.HMP, el = H.el, soon = H.soon;
+  var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
 
-  function soon() { return el('span', { class: 'pill' }, 'Coming soon'); }
-  function card(title, text) {
-    return el('section', { class: 'card' }, [
-      el('div', { class: 'card-top' }, [el('h2', null, title), soon()]),
-      el('p', { class: 'muted' }, text)
+  function render(d) {
+    var name = d.business_name || '', b = d.business || { state: 'none' };
+    var posts = d.posts && d.posts.available ? d.posts : null;
+    var sent = posts && posts.counts ? Number(posts.counts.sent) || 0 : 0;
+    var months = H.monthsSince(d.client_since);
+    // New clients are told what to expect; nobody who has been with us a while is told their site is new.
+    var early = months !== null ? months < 6 : b.state !== 'none';
+    var form = H.projectFormUrl(posts);
+
+    var story = early
+      ? el('section', { class: 'card navy' }, [
+          el('h2', { style: 'font-size:22px' }, 'SEO is a marathon, not a sprint'),
+          el('p', null, 'Google needs time to read your new site, work out who you are and what you do, and decide which searches you belong in. A new site starts at the bottom and works its way up. That takes at least 3 to 6 months.'),
+          el('p', null, 'So there are no numbers to judge yet, and we won’t pretend otherwise. Your trend lines will appear here as the months add up.')
+        ])
+      : el('section', { class: 'card navy' }, [
+          el('h2', { style: 'font-size:22px' }, 'We’re building this page now'),
+          el('p', null, 'Soon it will show how your online presence is building, month by month: website visitors from Google, activity on your Google profile, and reviews. Plain English, good news or bad.'),
+          el('p', null, 'Until then, your numbers are in the monthly report we email you.')
+        ]);
+
+    var speed = el('section', { class: 'sec' }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('h2', { class: 'out' }, 'Three things that speed it up'),
+        el('p', { class: 'muted' }, 'All three come from you. We handle everything after that.')
+      ]),
+      el('ul', { class: 'tiles cards' }, [
+        el('li', null, [
+          el('h3', null, 'Project posts'),
+          el('p', null, 'Each finished job you send becomes a new page on your site.' + (sent ? ' You’ve sent ' + sent + ' so far.' : '')),
+          form ? el('a', { class: 'more end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project')
+               : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
+        ]),
+        el('li', null, [
+          el('h3', null, 'Reviews'),
+          el('p', null, 'Get reviews on your Google profile and reply to them. Ask at the end of every job.'),
+          el('span', { class: 'pill soon end' }, 'Your review link is coming soon')
+        ]),
+        el('li', null, [
+          el('h3', null, 'Photos'),
+          el('p', null, 'Showing the people behind the business brings more calls. Real photos of your own work beat stock photos every time.'),
+          (b.state === 'todo' || b.state === 'preparing')
+            ? el('a', { class: 'more end', href: H.href('/business/') }, 'Add photos')
+            : el('span', { class: 'pill soon end' }, 'Adding photos here is coming soon')
+        ])
+      ])
     ]);
+
+    var coming = el('div', { class: 'split' }, [
+      el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:16px' }, [
+        el('div', { class: 'sec-head' }, [el('h2', { style: 'font-size:22px' }, 'What will show up here'), soon()]),
+        el('ul', { class: 'what-rows' }, [
+          el('li', null, [el('span', null, 'People who found your website through Google search'), el('span', null, 'The number that matters most over time.')]),
+          el('li', null, [el('span', null, 'Activity on your Google profile'), el('span', null, 'How often it’s seen, and the calls and website clicks that come from it. Starts once you add us to your profile.')]),
+          el('li', null, [el('span', null, 'Your reviews'), el('span', null, 'New ones each month, your rating, and what customers keep praising.')])
+        ])
+      ]),
+      el('aside', { class: 'col-2' }, [
+        el('section', { class: 'card small' }, [
+          el('h2', null, 'Getting more spam calls?'),
+          el('p', { class: 'muted', style: 'font-size:15px' }, 'That’s normal after a launch. The easier you are for real customers to find, the easier you are for spammers to find too.')
+        ]),
+        el('section', { class: 'card small' }, [
+          el('h2', null, 'Need leads right away?'),
+          el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads are the fast lane while your foundation builds. For handyman businesses we recommend Google Local Services Ads.')
+        ])
+      ])
+    ]);
+
+    H.show('results', el('main', { class: 'wrap' }, [
+      el('div', { class: 'intro' }, [
+        el('span', { class: 'eyebrow' }, 'Your results'),
+        el('h1', null, early ? 'Your foundation is going in.' : 'Your numbers are on their way here.')
+      ]),
+      story, speed, coming, H.footer(name)
+    ]), true, name);
   }
 
-  H.show('results', el('main', { class: 'wrap' }, [
-    el('div', { class: 'intro' }, [
-      el('h1', null, 'Your results'),
-      el('p', { class: 'lede' }, 'We’re building this page now. It will show what your website and Google profile are bringing in, month by month.')
-    ]),
-    el('div', { class: 'grid' }, [
-      card('Calls and messages', 'How many people called or messaged you from your website and your Google profile.'),
-      card('Your Google profile', 'How often you show up in search and on the map, and what people do when they find you.'),
-      card('Your reviews', 'Your rating, your newest reviews and how fast they are growing.'),
-      card('What moves the numbers', 'The things you can do that speed your results up, and how you are doing on each.')
-    ]),
-    el('section', { class: 'card' }, [
-      el('h2', null, 'What to expect in the meantime'),
-      el('p', { class: 'muted' }, 'SEO is a marathon, not a sprint. Most sites take 3 to 6 months to build momentum, so we don’t expect results in the first month.'),
-      el('div', { class: 'acts' }, el('a', { class: 'btn btn-quiet', href: H.href('/posts/') }, 'See your project posts'))
-    ]),
-    el('p', { class: 'foot' }, ['Questions about your results? Email ', H.mail(), '.'])
-  ]));
+  function fail() {
+    var btn = el('button', { class: 'btn', type: 'button' }, 'Try again');
+    btn.addEventListener('click', load);
+    H.message('results', 'We couldn’t load your page', ['Check your connection and try again.', ['If it keeps happening, email ', H.mail(), '.']], btn, false);
+  }
+
+  function load() {
+    if (!H.code) { H.notFound('results'); return; }
+    H.message('results', 'Loading your page…', [], null, false);
+    fetch(API + '?view=home&k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (res) {
+      if (res.status === 404) { return null; }
+      if (!res.ok) { throw new Error('unavailable'); }
+      return res.json();
+    }).then(function (d) {
+      if (!d) { H.notFound('results'); return; }
+      render(d);
+    }).catch(fail);
+  }
+
+  load();
 })();
 </script>
 </body>
