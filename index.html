@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=cc01a6abb2">
+<link rel="stylesheet" href="/assets/portal.css?v=1909f01673">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -83,7 +83,7 @@
     return out;
   }
 
-  var KINDS = { guide: 'Guide', article: 'Article', tool: 'Tool', webinar: 'Webinar replay', video: 'Video', podcast: 'Podcast' };
+  var KINDS = { guide: 'Guide', article: 'Article', tool: 'Tool', template: 'Template', webinar: 'Webinar replay', video: 'Video', podcast: 'Podcast' };
 
   // Things we have already drafted for this client to check on their "Your business" page, instead of
   // asking them to write from scratch. Keyed by the item on the master list.
@@ -353,11 +353,100 @@
     return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Already taken care of'), el('ul', { class: 'done' }, chips)]);
   }
 
+  /* ---------- resource hub ---------- */
+
+  // The card is drawn with the page; its contents arrive a moment later from their own request, so a slow or
+  // failed load of the resources never holds up the rest of Home.
   function resourceHub() {
-    return el('section', { class: 'card tight' }, [
-      el('div', { class: 'sec-head' }, [el('h2', null, 'Resource hub'), soon()]),
-      el('p', { class: 'muted' }, 'Guides, videos and tools we’ve made for handyman businesses, picked for where you are right now.')
+    return el('section', { class: 'card', id: 'hub' }, [
+      el('div', { class: 'head' }, [
+        el('div', null, [
+          el('h2', null, 'Resource hub'),
+          el('p', { class: 'muted' }, 'Guides, videos and tools we’ve made for handyman businesses, picked for where you are right now.')
+        ]),
+        el('div', { class: 'hub-search' }, [
+          el('label', { for: 'hub-q', class: 'small-text' }, 'Search resources'),
+          el('input', { id: 'hub-q', type: 'search', class: 'field', placeholder: 'Try reviews or pricing', autocomplete: 'off' })
+        ])
+      ]),
+      el('div', { id: 'hub-body', class: 'hub-body' }, el('p', { class: 'note' }, 'Loading resources…'))
     ]);
+  }
+
+  var HUB_FIRST = 6, HUB_MORE = 12;
+
+  // data: {groups: [{key, label}], for_you: [{id, note}], items: [{id, title, url, type, about, date, groups}]}
+  function fillHub(data) {
+    var body = document.getElementById('hub-body'), box = document.getElementById('hub-q');
+    if (!body || !box) { return; }
+    var byId = {}, seen = {}, all = [];
+    ((data && Array.isArray(data.items)) ? data.items : []).forEach(function (r) {
+      if (!r || typeof r !== 'object' || !text(r.title) || !https(r.url)) { return; }
+      var it = { id: r.id, title: text(r.title), url: https(r.url), kind: KINDS[text(r.type)] || 'Resource', about: text(r.about),
+                 groups: Array.isArray(r.groups) ? r.groups.map(text) : [] };
+      it.hay = (it.title + ' ' + it.about + ' ' + it.kind).toLowerCase();
+      byId[it.id] = it;
+      // the same piece listed twice shows once
+      if (!seen[it.title.toLowerCase()]) { seen[it.title.toLowerCase()] = true; all.push(it); }
+    });
+    if (!all.length) {
+      box.parentNode.style.display = 'none';
+      body.replaceChildren(el('p', { class: 'note' }, ['We couldn’t load the resources just now. Reload the page to try again, or email ', H.mail(), ' and we’ll point you to the right one.']));
+      return;
+    }
+    var forYou = ((data && Array.isArray(data.for_you)) ? data.for_you : []).map(function (f) {
+      var it = f ? byId[f.id] : null;
+      return it ? { it: it, note: text(f.note) } : null;
+    }).filter(Boolean);
+    var groups = (forYou.length ? [{ key: '*you', label: 'For you right now' }] : [])
+      .concat(((data && Array.isArray(data.groups)) ? data.groups : []).filter(function (g) {
+        return g && text(g.key) && text(g.label) && all.some(function (it) { return it.groups.indexOf(g.key) > -1; });
+      }).map(function (g) { return { key: text(g.key), label: text(g.label) }; }))
+      .concat([{ key: '*all', label: 'Everything' }]);
+    var view = { group: groups[0].key, shown: HUB_FIRST, q: '' };
+
+    var chips = el('div', { class: 'hub-chips', role: 'group', 'aria-label': 'Browse by topic' });
+    var list = el('ul', { class: 'tiles res' });
+    var foot = el('div', { class: 'hub-foot' });
+    var status = el('p', { class: 'sr', role: 'status' });
+
+    function matches() {
+      var words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length) {
+        return all.filter(function (it) { return words.every(function (w) { return it.hay.indexOf(w) > -1; }); })
+                  .map(function (it) { return { it: it, note: '' }; });
+      }
+      if (view.group === '*you') { return forYou; }
+      return all.filter(function (it) { return view.group === '*all' || it.groups.indexOf(view.group) > -1; })
+                .map(function (it) { return { it: it, note: '' }; });
+    }
+    function draw() {
+      var found = matches(), searching = !!view.q.trim();
+      chips.replaceChildren.apply(chips, groups.map(function (g) {
+        var b = el('button', { type: 'button', class: 'hub-chip', 'aria-pressed': String(!searching && view.group === g.key) }, g.label);
+        b.addEventListener('click', function () { view.group = g.key; view.q = ''; box.value = ''; view.shown = HUB_FIRST; draw(); });
+        return b;
+      }));
+      list.replaceChildren.apply(list, found.slice(0, view.shown).map(function (m) {
+        return el('li', null, [
+          el('span', { class: 'label' }, m.it.kind),
+          el('a', { class: 'res-title', href: m.it.url, target: '_blank', rel: 'noopener noreferrer' }, m.it.title),
+          (m.note || m.it.about) ? el('span', { class: 'small-text' }, m.note || m.it.about) : null
+        ]);
+      }));
+      var more = null;
+      if (found.length > view.shown) {
+        more = el('button', { type: 'button', class: 'btn btn-quiet' }, 'Show more');
+        more.addEventListener('click', function () { view.shown += HUB_MORE; draw(); });
+      }
+      foot.replaceChildren.apply(foot, !found.length
+        ? [el('p', { class: 'note' }, ['Nothing matches “' + view.q.trim() + '”. Try a shorter word, or email ', H.mail(), ' and we’ll point you to the right one.'])]
+        : [el('span', { class: 'small-text' }, 'Showing ' + Math.min(view.shown, found.length) + ' of ' + found.length), more].filter(Boolean));
+      status.textContent = found.length + (found.length === 1 ? ' resource' : ' resources');
+    }
+    box.addEventListener('input', function () { view.q = box.value; view.shown = HUB_FIRST; draw(); });
+    body.replaceChildren(chips, list, foot, status);
+    draw();
   }
 
   function render(d, posts) {
@@ -403,6 +492,7 @@
       if (!r[0]) { H.notFound('home'); return; }
       if (r[0].locked) { H.locked('home'); return; }
       render(r[0], r[1]);
+      get('resources').then(fillHub, function () { fillHub(null); });
     }).catch(fail);
   }
 

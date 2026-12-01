@@ -28,7 +28,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 
 | Page | Address | File | Status |
 | --- | --- | --- | --- |
-| Home | `/` | `index.html` | Live: needed first, project posts, links, billing. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist, "still need from you" list and resource hub say "Coming soon". |
+| Home | `/` | `index.html` | Live: needed first, project posts, links, billing and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
 | Results | `/results/` | `results/index.html` | Live as the "first months" page (what to expect, what speeds it up). The monthly numbers say "Coming soon". |
@@ -142,6 +142,20 @@ client's portal, and a profile with `active = false` is kept but never shown.
   row, so the item ticks itself.
 - Without `parts` the page is the full prices, questions and photos flow, one service at a time.
 
+### The resource hub on Home
+
+The hub lists what is in the `resources` table (active rows with an https link): guides and tools first,
+then articles, videos and podcast episodes, newest first. Nothing is copied; add or retire a resource
+there and the hub follows.
+
+- **Topics to browse** come from `resource_groups`: a resource is in a group when one of its topics
+  matches the group's pattern, or its type is one of the group's types.
+- **"For you right now"** is up to six: first the resources tied to what we still need from that client
+  (`portal_requirements.resource_id`, shown as "Helps with: ..."), then the standing picks in
+  `resource_picks`, each with its own line of why.
+- **Search** looks across every resource's title and summary, whatever topic is open.
+- The hub loads after the rest of Home, so if it fails the page still works.
+
 ## After changing anything in `assets/`
 
 Run `python3 stamp.py` before committing. It stamps the stylesheet and script links on every page with
@@ -150,7 +164,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 ## Where the data comes from (Supabase functions)
 
-- `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
+- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>` for Project posts.
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their
