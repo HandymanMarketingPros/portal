@@ -167,6 +167,22 @@ html,body{margin:0;background:#F5F7FA}
   function safeUrl(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null; }
   function count(n) { return String(Number(n) || 0); }
 
+  // The project form fills in the client's email and website when they are in the link:
+  //   https://handymanmarketingpros.com/upload?email=<email>&website=https://<domain>/
+  function sendProjectUrl(data) {
+    var base = safeUrl(data.links && data.links.send_project);
+    if (!base) { return null; }
+    var client = data.client || {};
+    var parts = [];
+    if (client.email) { parts.push('email=' + encodeURIComponent(client.email)); }
+    if (client.website) {
+      var site = String(client.website).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      if (site) { parts.push('website=' + encodeURIComponent('https://' + site + '/')); }
+    }
+    if (!parts.length) { return base; }
+    return base + (base.indexOf('?') === -1 ? '?' : '&') + parts.join('&');
+  }
+
   /* ---------- page pieces ---------- */
 
   function shell(businessName) {
@@ -275,7 +291,7 @@ html,body{margin:0;background:#F5F7FA}
     var upcoming = data.upcoming || [];
     var published = data.published || [];
     var cad = cadence(client.posts_per_month);
-    var sendUrl = safeUrl(data.links && data.links.send_project);
+    var sendUrl = sendProjectUrl(data);
 
     var page = shell(client.business_name || '');
     var main = el('main', { class: 'wrap' });
