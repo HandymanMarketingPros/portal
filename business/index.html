@@ -167,9 +167,10 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .thumb:hover{border-color:#007CC2}
 .thumb[aria-checked="true"]{border-color:#007CC2;box-shadow:0 0 0 3px #B9DCF0}
 .thumb small{display:block;font-family:Roboto,Arial,sans-serif;font-weight:400;font-size:13px;color:#555555}
-.pv{aspect-ratio:4/3;border-radius:6px;overflow:hidden;border:1px solid #E0E4E8;display:flex;flex-direction:column}
+.pv{position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;border:1px solid #E0E4E8;display:flex;flex-direction:column}
 /* The four previews picture client sites, so their colors are fixed. */
 .pv i{display:block;font-style:normal;overflow-wrap:anywhere}
+.pv .shot{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:top center}
 .pv-classic{background:#FFFFFF}
 .pv-classic .bar{height:14%;background:#012939}
 .pv-classic .mid{flex:1;display:grid;place-content:center;justify-items:center;gap:6px;padding:6px;text-align:center}
@@ -265,12 +266,14 @@ var API='https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/onboarding';
 var SUPPORT='support@handymanmarketingpros.com';
 
 // The site designs a client can pick from, each with a live example.
+// img is a screenshot of the example site (a file in /assets/designs/). A design without one, or whose
+// picture fails to load, shows its small drawn preview instead.
 var DESIGNS=[
   {k:'Classic',cls:'pv-classic',url:'https://lifetime-handyman.com/'},
   {k:'Bold',cls:'pv-bold',url:'https://midflhandyman.com/'},
   {k:'Modern',cls:'pv-modern',url:'https://restorationbrothers.services/'},
   {k:'Sleek',cls:'pv-sleek',url:'https://professionallyputtogether.com'},
-  {k:'Fresh',cls:'pv-fresh',url:'https://titoshomeandtech.com/'}
+  {k:'Fresh',cls:'pv-fresh',url:'https://titoshomeandtech.com/',img:'/assets/designs/fresh.jpg'}
 ];
 var PRICES=['Just my visit minimum','$150','$250','$500','$1,000+'];
 var DOMAIN_OWN='I have already purchased a domain.';
@@ -758,7 +761,8 @@ function bDesign(){
   var s=state.design,name=state.basics.name;
   var thumbs=DESIGNS.map(function(d){
     return '<button class="thumb" role="radio" aria-checked="'+(s.pick===d.k)+'" data-act="design" data-id="design" data-v="'+d.k+'">'
-      +'<span class="pv '+d.cls+'" aria-hidden="true">'+preview(d,name)+'</span>'
+      +'<span class="pv '+d.cls+'" aria-hidden="true">'+preview(d,name)
+        +(d.img?'<img class="shot" src="'+esc(d.img)+'" alt="" loading="lazy">':'')+'</span>'
       +'<span>'+d.k+'<small>'+(s.pick===d.k?'Selected':'Tap to pick')+'</small></span>'
       +'</button>';
   }).join('');
@@ -1227,6 +1231,11 @@ function send(){
 
 /* ---------- events ---------- */
 
+// A design screenshot that fails to load is taken away, which leaves the drawn preview underneath it.
+app.addEventListener('error',function(e){
+  var t=e.target;
+  if(t&&t.classList&&t.classList.contains('shot')&&t.parentNode){t.parentNode.removeChild(t);}
+},true);
 app.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('[data-act]'):null;
   if(!b||b.disabled){return;}
