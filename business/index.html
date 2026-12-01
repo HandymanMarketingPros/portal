@@ -226,6 +226,8 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .ptile small{display:block;color:#555555;font-weight:400;font-size:13px;overflow-wrap:anywhere}
 .ptile.bad small{color:#B3261E}
 .ptile .link{padding:4px 0;min-height:32px;font-size:13px;text-align:left}
+.found-note{margin-top:10px;font-weight:500}
+.found-note .link{padding:4px 0;min-height:32px}
 .photos.tagging{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
 .inp.tag{min-height:40px;padding:6px 8px;font-size:14px}
 .inp.tag.todo{border-color:#007CC2;box-shadow:0 0 0 2px #B9DCF0}
@@ -1122,6 +1124,7 @@ function render(focusSel){
   var first=trim(state.basics.first)||trim(D.first_name);
 
   privateFor(state.basics.name);
+  var foundPhotos=files.filter(function(f){return f.kind==='photo'&&f.source==='website'&&f.status==='done';}).length;
   h+='<header class="top">'
     +(FAQ_ONLY
       ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
@@ -1134,6 +1137,9 @@ function render(focusSel){
         +'<p>Wherever we could find an answer on your website, in your reviews or from your call with us, we filled it in. Sign off what\u2019s right and fix what isn\u2019t. Set aside about 10 minutes and do it in one sitting.</p>'
       :'<h1>'+(first?esc(first)+', let':'Let')+'\u2019s get your site started.</h1>'
         +'<p>Work down the list and sign off each card. Set aside about 15 minutes and do it in one sitting.</p>')
+    +(foundPhotos&&MODE!=='setup'
+      ?'<p class="found-note">We also found '+foundPhotos+(foundPhotos===1?' photo':' photos')+' on your website. '
+        +'<button class="link" data-act="toPhotos">See the photos we found</button></p>':'')
     +'</header>';
 
   var mins=0;
@@ -1154,12 +1160,13 @@ function render(focusSel){
   h+='<div class="cols"><main class="list">';
   ORDER.forEach(function(id,idx){
     var m=META[id];
-    if(state[id].status==='ok'){return;}
-    h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
-      +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
+    if(state[id].status!=='ok'){
+      h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
+        +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
+    }
+    // Photos come straight after the services, signed off or not, so they are not buried at the bottom.
+    if(id==='details'&&MODE!=='setup'){h+=bWorkPhotos();}
   });
-
-  if(MODE!=='setup'){h+=bWorkPhotos();}
   var team=filesOf('photo','Team');
   if(!FAQ_ONLY){
   h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
@@ -1417,6 +1424,7 @@ app.addEventListener('click',function(e){
   switch(act){
     case 'ok':confirmCard(id);return;
     case 'send':send();return;
+    case 'toPhotos':goTo('card-photos');return;
     case 'reopen':
       s.status='open';save();render();goTo('card-'+id);return;
     case 'edit':
@@ -1592,11 +1600,13 @@ function load(){
     menu(d.locked?'locked':true);
     state=fresh();
     restore();
+    var jump=/^#card-[a-z]+$/.test(window.location.hash||'')?window.location.hash.slice(1):'';
     files=(d.files||[]).map(function(f){
       // source: '' = they uploaded it, 'website' = we found it on their site. url = a short-lived preview from our storage.
       return {id:f.file_id,kind:f.kind,label:f.label||'',name:f.name,status:'done',err:'',url:previewUrl(f.url),source:f.source||''};
     });
     render();
+    if(jump&&document.getElementById(jump)){setTimeout(function(){goTo(jump);},60);}
   }).catch(showError);
 }
 
