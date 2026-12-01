@@ -153,7 +153,13 @@ there and the hub follows.
 - **"For you right now"** is up to six: first the resources tied to what we still need from that client
   (`portal_requirements.resource_id`, shown as "Helps with: ..."), then the standing picks in
   `resource_picks`, each with its own line of why.
-- **Search** looks across every resource's title and summary, whatever topic is open.
+- **Search** looks across every resource's title, full summary and topic words, whatever topic is open.
+  A typed word matches the start of a word ("pric" finds "pricing"), and title matches are listed first.
+- **Suggested searches** ("Other handymen ask us about") come from `resource_searches`: `label` is what
+  the client sees, `query` is what goes in the search box, `sort_order` is most-asked first. The first
+  eight show, the rest sit behind "More ideas". An idea that finds nothing is not shown, so a row can be
+  added before its resource exists and it appears once the resource does. To add one:
+  `insert into resource_searches (query, label, sort_order) values ('warranty', 'Offering a warranty', 270);`
 - The hub loads after the rest of Home, so if it fails the page still works.
 
 ## After changing anything in `assets/`
