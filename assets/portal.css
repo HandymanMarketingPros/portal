@@ -108,6 +108,22 @@ h2.out{font-size:22px}
 .done{display:flex;flex-wrap:wrap;gap:12px}
 .done li{display:inline-flex;align-items:center;gap:8px;background:#FFFFFF;border:1px solid #E0E4E8;border-radius:8px;padding:10px 16px;font-size:15px}
 .done li.soon{border-style:dashed;color:#555555}
+/* a client's checklist: boxes that are shown, not clicked */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.box{flex:0 0 24px;width:24px;height:24px;border:2px solid #8A959E;border-radius:5px;background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+.box.on{background:#007CC2;border-color:#007CC2}
+.box.sm{flex-basis:18px;width:18px;height:18px;border-radius:4px;margin-top:2px}
+.checks{border-top:1px solid #E0E4E8}
+.checks>li{padding:16px 0;border-bottom:1px solid #E0E4E8;display:flex;gap:14px;align-items:flex-start}
+.checks>li:last-child{border-bottom:0;padding-bottom:0}
+.check-body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.check-body .top{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}
+.checks h3{font-weight:600;font-size:17px}
+.checks p{color:#555555;font-size:15px}
+.checks>li.on h3{font-weight:500;color:#555555}
+.svc{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 24px}
+.svc li{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:500}
+.svc li.on{font-weight:400;color:#555555}
 .foot{display:flex;flex-direction:column;gap:8px;color:#555555;font-size:15px}
 .foot .lead{color:#012939;font-weight:500}
 .foot .fine{font-size:14px}

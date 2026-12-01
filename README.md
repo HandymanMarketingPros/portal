@@ -28,7 +28,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 
 | Page | Address | File | Status |
 | --- | --- | --- | --- |
-| Home | `/` | `index.html` | Live: needed first, project posts, links, billing. The checklist, "still need from you" list and resource hub say "Coming soon". |
+| Home | `/` | `index.html` | Live: needed first, project posts, links, billing. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist, "still need from you" list and resource hub say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
 | Results | `/results/` | `results/index.html` | Live as the "first months" page (what to expect, what speeds it up). The monthly numbers say "Coming soon". |
@@ -60,19 +60,28 @@ After they send it, the page shows what they signed off, read-only, with the por
 - The standing "things only you know" questions are the first four entries of `GAPS` in `setup()`.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 
-### Setup pages for existing clients
+### A checklist on Home for one client
 
-An existing client can be given a "setup" page: the same prices, questions and photos flow, for the
-services already on their site, plus a real checklist on Home. It is one row in `onboarding_profiles`
-with `kind = 'setup'` and a `setup` column like this:
+A client can be given a plain checklist on Home: ticked boxes for what we have, empty boxes for what
+we still need. Nothing to fill in; they send things by email. It is one row in `portal_checklists`,
+keyed by the client's id, with an `items` column like this:
 
-    {"services": ["Drywall Repair", "Light Plumbing"],      -- the service pages on their site, by their names
-     "have_photos": ["Light Plumbing"],                      -- services we already have real photos for
-     "done": ["Hero photo", "Google Business Profile access"], -- shown under "Already taken care of"
-     "need": ["faqs", "pricing", "service_photos"]}          -- shown under "Still need from you"
+    {"done": ["Hero photo", "Google Business Profile access"],          -- ticked
+     "need": ["Pricing: a \"Starting at\" minimum price for each service"], -- empty box; text before ": " is the title, the rest is the note
+     "photos_have": ["Light Plumbing"],                                  -- services we have real photos for (ticked)
+     "photos_need": ["Drywall Repair"]}                                  -- services we still need photos for (empty box)
 
-Insert the row with `status = 'queued'` and the research drafts two questions per service from their
-site. A setup page never locks the client's portal.
+When something comes in, move it from `need` to `done` (or from `photos_need` to `photos_have`) and
+the page follows. The service photos count as one item on the progress bar. Delete the row and the
+client's Home goes back to the general page.
+
+### Setup pages (parked)
+
+The Your business page can also run as a "setup" page for an existing client: the prices, questions
+and photos flow for the services already on their site. It is a row in `onboarding_profiles` with
+`kind = 'setup'` and a `setup` column of `{"services": [...]}`; inserting it with `status = 'queued'`
+drafts two questions per service. No client has one switched on: a profile with `active = false` is
+kept in the database but never shown. A setup page never locks the client's portal.
 
 ## Where the data comes from (Supabase functions)
 

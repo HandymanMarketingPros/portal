@@ -34,11 +34,11 @@
   var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
   var BILLING = 'https://billing.handymanmarketingpros.com/portal/handymanmarketingpros';
 
-  function tick() {
-    var ns = 'http://www.w3.org/2000/svg';
+  function tick(colour, size) {
+    var ns = 'http://www.w3.org/2000/svg', px = String(size || 18);
     var svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '18'); svg.setAttribute('height', '18');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#007CC2');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', px); svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', colour || '#007CC2');
     svg.setAttribute('stroke-width', '3'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
     var path = document.createElementNS(ns, 'path');
     path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
@@ -46,41 +46,85 @@
     return svg;
   }
 
-  /* ---------- hero ---------- */
+  /* ---------- a client's own checklist ---------- */
 
-  var NEED = {
-    faqs: { title: 'Your most-asked questions (FAQs)', side: 'Drafted for you',
-            text: 'The questions customers ask you every week, in your words. They go on your website and help Google and AI tools recommend you.',
-            link: 'Review the FAQs we drafted for you', done: 'FAQs' },
-    pricing: { title: 'Pricing page details', side: 'A starting price per service',
-               text: 'A \u201cStarting at\u201d price for each service. Homeowners look for pricing before they call, and a pricing page saves you from tire-kickers.',
-               link: 'Set your prices, one service at a time', done: 'Pricing' },
-    service_photos: { title: 'Photos for each of your services', side: '',
-                      text: 'Real photos of your own work beat stock photos every time. Phone photos are fine.',
-                      link: 'See which services still need photos', done: 'Service photos' }
-  };
-  // A client's own checklist, when we have one: {done: [...labels], need: [...keys of NEED], services, have_photos}
-  function checklist(b) {
-    var s = b && b.setup;
-    if (!s) { return null; }
-    var done = (s.done || []).slice(), need = (s.need || []).filter(function (k) { return NEED[k]; });
-    if (b.state === 'done') { need.forEach(function (k) { done.push(NEED[k].done); }); need = []; }
-    return { done: done, need: need, services: (s.services || []).length, have: (s.have_photos || []).length };
+  // From the portal_checklists table, when this client has one:
+  //   {done: [...], need: ["Title: note", ...], photos_have: [services], photos_need: [services]}
+  // The service photos count as one item on the list, ticked once no service is missing photos.
+  function checklist(c) {
+    if (!c || typeof c !== 'object') { return null; }
+    var arr = function (v) {
+      return Array.isArray(v) ? v.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); }) : [];
+    };
+    var list = { done: arr(c.done), need: arr(c.need), have: arr(c.photos_have), want: arr(c.photos_need) };
+    list.photos = list.have.length + list.want.length;
+    list.open = list.need.length + (list.want.length ? 1 : 0);
+    list.total = list.done.length + list.need.length + (list.photos ? 1 : 0);
+    list.ticked = list.total - list.open;
+    return list.total ? list : null;
   }
 
-  function hero(first, b) {
-    var list = checklist(b), total = list ? list.done.length + list.need.length : 0;
+  // A check box that is only ever shown, never clicked: ticked for what we have, empty for what we need.
+  function box(on, small) {
+    return el('span', { class: 'box' + (on ? ' on' : '') + (small ? ' sm' : ''), 'aria-hidden': 'true' }, on ? tick('#FFFFFF', small ? 12 : 16) : null);
+  }
+  function said(on) { return el('span', { class: 'sr' }, on ? 'Done: ' : 'Still needed: '); }
+
+  function checkRow(on, title, note, side, extra) {
+    return el('li', { class: on ? 'on' : null }, [
+      box(on),
+      el('div', { class: 'check-body' }, [
+        el('div', { class: 'top' }, [el('h3', null, [said(on), title]), side ? el('span', { class: 'small-text' }, side) : null]),
+        note ? el('p', null, note) : null,
+        extra || null
+      ])
+    ]);
+  }
+
+  function checklistCard(list) {
+    var rows = [];
+    list.need.forEach(function (t) {
+      var i = t.indexOf(': '), title = i > 0 ? t.slice(0, i) : t, note = i > 0 ? t.slice(i + 2).trim() : '';
+      rows.push(checkRow(false, title, note ? note.charAt(0).toUpperCase() + note.slice(1) : ''));
+    });
+    if (list.want.length) {
+      rows.push(checkRow(false, 'Photos of your own work for these services',
+        'Real photos of your own jobs beat stock photos every time. Phone photos are fine.',
+        'Have photos for ' + list.have.length + ' of ' + list.photos + ' services',
+        el('ul', { class: 'svc' }, list.want.map(function (n) { return el('li', null, [box(false, true), el('span', null, [said(false), n])]); })
+          .concat(list.have.map(function (n) { return el('li', { class: 'on' }, [box(true, true), el('span', null, [said(true), n])]); })))));
+    }
+    list.done.forEach(function (t) { rows.push(checkRow(true, t, '', 'We have this')); });
+    if (list.photos && !list.want.length) {
+      rows.push(checkRow(true, 'Photos of your own work for each service', '', 'We have these'));
+    }
+    return el('section', { class: 'card' }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('h2', { class: 'big' }, list.open ? 'Here’s what we still need from you' : 'We have everything we need from you'),
+        el('p', { class: 'muted', style: 'font-size:17px' }, list.open
+          ? 'Empty boxes are what we’re waiting on. Ticked boxes are already taken care of.'
+          : 'Every item on your list is ticked. Thank you.')
+      ]),
+      el('ul', { class: 'checks' }, rows),
+      list.open ? el('p', { class: 'note' }, ['How to send these: reply to any email from us, or write to ', H.mail(),
+        '. Send what you have, in any order. It doesn’t need to come all at once.']) : null
+    ]);
+  }
+
+  /* ---------- hero ---------- */
+
+  function hero(first, list) {
     return el('section', { class: 'hero' }, el('div', { class: 'wrap' }, [
       el('h1', null, first ? 'Hi ' + first + ', here’s where things stand.' : 'Here’s where things stand.'),
       el('p', { class: 'lede' }, 'This page shows what we still need from you, exactly how to get it to us, and where your project posts stand.'),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
-      list && total
+      list
         ? el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [
-              el('span', null, list.done.length + ' of ' + total + ' items from you are done'),
-              el('span', null, list.need.length ? list.need.length + ' to go' : 'All done')
+              el('span', null, list.ticked + ' of ' + list.total + ' items from you are done'),
+              el('span', null, list.open ? list.open + ' to go' : 'All done')
             ]),
-            el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.done.length / total) + '%' }))
+            el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.ticked / list.total) + '%' }))
           ])
         : el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [el('span', null, 'Your setup checklist'), el('span', null, 'Coming soon')]),
@@ -92,23 +136,6 @@
   /* ---------- needed first ---------- */
 
   function neededFirst(b, name) {
-    var list = checklist(b);
-    if (b.state === 'setup' && list && list.need.length) {
-      return el('section', { class: 'card split' }, [
-        el('div', { class: 'col-3' }, [
-          el('span', { class: 'tag' }, 'Needed first'),
-          el('h2', { class: 'big' }, 'Prices, questions and photos'),
-          el('p', { class: 'muted', style: 'font-size:17px' }, 'This clears ' + (list.need.length === 3 ? 'three items' : 'the items left') + ' on your list: your FAQs, your pricing page and your service photos. We drafted the questions for you, so most of it is checking and tapping.'),
-          el('p', { class: 'small-text' }, 'Do your ' + list.services + ' services in any order. Each one gets a check mark when it\u2019s done.'),
-          el('a', { class: 'btn', href: H.href('/business/') }, 'Get started')
-        ]),
-        el('div', { class: 'why' }, [
-          el('h3', null, 'Why it matters'),
-          el('p', null, 'Homeowners look for pricing before they call, and real photos of your own work beat stock photos every time.'),
-          el('p', null, 'Nothing goes live until you\u2019ve signed it off.')
-        ])
-      ]);
-    }
     var todo = b.state === 'todo' || b.state === 'preparing';
     if (todo) {
       return el('section', { class: 'card split' }, [
@@ -204,18 +231,6 @@
   /* ---------- still need from you ---------- */
 
   function stillNeed(b) {
-    var list = checklist(b);
-    if (list) {
-      if (!list.need.length) { return null; }
-      return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Still need from you'), el('ul', { class: 'need' }, list.need.map(function (k) {
-        var n = NEED[k], side = k === 'service_photos' ? 'Have photos for ' + list.have + ' of ' + list.services + ' services' : n.side;
-        return el('li', null, [
-          el('div', { class: 'top' }, [el('h3', null, n.title), el('span', { class: 'small-text' }, side)]),
-          el('p', null, n.text),
-          el('a', { class: 'more', href: H.href('/business/') }, n.link)
-        ]);
-      }))]);
-    }
     var items = [];
     if (b.state === 'todo' || b.state === 'preparing') {
       items.push(el('li', null, [
@@ -277,12 +292,6 @@
   }
 
   function takenCareOf(b) {
-    var list = checklist(b);
-    if (list) {
-      if (!list.done.length) { return null; }
-      return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Already taken care of'),
-        el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, t)]); }))]);
-    }
     var chips = [];
     if (b.state === 'done') {
       chips.push(el('li', null, [tick(), el('span', null, 'Business details signed off' + (H.day(b.submitted_on) ? ' ' + H.day(b.submitted_on) : ''))]));
@@ -299,18 +308,19 @@
   }
 
   function render(d, posts) {
-    var name = d.business_name || '', b = d.business || { state: 'none' };
+    var name = d.business_name || '', b = d.business || { state: 'none' }, list = checklist(d.checklist);
     // The summary knows whether posts are open; the posts call has the lists.
     if (!d.posts || !d.posts.available) { posts = null; }
+    // A client with a checklist gets the one list of what we have and what we need, in place of the three general sections.
     H.show('home', [
-      hero(d.first_name || '', b),
+      hero(d.first_name || '', list),
       el('main', { class: 'wrap lift' }, [
-        neededFirst(b, name),
+        list ? checklistCard(list) : neededFirst(b, name),
         postsCard(posts),
-        stillNeed(b),
+        list ? null : stillNeed(b),
         linksCard(posts),
         resultsTeaser(),
-        takenCareOf(b),
+        list ? null : takenCareOf(b),
         resourceHub(),
         H.footer(name)
       ])
