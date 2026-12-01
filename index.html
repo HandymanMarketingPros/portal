@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your project posts | Handyman Marketing Pros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<style>
+html,body{margin:0;background:#F5F7FA}
+</style>
+<!--
+  HMP client portal: Project posts page (step 1)
+  Lives at https://portal.handymanmarketingpros.com/
+
+  A client's link is this address plus their code:
+      https://portal.handymanmarketingpros.com/?k=<64-character code from portal_links.token>
+
+  The page asks the Supabase "portal" function for one client's data and draws it.
+  It holds no keys and reads no tables.
+-->
+</head>
+<body>
+<div id="hmp-portal"></div>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on to show your project posts.</p></noscript>
+<script>
+(function () {
+  'use strict';
+
+  var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
+  var SUPPORT_EMAIL = 'support@handymanmarketingpros.com';
+  var PUBLISHED_PREVIEW = 8; // published posts shown before "Show all"
+
+  var mount = document.getElementById('hmp-portal');
+  if (!mount || mount.shadowRoot) { return; }
+  var root = mount.attachShadow({ mode: 'open' });
+
+  /* ---------- page-level housekeeping (outside the shadow root) ---------- */
+
+  function addHead(tag, attrs) {
+    var el = document.createElement(tag);
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    document.head.appendChild(el);
+  }
+  // Private page: keep it out of search and never pass the link code to other sites.
+  addHead('meta', { name: 'robots', content: 'noindex, nofollow' });
+  addHead('meta', { name: 'referrer', content: 'no-referrer' });
+  if (!document.querySelector('meta[name="viewport"]')) {
+    addHead('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' });
+  }
+  // Fonts must be loaded by the page itself; a shadow root cannot register them.
+  addHead('link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' });
+  addHead('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' });
+  addHead('link', {
+    rel: 'stylesheet',
+    href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap'
+  });
+  if (!document.title) { document.title = 'Your project posts | Handyman Marketing Pros'; }
+  if (document.body && !document.body.getAttribute('style') && document.body.children.length <= 3) {
+    document.body.style.margin = '0'; // standalone file: no default page margin
+  }
+
+  /* ---------- styles ---------- */
+
+  var CSS = [
+    ':host{all:initial;display:block}',
+    '*,*::before,*::after{box-sizing:border-box}',
+    '.page{background:#F5F7FA;color:#012939;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;min-height:60vh}',
+    'a{color:#265D84}a:hover{color:#012939}',
+    'a:focus-visible,button:focus-visible{outline:3px solid #007CC2;outline-offset:2px}',
+    'h1,h2,h3,p,ul,ol{margin:0;padding:0}',
+    'ul,ol{list-style:none}',
+    '.wrap{max-width:1120px;margin:0 auto;padding-left:24px;padding-right:24px}',
+    '.bar{background:#012939}',
+    '.bar .wrap{padding-top:18px;padding-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}',
+    '.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF}',
+    '.private{font-size:14px;color:#D5E1E8}',
+    'main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:column;gap:32px}',
+    '.intro{display:flex;flex-wrap:wrap;gap:24px 32px;justify-content:space-between;align-items:flex-end}',
+    '.intro-text{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px}',
+    'h1{font-family:Poppins,Arial,sans-serif;font-weight:800;font-size:38px;line-height:1.15}',
+    '.lede{max-width:640px;color:#555555;font-size:18px}',
+    '.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 32px;background:#007CC2;color:#FFFFFF;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:17px;border-radius:6px;text-decoration:none;border:0;cursor:pointer}',
+    '.btn:hover{background:#265D84;color:#FFFFFF}',
+    '.btn-quiet{min-height:44px;padding:0 20px;background:#FFFFFF;color:#265D84;border:2px solid #265D84;font-size:15px}',
+    '.btn-quiet:hover{background:#F5F7FA;color:#012939}',
+    '.tiles{display:flex;flex-wrap:wrap;gap:16px}',
+    '.tile{flex:1 1 200px;min-width:0;background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:2px}',
+    '.tile b{font-family:Poppins,Arial,sans-serif;font-weight:800;font-size:36px;line-height:1.1}',
+    '.tile span{color:#555555;font-size:15px}',
+    '.cols{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}',
+    '.col-main{flex:3 1 480px;min-width:0;display:flex;flex-direction:column;gap:24px}',
+    '.col-side{flex:2 1 300px;min-width:0;display:flex;flex-direction:column;gap:24px}',
+    '.card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:32px;display:flex;flex-direction:column;gap:12px}',
+    '.card.small{padding:24px}',
+    'h2{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:22px;line-height:1.25}',
+    '.card.small h2{font-size:18px}',
+    '.muted{color:#555555;font-size:15px}',
+    '.rows li{padding:14px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}',
+    '.rows li:last-child{border-bottom:0}',
+    '.when{flex:0 0 104px;font-size:14px;color:#555555}',
+    '.what{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}',
+    '.what strong{font-weight:500;overflow-wrap:anywhere}',
+    '.what small{font-size:13px;color:#555555}',
+    '.pill{font-size:13px;font-weight:500;padding:4px 10px;border-radius:4px;background:#E3F1F9;color:#012939;white-space:nowrap}',
+    '.pill.writing{background:#FFF4C7}',
+    '.view{font-size:14px;font-weight:500;padding:8px 0;white-space:nowrap}',
+    '.note{border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:4px;background:#F5F7FA}',
+    '.note.warn{background:#FFF4C7}',
+    '.note strong{font-weight:500}',
+    '.note span{font-size:15px}',
+    '.steps{display:flex;flex-direction:column;gap:16px}',
+    '.steps li{display:flex;gap:14px}',
+    '.num{flex:0 0 32px;height:32px;border-radius:16px;background:#007CC2;color:#FFFFFF;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}',
+    '.steps div{display:flex;flex-direction:column;gap:2px}',
+    '.steps strong{font-weight:500}',
+    '.bullets{list-style:disc;padding-left:20px;color:#555555;font-size:15px;display:flex;flex-direction:column;gap:6px}',
+    '.foot{display:flex;flex-direction:column;gap:8px;color:#555555;font-size:15px}',
+    '.foot .lead{color:#012939;font-weight:500}',
+    '.foot small{font-size:14px}',
+    '.state{max-width:560px;margin:0 auto;padding:72px 24px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}',
+    '.state h1{font-size:30px}',
+    '@media (max-width:480px){h1{font-size:30px}.card{padding:24px 20px}.when{flex-basis:100%}}'
+  ].join('\n');
+
+  /* ---------- small helpers ---------- */
+
+  // el('a', {class: 'x', href: '...'}, 'text' | node | [nodes]) -> element. Text is always set as text.
+  function el(tag, attrs, kids) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) { node.setAttribute(k, attrs[k]); }
+      });
+    }
+    if (kids !== undefined && kids !== null) {
+      (Array.isArray(kids) ? kids : [kids]).forEach(function (kid) {
+        if (kid === null || kid === undefined || kid === false) { return; }
+        node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+      });
+    }
+    return node;
+  }
+
+  function parseDay(iso) { // 'YYYY-MM-DD' -> Date at UTC midnight, or null
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  }
+  function fmtDay(iso, opts) {
+    var d = parseDay(iso);
+    if (!d) { return ''; }
+    opts.timeZone = 'UTC';
+    return d.toLocaleDateString('en-US', opts);
+  }
+  function shortDay(iso) { return fmtDay(iso, { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function plainDay(iso) { return fmtDay(iso, { month: 'short', day: 'numeric' }); }
+  function fullDay(iso) { return fmtDay(iso, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function addDays(iso, n) {
+    var d = parseDay(iso);
+    if (!d) { return null; }
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function safeUrl(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null; }
+  function count(n) { return String(Number(n) || 0); }
+
+  /* ---------- page pieces ---------- */
+
+  function shell(businessName) {
+    var page = el('div', { class: 'page' });
+    page.appendChild(el('header', { class: 'bar' }, el('div', { class: 'wrap' }, [
+      el('div', { class: 'brand' }, 'Handyman Marketing Pros'),
+      businessName ? el('div', { class: 'private' }, 'Private page for ' + businessName) : null
+    ])));
+    return page;
+  }
+
+  function supportLine(lead) {
+    return el('p', { class: 'lead' }, [
+      lead + ' Reply to any email from us, or write to ',
+      el('a', { href: 'mailto:' + SUPPORT_EMAIL }, SUPPORT_EMAIL),
+      '.'
+    ]);
+  }
+
+  function show(node) {
+    while (root.lastChild) { root.removeChild(root.lastChild); }
+    root.appendChild(el('style', null, CSS));
+    root.appendChild(node);
+  }
+
+  function showState(title, body, withRetry) {
+    var page = shell(null);
+    var box = el('div', { class: 'state', role: 'status' }, [
+      el('h1', null, title),
+      el('p', { class: 'lede' }, body)
+    ]);
+    if (withRetry) {
+      var again = el('button', { type: 'button', class: 'btn' }, 'Try again');
+      again.addEventListener('click', load);
+      box.appendChild(again);
+    }
+    box.appendChild(el('div', { class: 'foot' }, supportLine('Need a hand?')));
+    page.appendChild(box);
+    show(page);
+  }
+
+  function cadence(perMonth) {
+    var n = Number(perMonth) || 4;
+    if (n === 4) {
+      return { rule: 'We publish one a week, so extra projects wait their turn.', keep: 'one going out every week', gap: 7 };
+    }
+    return {
+      rule: 'We publish ' + n + ' a month, so extra projects wait their turn.',
+      keep: n + ' going out every month',
+      gap: Math.max(1, Math.round(28 / n))
+    };
+  }
+
+  function queueNote(data, cad) {
+    var upcoming = data.upcoming || [];
+    var n = upcoming.length;
+    if (n === 0) {
+      return el('div', { class: 'note warn' }, [
+        el('strong', null, 'Your queue is empty.'),
+        el('span', null, 'Nothing is lined up to publish. Send us a project to get your next post going.')
+      ]);
+    }
+    if (n <= 2) {
+      var sendBy = data.last_scheduled ? addDays(data.last_scheduled, cad.gap) : null;
+      return el('div', { class: 'note warn' }, [
+        el('strong', null, n === 1 ? 'After this one, your queue is empty.' : 'After these ' + n + ', your queue is empty.'),
+        el('span', null, sendBy
+          ? 'Send your next projects by ' + plainDay(sendBy) + ' to keep ' + cad.keep + '.'
+          : 'Send your next projects soon to keep ' + cad.keep + '.')
+      ]);
+    }
+    if (data.last_scheduled) {
+      return el('div', { class: 'note' }, [
+        el('strong', null, 'You’re set through ' + plainDay(data.last_scheduled) + '.'),
+        el('span', null, 'Send more any time and they’ll line up behind these.')
+      ]);
+    }
+    return null;
+  }
+
+  function upcomingRow(post) {
+    var writing = post.state === 'writing';
+    var title = post.title || (post.sent_on ? 'The project you sent on ' + plainDay(post.sent_on) : 'Your newest project');
+    return el('li', null, [
+      el('span', { class: 'when' }, writing || !post.date ? 'Date to come' : shortDay(post.date)),
+      el('span', { class: 'what' }, [
+        el('strong', null, title),
+        post.sent_on && post.title ? el('small', null, 'Sent ' + plainDay(post.sent_on)) : null
+      ]),
+      el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Writing it up' : 'Scheduled')
+    ]);
+  }
+
+  function publishedRow(post) {
+    var url = safeUrl(post.url);
+    return el('li', null, [
+      el('span', { class: 'when' }, fullDay(post.date)),
+      el('span', { class: 'what' }, el('strong', null, post.title || 'Project post')),
+      url ? el('a', { class: 'view', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'View post') : null
+    ]);
+  }
+
+  function render(data) {
+    var client = data.client || {};
+    var counts = data.counts || {};
+    var upcoming = data.upcoming || [];
+    var published = data.published || [];
+    var cad = cadence(client.posts_per_month);
+    var sendUrl = safeUrl(data.links && data.links.send_project);
+
+    var page = shell(client.business_name || '');
+    var main = el('main', { class: 'wrap' });
+    page.appendChild(main);
+
+    // Intro and the main button
+    main.appendChild(el('div', { class: 'intro' }, [
+      el('div', { class: 'intro-text' }, [
+        el('h1', null, client.first_name ? client.first_name + ', here are your project posts' : 'Your project posts'),
+        el('p', { class: 'lede' }, 'Every finished job you send us becomes a page on your website. Each one shows homeowners, and Google, the work you do and where you do it.')
+      ]),
+      sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project') : null
+    ]));
+
+    // Counts
+    var tiles = el('ul', { class: 'tiles', 'aria-label': 'Your projects so far' }, [
+      el('li', { class: 'tile' }, [el('b', null, count(counts.sent)), el('span', null, 'projects sent so far')]),
+      el('li', { class: 'tile' }, [el('b', null, count(counts.published)), el('span', null, 'published on your site')]),
+      el('li', { class: 'tile' }, [el('b', null, count(counts.scheduled)), el('span', null, 'scheduled')])
+    ]);
+    if (Number(counts.writing) > 0) {
+      tiles.appendChild(el('li', { class: 'tile' }, [el('b', null, count(counts.writing)), el('span', null, 'being written')]));
+    }
+    main.appendChild(tiles);
+
+    // Coming up
+    var comingUp = el('section', { class: 'card', 'aria-labelledby': 'hmp-up' }, [
+      el('div', null, [
+        el('h2', { id: 'hmp-up' }, 'Coming up'),
+        el('p', { class: 'muted' }, cad.rule + ' Nothing you send gets lost.')
+      ])
+    ]);
+    if (upcoming.length) {
+      comingUp.appendChild(el('ul', { class: 'rows' }, upcoming.map(upcomingRow)));
+    }
+    var note = queueNote(data, cad);
+    if (note) { comingUp.appendChild(note); }
+
+    // Published
+    var publishedCard = el('section', { class: 'card', 'aria-labelledby': 'hmp-pub' }, el('h2', { id: 'hmp-pub' }, 'Published'));
+    if (!published.length) {
+      publishedCard.appendChild(el('p', { class: 'muted' }, 'Nothing published yet. Your first post will show up here.'));
+    } else {
+      var list = el('ul', { class: 'rows' });
+      var expanded = false;
+      var toggle = null;
+      var draw = function () {
+        while (list.lastChild) { list.removeChild(list.lastChild); }
+        (expanded ? published : published.slice(0, PUBLISHED_PREVIEW)).forEach(function (p) { list.appendChild(publishedRow(p)); });
+        if (toggle) {
+          toggle.textContent = expanded ? 'Show fewer' : 'Show all ' + published.length;
+          toggle.setAttribute('aria-expanded', String(expanded));
+        }
+      };
+      publishedCard.appendChild(list);
+      if (published.length > PUBLISHED_PREVIEW) {
+        toggle = el('button', { type: 'button', class: 'btn btn-quiet' }, '');
+        toggle.style.alignSelf = 'flex-start';
+        toggle.addEventListener('click', function () { expanded = !expanded; draw(); });
+        publishedCard.appendChild(toggle);
+      }
+      draw();
+    }
+
+    // Side column
+    var how = el('section', { class: 'card small', 'aria-labelledby': 'hmp-how' }, [
+      el('h2', { id: 'hmp-how' }, 'How it works'),
+      el('ol', { class: 'steps' }, [
+        el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '1'), el('div', null, [
+          el('strong', null, 'You send photos and a few words'),
+          el('span', { class: 'muted' }, 'From your phone, right after the job.')])]),
+        el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '2'), el('div', null, [
+          el('strong', null, 'We write it up'),
+          el('span', { class: 'muted' }, 'The problem, what you did, the service and the town, written so Google understands it.')])]),
+        el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '3'), el('div', null, [
+          el('strong', null, 'It goes live'),
+          el('span', { class: 'muted' }, 'On your website, and on your Google Business Profile when we manage it.')])])
+      ])
+    ]);
+    var good = el('section', { class: 'card small', 'aria-labelledby': 'hmp-good' }, [
+      el('h2', { id: 'hmp-good' }, 'What makes a good project'),
+      el('ul', { class: 'bullets' }, [
+        el('li', null, 'A before photo and an after photo'),
+        el('li', null, 'What the problem was and what you did about it'),
+        el('li', null, 'The town or neighborhood'),
+        el('li', null, 'The customer’s review, if they left one')
+      ])
+    ]);
+    var why = el('section', { class: 'card small', 'aria-labelledby': 'hmp-why' }, [
+      el('h2', { id: 'hmp-why' }, 'Why it matters'),
+      el('p', { class: 'muted' }, 'Each post is one more page telling Google you do this kind of work in this town. They add up over time, and they’re the one thing on your site only you can supply.')
+    ]);
+
+    main.appendChild(el('div', { class: 'cols' }, [
+      el('div', { class: 'col-main' }, [comingUp, publishedCard]),
+      el('aside', { class: 'col-side' }, [how, good, why])
+    ]));
+
+    main.appendChild(el('footer', { class: 'foot' }, [
+      supportLine('Questions?'),
+      el('small', null, 'This page is private' + (client.business_name ? ' to ' + client.business_name : '') + '. Please don’t share the link.')
+    ]));
+
+    show(page);
+  }
+
+  /* ---------- load ---------- */
+
+  function load() {
+    var code = '';
+    try { code = new URLSearchParams(window.location.search).get('k') || ''; } catch (e) { code = ''; }
+
+    if (!/^[a-f0-9]{64}$/.test(code)) {
+      showState('This link isn’t working', 'Your private link looks incomplete. Open it again from the email we sent you, or ask us for a fresh one.', false);
+      return;
+    }
+
+    showState('Loading your project posts…', 'One moment.', false);
+
+    fetch(API + '?k=' + encodeURIComponent(code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (res) {
+        if (res.status === 404) { return { notFound: true }; }
+        if (!res.ok) { throw new Error('status ' + res.status); }
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || data.notFound) {
+          showState('This link isn’t working', 'It may have been replaced with a newer one. Ask us for your current link and we’ll send it over.', false);
+          return;
+        }
+        render(data);
+      })
+      .catch(function () {
+        showState('We couldn’t load your page', 'Something on our side didn’t answer. Your posts are safe; please try again in a minute.', true);
+      });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
