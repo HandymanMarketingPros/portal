@@ -370,7 +370,9 @@ function setup(d){
     {f:'minFee',q:'Do you charge a minimum for a visit?',opts:['No minimum','$75','$95','$150','More than $150'],ph:'Or type your minimum',prices:true},
     {f:'moreOf',q:'Which jobs do you wish you got more of? Any you would rather not get?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
     {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
-    {f:'license',q:'Your contractor license number, if you have one',ph:'License number',opts:['Not required for my work']}
+    {f:'license',q:'Your contractor license number, if you have one',ph:'License number',opts:['Not required for my work']},
+    {f:'crm',q:'What do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','Nothing yet'],ph:'Or type what you use',
+     note:'If it can take in new leads, we connect your website to it, so every enquiry lands there without you copying anything over.'}
   ];
   (F.questions||[]).map(trim).filter(Boolean).slice(0,3).forEach(function(q,i){
     GAPS.push({f:'q'+i,q:toYou(q),ph:'Your answer',asked:q});
@@ -791,6 +793,7 @@ function bGaps(){
     h+='<label class="lbl" for="f-gaps-'+q.f+'"'+(q.opts?' style="margin-top:10px"':'')+'><span class="sr">Your answer</span>'
       +'<input class="inp" id="f-gaps-'+q.f+'" data-gap="'+q.f+'" value="'+esc(q.opts&&q.opts.indexOf(val)>-1?'':val)+'" placeholder="'+esc(q.ph)+'"></label>';
   }
+  if(q.note){h+='<div class="note"><span>'+esc(q.note)+'</span></div>';}
   if(q.prices){
     h+='<div class="note"><span>Some owners would rather talk price on the phone. Your call.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+g.hidePrices+'" data-act="hidePrices" data-id="gaps">Keep prices off my site</button></div></div>';
@@ -905,7 +908,7 @@ function showRecord(d){
     return '<li><strong>'+esc(toYou(q.question))+'</strong><small>'+esc(q.answer)+'</small></li>';
   });
   var know=facts(row('Minimum',a.minimum_fee)+row('Prices',a.show_prices===false?'Kept off your site':'')
-    +row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number));
+    +row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number)+row('Job software (CRM)',a.crm));
   h+=card('Things only you know',know+(asked.length?(know?'<h3 class="sub">Your answers</h3>':'')+list(asked):''));
 
   h+=card('Your domain',facts(a.domain?row('Domain',a.domain)+row('Registered at',a.domain_registrar)
@@ -1200,7 +1203,7 @@ function collect(){
     bio:trim(s.about.text),
     site_design:s.design.pick,
     minimum_fee:trim(g.minFee),show_prices:!s.gaps.hidePrices,
-    wants_more_of:trim(g.moreOf),insured:trim(g.insured),license_number:trim(g.license),
+    wants_more_of:trim(g.moreOf),insured:trim(g.insured),license_number:trim(g.license),crm:trim(g.crm),
     questions:GAPS.filter(function(q){return q.asked;}).map(function(q){return {question:q.asked,answer:trim(g[q.f])};}),
     domain_status:own?DOMAIN_OWN:DOMAIN_HELP,
     domain:own,
