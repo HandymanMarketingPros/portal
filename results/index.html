@@ -123,6 +123,7 @@
       return res.json();
     }).then(function (d) {
       if (!d) { H.notFound('results'); return; }
+      if (d.locked) { H.locked('results'); return; }
       render(d);
     }).catch(fail);
   }

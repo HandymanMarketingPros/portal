@@ -45,6 +45,7 @@ a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
 .nav a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid transparent}
 .nav a:hover{color:#FFFFFF}
 .nav a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}
+.nav .locked{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#8FA9B8;border-bottom:3px solid transparent;cursor:not-allowed}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px 56px}
 a.btn{text-decoration:none}
 .pill{display:inline-block;font-size:13px;font-weight:500;padding:4px 10px;border-radius:4px;background:#FFF4C7;color:#012939;white-space:nowrap}
@@ -227,7 +228,7 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
   .side-card{padding:22px 18px}
   .bar-in{padding-left:16px;padding-right:16px}
   .nav{padding-left:16px;padding-right:16px;gap:0 16px}
-  .nav a{font-size:14px}
+  .nav a,.nav .locked{font-size:14px}
   .wrap{padding-left:16px;padding-right:16px}
   .top{padding-top:28px}
   .top h1{font-size:30px}
@@ -789,12 +790,17 @@ var BODY={basics:bBasics,logo:bLogo,services:bServices,details:bDetails,area:bAr
 
 var MENU=[['Home','/'],['Your business','/business/'],['Project posts','/posts/'],['Results','/results/']];
 function portalHref(path){return path+(code?'?k='+code:'');}
+var LOCK='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
+// on: true = the full menu; 'locked' = every other page shown locked until the setup is sent; false = no menu.
 function menu(on){
   var nav=document.getElementById('nav'),bar=document.getElementById('bar'),brand=document.getElementById('brand');
-  if(brand){brand.setAttribute('href',portalHref('/'));}
+  if(brand){brand.setAttribute('href',on==='locked'?portalHref('/business/'):portalHref('/'));}
   if(!nav||!bar){return;}
   if(!on){nav.setAttribute('hidden','');nav.innerHTML='';bar.className='bar';return;}
   nav.innerHTML=MENU.map(function(m){
+    if(on==='locked'&&m[1]!=='/business/'){
+      return '<span class="locked" aria-disabled="true" title="Opens when you send your setup">'+LOCK+m[0]+'<span class="sr"> (locked until you send your setup)</span></span>';
+    }
     return '<a href="'+esc(portalHref(m[1]))+'"'+(m[1]==='/business/'?' aria-current="page"':'')+'>'+m[0]+'</a>';
   }).join('');
   nav.removeAttribute('hidden');
@@ -956,6 +962,7 @@ function render(focusSel){
               :(busy?'Your files are still uploading. Give them a moment.':'Send it over and your build team takes it from here.'))+'</p>'
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
     +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':'Send to my build team')+'</button></div>'
+    +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Sending this unlocks the rest of your portal: your project posts, your results and your links.</p>':'')
     +'<p style="font-size:14.5px">Your answers stay on this device until you send them.</p></section>';
   h+='</main>';
 
@@ -1312,12 +1319,14 @@ function load(){
       return;
     }
     if(d.state==='preparing'){
+      menu(d.locked?'locked':false);
       showPreparing(d);
       tries+=1;
       if(tries<45){setTimeout(load,8000);}else{showError();}
       return;
     }
     setup(d);
+    menu(d.locked?'locked':true);
     state=fresh();
     restore();
     files=(d.files||[]).map(function(f){

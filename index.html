@@ -274,6 +274,7 @@
     // The posts list is a nice-to-have on this page: if it fails, Home still loads.
     Promise.all([get('home'), get('').catch(function () { return null; })]).then(function (r) {
       if (!r[0]) { H.notFound('home'); return; }
+      if (r[0].locked) { H.locked('home'); return; }
       render(r[0], r[1]);
     }).catch(fail);
   }

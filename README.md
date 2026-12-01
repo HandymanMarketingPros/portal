@@ -13,6 +13,17 @@ onboarding code (`onboarding_profiles.token`, made when they order) or a portal 
 (`portal_links.token`). The HMP Brain (Supabase) works out whose it is. A missing, wrong or
 switched-off code shows "This link isn't working" and no data. The pages hold no keys and read no tables.
 
+## Locked until onboarding is sent
+
+A new client's portal is locked until they send in "Your business". The lock is in the HMP Brain
+(`portal_locked`), so a locked client's posts and summary are never sent to their browser. Home,
+Project posts and Results send them to Your business, where the other menu items show a padlock.
+Sending their setup unlocks everything. Someone who was already a client well before the order, or
+who has no onboarding page at all, is never locked.
+
+To unlock a client by hand (for example, they onboarded by phone):
+`update onboarding_profiles set submitted_at = now(), status = 'submitted' where token = '<code>';`
+
 ## Pages
 
 | Page | Address | File | Status |
@@ -37,7 +48,7 @@ When an order arrives, the HMP Brain looks the business up and saves what it fou
 sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, the card
 moves to "Already taken care of" in the side column, a progress bar tracks how far they are, and "Send
 to my build team" unlocks when every card is signed off. There is no menu on it, so they finish in one
-sitting. Their answers are saved to
+sitting; until they send it, the menu shows the other pages with a padlock. Their answers are saved to
 `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to the private
 `onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos carry the
 service name in `label`).

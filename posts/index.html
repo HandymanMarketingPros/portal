@@ -230,7 +230,7 @@ html,body{margin:0;background:#F5F7FA}
     root.appendChild(node);
   }
 
-  function showState(title, body, withRetry, withMenu) {
+  function showState(title, body, withRetry, withMenu, link) {
     var page = shell(null, !!withMenu);
     var box = el('div', { class: 'state', role: 'status' }, [
       el('h1', null, title),
@@ -241,6 +241,7 @@ html,body{margin:0;background:#F5F7FA}
       again.addEventListener('click', load);
       box.appendChild(again);
     }
+    if (link) { box.appendChild(el('a', { class: 'btn', href: link.href }, link.label)); }
     box.appendChild(el('div', { class: 'foot' }, supportLine('Need a hand?')));
     page.appendChild(box);
     show(page);
@@ -443,6 +444,13 @@ html,body{margin:0;background:#F5F7FA}
       .then(function (data) {
         if (!data || data.notFound) {
           showState('This link isn’t working', 'It may have been replaced with a newer one. Ask us for your current link and we’ll send it over.', false);
+          return;
+        }
+        if (data.state === 'locked') {
+          // A new client's portal stays locked until they send in their setup.
+          showState('Finish your setup first', 'Your project posts open as soon as you sign off your business details. It takes about 10 minutes, in one sitting.', false, false,
+            { href: portalHref('/business/'), label: 'Go to my setup' });
+          try { window.location.replace(portalHref('/business/')); } catch (e) { /* the button above still works */ }
           return;
         }
         if (data.state === 'not_yet') {

@@ -88,6 +88,15 @@
     ], null, false);
   }
 
+  // Until a new client has sent in their setup, every other page is locked (the server sends no data for it).
+  function locked(active) {
+    message(active, 'Finish your setup first', [
+      'The rest of your portal opens as soon as you sign off your business details. It takes about 10 minutes, in one sitting.'
+    ], el('a', { class: 'btn', href: href('/business/') }, 'Go to my setup'), false);
+    window.HMP.go(href('/business/'));
+  }
+  function go(url) { try { window.location.replace(url); } catch (e) { /* the button above still works */ } }
+
   function parseDay(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
@@ -108,7 +117,7 @@
 
   window.HMP = {
     code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
-    soon: soon, footer: footer, projectFormUrl: projectFormUrl,
+    soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go,
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT
   };
 })();
