@@ -164,7 +164,7 @@ details>div{display:flex;flex-direction:column;gap:16px;padding-top:8px}
     return m && trim(m[1]) ? { name: trim(m[1]), note: trim(m[2]) } : { name: trim(text), note: '' };
   }
   // Research notes are written about the client; on their own page they read better as "your".
-  function toYou(text) { return String(text || '').replace(/\b(their|his|her)\b/gi, 'your').replace(/\bhim\b/gi, 'you'); }
+  function toYou(text) { return String(text || '').replace(/\b(their|his|her)\b/gi, 'your').replace(/\bhim\b/gi, 'you').replace(/\b(the )?sales call\b/gi, 'our call with you'); }
   function formatPhone(p) {
     var d = String(p || '').replace(/\D/g, '');
     if (d.length === 11 && d.charAt(0) === '1') { d = d.slice(1); }
