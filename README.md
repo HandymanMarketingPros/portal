@@ -83,6 +83,12 @@ and photos flow for the services already on their site. It is a row in `onboardi
 drafts two questions per service. No client has one switched on: a profile with `active = false` is
 kept in the database but never shown. A setup page never locks the client's portal.
 
+## After changing anything in `assets/`
+
+Run `python3 stamp.py` before committing. It stamps the stylesheet and script links on every page with
+a fingerprint of the file (`/assets/portal.css?v=...`), so a browser that has the old copy saved fetches
+the new one. Without it, a client can see a new page with the old look for a while.
+
 ## Where the data comes from (Supabase functions)
 
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>` for Project posts.
