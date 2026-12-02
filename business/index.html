@@ -247,6 +247,67 @@ input[type=file]{font-size:16px;max-width:100%}
 .state h1{font-weight:800;font-size:30px;line-height:1.15}
 .state p{color:#555555;font-size:18px}
 
+/* existing clients: everything we know about the business */
+.banner{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;margin-top:12px}
+.banner div{flex:1 1 380px;display:grid;gap:4px;justify-items:start}
+.banner h2{font-weight:700;font-size:20px;line-height:1.3}
+.banner p{color:#555555}
+.banner .btn{flex:0 0 auto}
+.tagline{background:#F7C71E;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:13px;padding:4px 12px;border-radius:4px}
+.prof{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;margin-top:24px}
+.prof-menu{flex:1 1 190px;max-width:230px;display:grid;gap:2px;font-size:15px}
+.prof-menu .lab{font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:13px;color:#265D84;padding:0 12px 6px}
+.prof-menu a{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:#012939;text-decoration:none;font-weight:500}
+.prof-menu a:hover{background:#FFFFFF}
+.prof-main{flex:999 1 560px;min-width:0;margin-top:0}
+.prof-main .card{scroll-margin-top:16px}
+.flag{background:#FFF4C7;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.p-head{display:grid;gap:4px;margin-bottom:16px}
+.p-head p{color:#555555}
+.facts.duo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.facts.duo div{grid-template-columns:1fr;gap:2px}
+.facts.duo dt{font-size:13px}
+.p-rows{display:grid;font-size:15px}
+.p-row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid #E0E4E8;align-items:center}
+.p-row.h{border-top:0;padding:0 0 8px;font-size:13px;color:#555555}
+.p-row b{font-weight:500}
+.p-row span{color:#555555}
+.p-more>summary{cursor:pointer;color:#265D84;font-weight:500;font-size:15px;padding:12px 0 4px;width:fit-content}
+.p-more[open]>summary{margin-bottom:4px}
+.p-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.p-chips li{border:1px solid #D5DCE2;border-radius:18px;padding:6px 14px;font-size:15px}
+.p-chips.soft li{background:#F5F7FA;border:0;border-radius:6px;padding:8px 14px}
+.p-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.p-tile{border:1px solid #E0E4E8;border-radius:8px;padding:18px 20px;display:grid;gap:6px;align-content:start;justify-items:start}
+.p-tile.stat{background:#F5F7FA;border:0;gap:2px}
+.p-tile.stat b{font:700 30px/1.2 Poppins,Arial,sans-serif}
+.p-tile .k{font-size:13px;color:#555555}
+.p-tile .big{font:600 19px/1.3 Poppins,Arial,sans-serif}
+.p-sub{font:600 16px Poppins,Arial,sans-serif;margin:20px 0 8px}
+.p-text{color:#555555;max-width:680px}
+.p-text+.p-text{margin-top:10px}
+.p-expert{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-start}
+.p-expert>div:last-child{flex:1 1 320px;min-width:0;display:grid;gap:8px}
+.p-avatar{flex:0 0 96px;width:96px;height:96px;border-radius:48px;background:#012939;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:700 30px Poppins,Arial,sans-serif}
+.p-expert h3{font-weight:700;font-size:20px}
+.p-line{border-top:1px solid #E0E4E8;margin-top:20px;padding-top:16px;font-weight:500}
+.p-list{list-style:none;margin:0;padding:0}
+.p-list li{border-top:1px solid #E0E4E8;padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}
+.p-list li:first-child{border-top:0;padding-top:0}
+.p-list b{font-weight:500}
+.p-list a{font-size:15px;overflow-wrap:anywhere;display:inline-block;padding:4px 0}
+.p-tile a{display:inline-block;padding:4px 0;font-size:15px;font-weight:500}
+.p-list.qa li{display:grid;gap:2px}
+.p-list.qa span{color:#555555;font-size:15px}
+.back{margin:24px 0 -20px;font-size:15px;font-weight:500}
+.back a{display:inline-block;padding:4px 0}
+@media (max-width:640px){
+  .prof-menu{max-width:none;display:flex;flex-wrap:wrap;gap:4px}
+  .prof-menu .lab{flex:1 1 100%}
+  .prof-menu a{background:#FFFFFF;border:1px solid #E0E4E8;gap:8px}
+  .facts.duo,.p-tiles{grid-template-columns:1fr}
+  .p-row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+}
 @media (max-width:480px){
   .cols{gap:24px}
   .side-card{padding:22px 18px}
@@ -1161,6 +1222,146 @@ function showNone(d){
     'Need something changed in the meantime? Email '+mail()+'.']);
 }
 
+/* ---------- existing clients: everything we know about the business ---------- */
+
+// Read-only: what we have on file, grouped the way an owner thinks about their business. A section with
+// nothing in it is left out, so a client we know little about gets a short page, not an empty one.
+// The drafted FAQs open from here (the "#review" address); nothing else on this page is edited in place.
+function showProfile(d){
+  var P=d.profile||{},B=P.basics||{},name=trim(B.business_name)||trim(d.business_name);
+  var secs=[],body='';
+  privateFor(name);
+  menu(true);
+
+  function str(v){return trim(String(v==null?'':v));}
+  function https(u){u=str(u);return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:'';}
+  function list(v){return Array.isArray(v)?v.map(str).filter(Boolean):[];}
+  function plural(n,one,many){return n+' '+(n===1?one:many);}
+  function fact(k,v){v=str(v);return v?'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':'';}
+  function chips(items,cls){return items.length?'<ul class="p-chips'+(cls?' '+cls:'')+'">'+items.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>':'';}
+  function paras(t){return str(t).split(/\n+/).map(trim).filter(Boolean).map(function(x){return '<p class="p-text">'+esc(x)+'</p>';}).join('');}
+  function monthYear(iso){
+    var m=/^(\d{4})-(\d{2})/.exec(iso||'');
+    return m?['January','February','March','April','May','June','July','August','September','October','November','December'][+m[2]-1]+' '+m[1]:'';
+  }
+  function sec(id,label,title,intro,inner,flag){
+    if(!inner){return;}
+    secs.push({id:id,label:label,flag:flag||''});
+    body+='<section class="card" id="p-'+id+'"><div class="p-head"><h2 class="rec-h">'+title+'</h2>'+(intro?'<p>'+intro+'</p>':'')+'</div>'+inner+'</section>';
+  }
+
+  // The basics
+  var facts=fact('Business name',B.business_name)+fact('Owner',B.owner)+fact('Phone',B.phone?formatPhone(B.phone):'')+fact('Email',B.email)
+    +fact('Based in',B.based_in)+fact('In business',B.years)+fact('Website',B.website)+fact('With us since',monthYear(B.client_since));
+  sec('basics','The basics','The basics','',facts?'<dl class="facts duo">'+facts+'</dl>':'');
+
+  // What you do
+  var S=(Array.isArray(P.services)?P.services:[]).filter(function(x){return x&&str(x.name);});
+  var showPhoto=P.photos_tracked===true,showFaq=S.some(function(x){return x.faqs>0;});
+  function svcRow(x){
+    return '<div class="p-row" role="row"><b role="cell">'+esc(str(x.name))+'</b>'
+      +(showPhoto?'<span role="cell">'+(x.photo===true?'On file':'Not yet')+'</span>':'')
+      +(showFaq?'<span role="cell">'+(x.faqs>0?x.faqs+' drafted':'None yet')+'</span>':'')+'</div>';
+  }
+  var svc='';
+  if(S.length&&(showPhoto||showFaq)){
+    svc='<div class="p-rows" role="table" aria-label="Your services"><div class="p-row h" role="row"><span role="columnheader">Service</span>'
+      +(showPhoto?'<span role="columnheader">Your photo</span>':'')+(showFaq?'<span role="columnheader">FAQs</span>':'')+'</div>'
+      +S.slice(0,6).map(svcRow).join('')+'</div>'
+      +(S.length>6?'<details class="p-more"><summary>Show the other '+plural(S.length-6,'service','services')+'</summary><div class="p-rows" role="table" aria-label="More of your services">'
+        +S.slice(6).map(svcRow).join('')+'</div></details>':'');
+  }else if(S.length){
+    svc=chips(S.map(function(x){return str(x.name);}));
+  }
+  sec('services','What you do','What you do',S.length?'The '+plural(S.length,'service','services')+' we list for you.':'',svc);
+
+  // Where you work
+  var A=P.area||{},towns=list(A.towns),counties=list(A.counties);
+  var where=[B.based_in?'Based in '+esc(str(B.based_in))+'.':'',
+    counties.length?esc(counties.join(' and '))+(counties.length===1?' County.':' counties.'):''].filter(Boolean).join(' ');
+  sec('area','Where you work','Where you work',where,
+    (towns.length?chips(towns):'')+(!towns.length&&str(A.text)?'<p class="p-text">'+esc(str(A.text))+'</p>':''));
+
+  // Your reputation
+  var R=P.reputation||{},G=R.google||null,O=R.other||null,themes=list(R.themes);
+  function stat(label,x){
+    if(!x||!str(x.rating)){return '';}
+    var n=parseInt(x.count,10);
+    return '<div class="p-tile stat"><span class="k">'+label+'</span><b>'+esc(str(x.rating))+'</b>'+(n>0?'<span>from '+plural(n,'review','reviews')+'</span>':'')+'</div>';
+  }
+  var stats=stat('Google',G)+stat(/yelp/i.test(O&&O.note||'')?'Yelp':'Other reviews',O);
+  sec('reputation','Your reputation','Your reputation','',
+    (stats?'<div class="p-tiles">'+stats+'</div>':'')
+    +(themes.length?'<p class="p-text"'+(stats?' style="margin-top:16px"':'')+'>What customers mention most: '+esc(themes.join(', ').toLowerCase())+'.</p>':''));
+
+  // Your brand
+  var Br=P.brand||{},apart=list(Br.apart),story=str(Br.story),site=str(B.website)?https('https://'+bare(B.website)):'';
+  var tiles=(str(Br.slogan)?'<div class="p-tile"><span class="k">Slogan</span><span class="big">“'+esc(str(Br.slogan))+'”</span></div>':'')
+    +(str(Br.design)?'<div class="p-tile"><span class="k">Website design</span><span class="big">'+esc(str(Br.design))+'</span>'
+      +(site?'<a href="'+esc(site)+'" target="_blank" rel="noopener noreferrer">See your live site</a>':'')+'</div>':'');
+  var firstPara=story.split(/\n+/)[0]||'',rest=story.slice(firstPara.length);
+  sec('brand','Your brand','Your brand','How your business looks and sounds everywhere we put it.',
+    (tiles?'<div class="p-tiles">'+tiles+'</div>':'')
+    +(apart.length?'<h3 class="p-sub">What sets you apart</h3>'+chips(apart,'soft')
+      :str(Br.apart_text)?'<h3 class="p-sub">What sets you apart</h3><p class="p-text">'+esc(str(Br.apart_text))+'</p>':'')
+    +(story?'<h3 class="p-sub">Your story</h3>'+paras(firstPara)
+      +(trim(rest)?'<details class="p-more"><summary>Read your full story</summary>'+paras(rest)+'</details>':''):''));
+
+  // The expert behind your work
+  var E=P.expert||null;
+  if(E&&str(E.bio)){
+    var who=str(E.name),initials=who.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();
+    var firstName=who.split(/\s+/)[0]||'',posts=parseInt(E.posts,10);
+    sec('expert','Your expert','The expert behind your work',
+      'Every project post on your website is signed by a real, named expert, usually the owner. A real person behind the work helps homeowners, Google and AI tools trust what they read.',
+      '<div class="p-expert">'+(initials?'<div class="p-avatar" aria-hidden="true">'+esc(initials)+'</div>':'')
+        +'<div>'+(who?'<h3>'+esc(who)+'</h3>':'')+'<p>'+esc(str(E.bio))+'</p></div></div>'
+      +(list(E.proof).length?'<h3 class="p-sub">What backs it up</h3>'+chips(list(E.proof),'soft'):'')
+      +(posts>0?'<p class="p-line">'+plural(posts,'project post is','project posts are')+' published under '+(firstName?esc(firstName)+'’s':'your')+' name.</p>':''));
+  }
+
+  // Your FAQs
+  var F=P.faqs||{},drafted=parseInt(F.drafted,10)||0,review=portalHref('/business/')+'#review',banner='';
+  var sample=list(F.sample).map(function(t){var p=t.split('|').map(trim);return p.length>=3?{q:p[1],a:p.slice(2).join(' | ')}:null;}).filter(Boolean);
+  if(F.state==='drafted'&&drafted){
+    sec('faqs','Your FAQs','Your FAQs','To make it easy, we drafted '+plural(drafted,'question and answer','questions and answers')
+        +' for you from what your website already says. Approve the ones that are right and fix the ones that aren’t.',
+      (sample.length?'<h3 class="p-sub" style="margin-top:0">A few of them</h3><ul class="p-list qa">'
+        +sample.map(function(x){return '<li><b>'+esc(x.q)+'</b><span>'+esc(x.a)+'</span></li>';}).join('')+'</ul>':'')
+      +'<div class="actions"><a class="btn primary" style="flex:0 0 auto" href="'+esc(review)+'">Review your drafted FAQs</a></div>',
+      drafted+' drafted');
+    banner='<section class="banner" aria-label="To check"><div><span class="tagline">1 thing to check</span>'
+      +'<h2>We drafted '+plural(drafted,'FAQ','FAQs')+' for you</h2><p>Everything else is filled in. About 10 minutes.</p></div>'
+      +'<a class="btn primary" href="'+esc(review)+'">Review your FAQs</a></section>';
+  }else if(F.state==='sent'){
+    sec('faqs','Your FAQs','Your FAQs','',
+      '<p class="p-text">'+TICK+' You sent us your FAQs'+(day(F.sent_on)?' on '+day(F.sent_on):'')+'. We add them to your site.</p>');
+  }else if(d.state==='ready'&&d.kind==='setup'){
+    banner='<section class="banner" aria-label="To check"><div><span class="tagline">A few things to check</span>'
+      +'<h2>We did the homework first</h2><p>Check what we drafted and fix anything that’s off.</p></div>'
+      +'<a class="btn primary" href="'+esc(review)+'">Open your setup</a></section>';
+  }
+
+  // Where you're listed online
+  var links=(Array.isArray(P.links)?P.links:[]).map(function(l){return l&&https(l.url)&&str(l.name)?{name:str(l.name),url:https(l.url)}:null;}).filter(Boolean);
+  sec('online','Listed online','Where you’re listed online','',
+    links.length?'<ul class="p-list">'+links.map(function(l){
+      var show=bare(l.url);
+      return '<li><b>'+esc(l.name)+'</b><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(show.length>44?show.slice(0,42)+'…':show)+'</a></li>';
+    }).join('')+'</ul>':'');
+
+  if(!secs.length){showNone(d);return;}
+
+  app.innerHTML='<section class="top" aria-label="About this page"><h1>Your business</h1>'
+    +'<p>Everything we know about '+esc(name||'your business')+', in one place. We build your website and your marketing from this page, so the more right it is, the better they work.</p></section>'
+    +banner
+    +'<div class="prof"><nav class="prof-menu" aria-label="On this page"><span class="lab">On this page</span>'
+    +secs.map(function(x){return '<a href="#p-'+x.id+'"><span>'+x.label+'</span>'+(x.flag?'<span class="flag">'+esc(x.flag)+'</span>':'')+'</a>';}).join('')
+    +'</nav><main class="prof-main list">'+body
+    +'<p class="hint" style="margin-top:0">Something here wrong or out of date? Reply to any email from us, or write to '+mail()+'.</p>'
+    +'</main></div>'+footer(name);
+}
+
 /* ---------- whole-page states ---------- */
 
 function plain(title,lines,extra){
@@ -1202,7 +1403,8 @@ function render(focusSel){
 
   privateFor(state.basics.name);
   var foundPhotos=files.filter(function(f){return f.kind==='photo'&&f.source==='website'&&f.status==='done';}).length;
-  h+='<section class="top" aria-label="About this page">'
+  h+=(D.profile?'<nav class="back" aria-label="Back"><a href="'+esc(portalHref('/business/'))+'">Back to your business</a></nav>':'')
+    +'<section class="top" aria-label="About this page">'
     +(FAQ_ONLY
       ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
         +'<p>Two questions for each of your services, written from what your site already says. Some will be off, so check them. It takes about 10 minutes.</p>'
@@ -1674,6 +1876,13 @@ document.addEventListener('visibilitychange',function(){
 
 /* ---------- loading ---------- */
 
+// The profile and the review share this address; "#review" (or a "#card-..." jump) means the review.
+var hasProfile=false,inReview=false;
+function wantsReview(){return /^#(review|card-[a-z]+)$/.test(window.location.hash||'');}
+window.addEventListener('hashchange',function(){
+  if(hasProfile&&wantsReview()!==inReview){tries=0;window.scrollTo(0,0);load();}
+});
+
 function load(){
   menu(false);
   if(!code){showNotFound();return;}
@@ -1690,7 +1899,12 @@ function load(){
     return res.json();
   }).then(function(d){
     if(!d||d.state==='not_found'){showNotFound();return;}
-    if(d.state==='none'){showNone(d);return;}
+    // An existing client lands on their profile. What we drafted for them to check opens from it, at "#review".
+    hasProfile=!!(d.profile&&typeof d.profile==='object');
+    inReview=hasProfile&&d.state==='ready'&&wantsReview();
+    if(d.state==='none'){if(hasProfile){showProfile(d);}else{showNone(d);}return;}
+    if(d.state==='submitted'&&hasProfile){showProfile(d);return;}
+    if(d.state==='ready'&&hasProfile&&!inReview){showProfile(d);return;}
     if(d.state==='submitted'){
       if(d.answers&&Object.keys(d.answers).length){showRecord(d);}
       else{menu(true);showSent(trim(d.first_name),trim(d.business_name));}

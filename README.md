@@ -142,6 +142,29 @@ client's portal, and a profile with `active = false` is kept but never shown.
   row, so the item ticks itself.
 - Without `parts` the page is the full prices, questions and photos flow, one service at a time.
 
+### Your business for existing clients: everything we know
+
+A client who was already with us (no new-client sign-off in progress) lands on a read-only profile of their
+business, built by `portal_profile(client_id)` and sent as `profile` by `portal_business`:
+
+| Section | Where it comes from |
+|---|---|
+| The basics | `clients`: name, owner, phone, email, city, website, client since |
+| What you do | services we looked up, else `clients.services`; photo status from `portal_checklists`; drafted FAQ counts |
+| Where you work | towns and counties we looked up, else `clients.service_area` |
+| Your reputation | `clients.gbp_rating` and `gbp_review_count`, plus the other review source we looked up |
+| Your brand | `clients.slogan`, `site_design`, `bio`; what sets them apart |
+| The expert behind your work | `clients.owner_bio` (shown only once authorship is set up), license and insurance from their intake answers, published post count |
+| Your FAQs | what we drafted for them, with one button into the review |
+| Where you're listed online | Google, Yelp, Facebook, Instagram and the other profiles we found (https links only) |
+
+- A section with nothing in it is left out, so a client we know little about gets a short page.
+- Nothing is edited in place. The drafted FAQs open at `/business/?k=<code>#review`, which is the existing
+  review screen with a "Back to your business" link. Home's "Review your drafted FAQs" button goes there.
+- Only the fields `portal_profile` builds leave the database: no billing, plan, health scores, internal
+  summaries, sales-call notes or team-only research.
+- A new client still gets the one-sitting sign-off first; their page is unchanged.
+
 ### The resource hub on Home
 
 The hub lists what is in the `resources` table (active rows with an https link): guides and tools first,

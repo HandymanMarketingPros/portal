@@ -96,7 +96,7 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
   p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'setup', setup: { services: ['x'], parts: ['faqs'] } }), { checklist: sam }), postsData));
   { const rows = Array.from(p.d.querySelectorAll('main > section .checks > li'));
     const btn = rows[0].querySelector('a.btn');
-    ok(!p.err && btn && btn.textContent === 'Review your drafted FAQs' && btn.getAttribute('href') === '/business/?k=' + code && rows[0].querySelector('p.how').textContent.startsWith('To make it easy, we drafted some for you. Edit them or approve them as they are.') && !rows[0].textContent.includes('How to do it') && !rows[1].querySelector('a.btn') && rows[1].textContent.includes('How to do it'), 'home: an item with drafts waiting opens them; the others still say how to send'); }
+    ok(!p.err && btn && btn.textContent === 'Review your drafted FAQs' && btn.getAttribute('href') === '/business/?k=' + code + '#review' && rows[0].querySelector('p.how').textContent.startsWith('To make it easy, we drafted some for you. Edit them or approve them as they are.') && !rows[0].textContent.includes('How to do it') && !rows[1].querySelector('a.btn') && rows[1].textContent.includes('How to do it'), 'home: an item with drafts waiting opens them; the others still say how to send'); }
 
   // Your links: the client's own review link, and the page request form for Pro plan clients only.
   const tile = (pg, i) => pg.d.querySelectorAll('.tiles li')[i];

@@ -1,0 +1,26 @@
+{
+ "state": "ready", "researched": true, "locked": false, "kind": "setup", "first_name": "Sam",
+ "setup": {"parts": ["faqs"], "services": ["Drywall Repair", "Doors", "TV Mounting"]},
+ "prefill": {"business_name": "Sample Handyman Co.", "first_name": "Sam", "last_name": "Sample", "phone": "(555) 010-0199", "email": "sam@example.com"},
+ "found": {"services": [{"name": "Drywall Repair"}, {"name": "Doors"}, {"name": "TV Mounting"}],
+  "service_faqs": ["Drywall Repair | Do you patch small holes? | Yes, small patches are welcome.", "Doors | Do you fix sticking doors? | Yes.", "TV Mounting | Do you hide the cables? | Yes, when the wall allows it."],
+  "common_faqs": ["estimates | Yes, always free | We offer free estimates."]},
+ "service_list": ["Doors", "Drywall Repair", "TV Mounting", "Painting"],
+ "common_questions": [],
+ "files": [],
+ "profile": {
+  "basics": {"business_name": "Sample Handyman Co.", "owner": "Sam Sample", "phone": "5550100199", "email": "sam@example.com", "based_in": "Springfield, IL", "years": "12 years", "website": "samplehandyman.com", "client_since": "2024-02-04"},
+  "services": [
+   {"name": "Drywall Repair", "photo": false, "faqs": 1}, {"name": "Doors", "photo": true, "faqs": 1}, {"name": "TV Mounting", "photo": true, "faqs": 1},
+   {"name": "Painting", "photo": false, "faqs": 0}, {"name": "Fencing", "photo": false, "faqs": 0}, {"name": "Caulking", "photo": false, "faqs": 0},
+   {"name": "Gutter Cleaning", "photo": true, "faqs": 0}, {"name": "Furniture Assembly", "photo": false, "faqs": 0}],
+  "photos_tracked": true,
+  "area": {"text": "We serve Springfield and the towns around it", "towns": ["Springfield", "Chatham", "Rochester", "Sherman"], "counties": ["Sangamon"]},
+  "reputation": {"google": {"rating": 4.9, "count": 232}, "other": {"rating": "4.8", "count": "57", "note": "From your Yelp reviews (57 at last check)"}, "themes": ["Professional and on time", "Quick and clean"]},
+  "brand": {"slogan": "Small jobs done right", "design": "Design D", "apart": ["You deal with the owner directly", "Free estimates", "12 years in business"],
+   "story": "Sample Handyman Co. has looked after homes in Springfield for 12 years.\nSam started the business after two decades in commercial maintenance.\nEvery job gets the same care, large or small."},
+  "expert": {"name": "Sam Sample", "bio": "Sam Sample is the owner of Sample Handyman Co. He has spent 12 years serving homeowners in Springfield.", "proof": ["License: IL #000000", "Insured up to $1M", "12 years in business"], "posts": 23},
+  "links": [{"name": "Google Business Profile", "url": "https://google.com/maps?cid=1"}, {"name": "Yelp", "url": "https://www.yelp.com/biz/sample-handyman"}, {"name": "Facebook", "url": "https://www.facebook.com/samplehandyman"}],
+  "faqs": {"state": "drafted", "drafted": 4, "sample": ["Drywall Repair | Do you patch small holes? | Yes, small patches are welcome.", "Doors | Do you fix sticking doors? | Yes.", "TV Mounting | Do you hide the cables? | Yes, when the wall allows it."]}
+ }
+}

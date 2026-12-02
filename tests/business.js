@@ -507,6 +507,61 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('ok', 'domain'));
   ok(!p.done('domain') && p.card('domain').textContent.includes('Type your domain'), 'no research: domain needs an answer');
 
+
+  // ---- Existing clients: the page is everything we know about their business, with what we drafted opening from it.
+  { const sample = JSON.parse(fs.readFileSync(require('path').join(__dirname, 'data', 'profile.json'), 'utf8'));
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    const menuOf = (q) => Array.from(q.d.querySelectorAll('.prof-menu a')).map(a => a.textContent).join('|');
+    let q = await open({ respond: () => res(copy(sample)) });
+    ok(!q.err && q.d.querySelector('#app h1').textContent === 'Your business' && menuOf(q) === 'The basics|What you do|Where you work|Your reputation|Your brand|Your expert|Your FAQs4 drafted|Listed online', 'profile: an existing client lands on everything we know, section by section: ' + menuOf(q) + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(q.d.querySelectorAll('.prof-menu a').length === q.d.querySelectorAll('.prof-main section.card').length && Array.from(q.d.querySelectorAll('.prof-menu a')).every(a => q.d.getElementById(a.getAttribute('href').slice(1))), 'profile: every menu entry points at a section on the page');
+    ok(!q.d.querySelector('#app input, #app textarea, #app select, #app button') && q.text().includes('Something here wrong or out of date?'), 'profile: nothing is edited in place, and it says how to get something fixed');
+    ok(q.text().includes('(555) 010-0199') && q.text().includes('With us sinceFebruary 2024') && q.text().includes('In business12 years'), 'profile: the basics, with the phone number and dates written for people');
+    { const rows = Array.from(q.d.querySelectorAll('#p-services .p-row:not(.h)')), hidden = q.d.querySelector('#p-services details.p-more');
+      ok(rows.length === 8 && rows[0].textContent === 'Drywall RepairNot yet1 drafted' && rows[1].textContent === 'DoorsOn file1 drafted' && hidden && !hidden.hasAttribute('open') && hidden.querySelector('summary').textContent === 'Show the other 2 services' && hidden.querySelectorAll('.p-row').length === 2, 'profile: six services show, with their photo and FAQs; the rest are one tap away: ' + rows.slice(0, 2).map(r => r.textContent).join(' / ')); }
+    ok(q.d.querySelectorAll('#p-area .p-chips li').length === 4 && q.d.querySelector('#p-area .p-head p').textContent === 'Based in Springfield, IL. Sangamon County.' && q.d.querySelectorAll('#p-reputation .p-tile.stat').length === 2 && q.d.querySelector('#p-reputation').textContent.includes('Yelp4.8from 57 reviews') && q.d.querySelector('#p-reputation').textContent.includes('professional and on time, quick and clean'), 'profile: where they work and their reputation');
+    { const more = q.d.querySelector('#p-brand details.p-more');
+      ok(q.d.querySelector('#p-brand').textContent.includes('“Small jobs done right”') && q.d.querySelector('#p-brand .p-tile a').getAttribute('href') === 'https://samplehandyman.com' && q.d.querySelectorAll('#p-brand .p-chips.soft li').length === 3 && more && !more.hasAttribute('open') && more.querySelectorAll('p').length === 2, 'profile: the brand section has the slogan, design, what sets them apart, and a story that opens in full'); }
+    ok(q.d.querySelector('#p-expert h2').textContent === 'The expert behind your work' && q.d.querySelector('#p-expert .p-avatar').textContent === 'SS' && q.d.querySelector('#p-expert h3').textContent === 'Sam Sample' && q.d.querySelectorAll('#p-expert .p-chips li').length === 3 && q.d.querySelector('#p-expert .p-line').textContent === '23 project posts are published under Sam’s name.' && !q.d.querySelector('#p-expert').textContent.includes('someone else'), 'profile: the expert who signs their posts, with what backs it up');
+    { const cta = q.d.querySelector('#p-faqs a.btn'), top = q.d.querySelector('.banner a.btn');
+      ok(cta && cta.getAttribute('href') === '/business/?k=' + code + '#review' && top && top.getAttribute('href') === cta.getAttribute('href') && q.d.querySelector('.banner h2').textContent === 'We drafted 4 FAQs for you' && q.d.querySelectorAll('#p-faqs .p-list.qa li').length === 3 && q.d.querySelector('#p-faqs .p-list.qa b').textContent === 'Do you patch small holes?', 'profile: the drafted FAQs are previewed, and one button opens the review'); }
+    ok(Array.from(q.d.querySelectorAll('#p-online a')).map(a => a.getAttribute('href')).join('|') === 'https://google.com/maps?cid=1|https://www.yelp.com/biz/sample-handyman|https://www.facebook.com/samplehandyman' && Array.from(q.d.querySelectorAll('#p-online a')).every(a => a.getAttribute('rel') === 'noopener noreferrer'), 'profile: where they are listed online');
+
+    // the review opens at #review, and has a way back
+    q = await open({ search: '?k=' + code + '#review', respond: () => res(copy(sample)) });
+    ok(!q.err && q.text().includes('drafted your FAQs') && !q.d.querySelector('.prof') && q.d.querySelector('.back a').getAttribute('href') === '/business/?k=' + code, 'profile: "#review" opens the drafted FAQs, with a way back' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    q = await open({ respond: () => res(copy(sample)) });
+    q.w.location.hash = '#p-brand'; await tick(60);
+    ok(q.d.querySelector('.prof') && q.calls.length === 1, 'profile: jumping to a section does not reload the page');
+    q.w.location.hash = '#review'; await tick(60);
+    ok(q.text().includes('drafted your FAQs') && !q.d.querySelector('.prof') && q.calls.length === 2, 'profile: following the button on the same page opens the review');
+    q.w.location.hash = ''; await tick(60);
+    ok(q.d.querySelector('.prof') && q.calls.length === 3, 'profile: going back shows the profile again');
+
+    // nothing a client or a lookup supplies is ever treated as code
+    { const bad = copy(sample), P = bad.profile, x = '<img src=x onerror=alert(1)>';
+      P.basics.business_name = 'Sam & <b>Sons</b>'; P.basics.owner = x; P.services[0].name = x; P.area.towns[0] = x; P.reputation.themes[0] = x; P.brand.slogan = x; P.brand.design = x;
+      P.brand.apart[0] = x; P.brand.story = x + '\n' + x; P.expert.name = x; P.expert.bio = x; P.expert.proof[0] = x; P.faqs.sample[0] = 'A | ' + x + ' | ' + x;
+      P.links = [{ name: x, url: 'https://ok.example/a' }, { name: 'Bad', url: 'javascript:alert(1)' }, { name: 'Plain', url: 'http://plain.example' }, { name: 'Odd', url: 'https://x.example/"><b>' }];
+      q = await open({ respond: () => res(bad) });
+      ok(!q.err && !q.d.querySelector('#app img, #app b b, .prof-main script') && q.d.querySelectorAll('#app b').length === q.d.querySelectorAll('.p-row b, .p-tile.stat b, .p-list b').length && q.d.querySelector('#private').textContent === 'Private page for Sam & <b>Sons</b>' && q.text().includes('Everything we know about Sam & <b>Sons</b>'), 'profile: text is always shown as text' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+      ok(Array.from(q.d.querySelectorAll('#p-online a')).map(a => a.getAttribute('href')).join('|') === 'https://ok.example/a', 'profile: only plain https links are shown'); }
+
+    // a client we know little about gets a short page, not an empty one
+    q = await open({ respond: () => res({ state: 'none', first_name: 'Ann', business_name: 'Ann Co', profile: { basics: { business_name: 'Ann Co', phone: '5551234567' }, services: [{ name: 'Painting', faqs: 0 }, { name: 'Doors', faqs: 0 }], photos_tracked: false, area: { towns: [], counties: [] }, reputation: { themes: [] }, brand: {}, links: [], faqs: { state: 'none', drafted: 0, sample: [] } } }) });
+    ok(!q.err && menuOf(q) === 'The basics|What you do' && !q.d.querySelector('.banner') && q.d.querySelectorAll('#p-services .p-chips li').length === 2 && !q.d.querySelector('#p-services .p-row'), 'profile: sections with nothing in them are left out, and services show as a plain list: ' + menuOf(q));
+    q = await open({ respond: () => res({ state: 'none', first_name: 'Ann', business_name: 'Ann Co', profile: { basics: {}, services: [], links: [], faqs: {} } }) });
+    ok(!q.err && q.text().includes('Coming soon') && !q.d.querySelector('.prof'), 'profile: with nothing at all on file, the page says so');
+
+    // after they send their FAQs
+    { const sent = copy(sample); sent.profile.faqs = { state: 'sent', drafted: 4, sent_on: '2026-12-02', sample: [] };
+      q = await open({ respond: () => res({ state: 'submitted', first_name: 'Sam', business_name: 'Sample Handyman Co.', submitted_on: '2026-12-02', kind: 'setup', setup: { parts: ['faqs'] }, answers: { parts: ['faqs'] }, profile: sent.profile }) });
+      ok(!q.err && q.d.querySelector('.prof') && !q.d.querySelector('.banner') && q.d.querySelector('#p-faqs').textContent.includes('You sent us your FAQs on Dec 2') && !q.d.querySelector('#p-faqs a.btn'), 'profile: once the FAQs are sent, the page says so and stops asking'); }
+
+    // a new client's sign-off is untouched
+    q = await open({ respond: () => res(ready()) });
+    ok(!q.err && !q.d.querySelector('.prof') && q.d.querySelectorAll('section.card').length >= 10 && !q.d.querySelector('.back'), 'profile: a new client still gets the one-sitting sign-off'); }
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();

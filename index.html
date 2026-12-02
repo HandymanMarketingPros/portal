@@ -121,7 +121,7 @@
             ]) : null,
             drafted ? el('p', { class: 'how' }, drafted.how)
                     : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
-            drafted ? el('a', { class: 'btn', href: H.href('/business/') }, drafted.button) : null,
+            drafted ? el('a', { class: 'btn', href: H.href('/business/') + '#review' }, drafted.button) : null,
             n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
               (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
           ])
