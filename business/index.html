@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23012939'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23F7C71E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#012939">
 <title>Your business | Handyman Marketing Pros</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -232,7 +234,11 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .found-note{margin-top:10px;font-weight:500}
 .found-note .link{padding:4px 0;min-height:32px}
 .photos.tagging{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
-.inp.tag{min-height:40px;padding:6px 8px;font-size:14px}
+.inp.tag{min-height:40px;padding:6px 8px;font-size:16px}
+input[type=file]{font-size:16px;max-width:100%}
+.skip{position:absolute;left:-9999px;top:0;z-index:20;padding:12px 16px;background:#FFFFFF;color:#012939;font-weight:700;border-radius:0 0 6px 0}
+.skip:focus{left:0}
+#app:focus{outline:none}
 .inp.tag.todo{border-color:#007CC2;box-shadow:0 0 0 2px #B9DCF0}
 .pimg{aspect-ratio:1;width:100%;object-fit:cover;border-radius:6px;border:1px solid #E0E4E8;background:#FFFFFF}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -262,8 +268,9 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 </style>
 </head>
 <body>
+<a class="skip" href="#app">Skip to content</a>
 <header class="bar" id="bar"><div class="bar-in"><a class="brand" id="brand" href="/">Handyman Marketing Pros</a><span class="private" id="private">Your private page</span></div><nav class="nav" id="nav" aria-label="Your pages" hidden></nav></header>
-<div class="wrap"><div id="app"></div></div>
+<div class="wrap"><div id="app" tabindex="-1"></div></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
 
 <script>
@@ -680,7 +687,7 @@ function tagTiles(list,services){
     return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
       +(line?'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>':'')
       +pick
-      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="Remove '+esc(f.name)+'">'+(f.source==='website'?'Not my work':'Remove')+'</button>')
+      +(f.status==='up'?'':'<button class="link" data-act="rmFile" data-v="'+idx+'" aria-label="'+(f.source==='website'?'Not my work: ':'Remove ')+esc(f.name)+'">'+(f.source==='website'?'Not my work':'Remove')+'</button>')
       +'</div>';
   }).join('')+'</div>';
 }
@@ -1078,8 +1085,8 @@ function showRecord(d){
   // An existing client who sent a setup page (their FAQs, say) sees just what they sent, not a new client's record.
   if(a.kind==='setup'){
     var sd=a.service_details||{};
-    h+='<header class="top"><h1>Your business</h1><p>This is what you sent us'+(when?' on '+when:'')
-      +'. We add it to your site. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
+    h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>This is what you sent us'+(when?' on '+when:'')
+      +'. We add it to your site. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
     h+=commonCard(a);
     (a.services||[]).forEach(function(n){
       var x=sd[n]||{},qs=(x.faqs||[]).filter(function(f){return f&&trim(f.question);});
@@ -1097,8 +1104,8 @@ function showRecord(d){
     return;
   }
 
-  h+='<header class="top"><h1>Your business</h1><p>This is what you signed off'+(when?' on '+when:'')
-    +'. We build your site from it. Need to change something? Email '+mail()+'.</p></header><main class="list narrow">';
+  h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>This is what you signed off'+(when?' on '+when:'')
+    +'. We build your site from it. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
 
   var addr=[a.mailing_street,[a.mailing_city,a.mailing_state].filter(Boolean).join(', '),a.mailing_zip].filter(Boolean).join(', ');
   h+=card('Basics',facts(row('Name',a.business_name)+row('Owner',trim((a.first_name||'')+' '+(a.last_name||'')))+row('Phone',a.phone)
@@ -1173,9 +1180,9 @@ function showPreparing(d){
     'Keep this page open. It will load by itself.']);
 }
 function showSent(first,business){
-  app.innerHTML='<header class="top">'
+  app.innerHTML='<section class="top" aria-label="About this page">'
     +'<h1>That is everything'+(first?', '+esc(first):'')+'.</h1>'
-    +'<p>Your build team has what it needs'+(business?' for '+esc(business):'')+'.</p></header>'
+    +'<p>Your build team has what it needs'+(business?' for '+esc(business):'')+'.</p></section>'
     +'<section class="send"><h2>What happens next</h2><ol class="next">'
     +(MODE==='setup'
       ?'<li><span>'+(FAQ_ONLY?'We add your questions and answers to your site.':'We add your prices, questions and photos to your site.')+'</span></li>'
@@ -1195,7 +1202,7 @@ function render(focusSel){
 
   privateFor(state.basics.name);
   var foundPhotos=files.filter(function(f){return f.kind==='photo'&&f.source==='website'&&f.status==='done';}).length;
-  h+='<header class="top">'
+  h+='<section class="top" aria-label="About this page">'
     +(FAQ_ONLY
       ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
         +'<p>Two questions for each of your services, written from what your site already says. Some will be off, so check them. It takes about 10 minutes.</p>'
@@ -1210,7 +1217,7 @@ function render(focusSel){
     +(foundPhotos&&MODE!=='setup'
       ?'<p class="found-note">We also found '+foundPhotos+(foundPhotos===1?' photo':' photos')+' on your website. '
         +'<button class="link" data-act="toPhotos">See the photos we found</button></p>':'')
-    +'</header>';
+    +'</section>';
 
   var mins=0;
   ORDER.forEach(function(id){if(state[id].status!=='ok'){mins+=(id==='details'?3:0.6);}});
@@ -1219,7 +1226,7 @@ function render(focusSel){
   if(MODE==='setup'){
     barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;
   }
-  h+='<div class="tape" role="group" aria-label="Progress">'
+  h+='<div class="tape" role="region" aria-label="Progress">'
     +'<div class="tape-label"><span><strong>'+barN+' of '+barTotal+'</strong> '+barWord+'</span><span>'
     +(barLeft?'About '+Math.max(1,Math.ceil(mins))+' min left':'All done')+'</span></div>'
     +'<div class="tape-strip" aria-hidden="true">';
@@ -1671,7 +1678,13 @@ function load(){
   menu(false);
   if(!code){showNotFound();return;}
   if(tries===0){plain('Loading your page\u2026',[]);}
-  fetch(API+'?k='+encodeURIComponent(code),{headers:{Accept:'application/json'}}).then(function(res){
+  // Give up after 20 seconds, so a stalled connection ends in "Try again" instead of loading forever.
+  var ctl=typeof AbortController==='function'?new AbortController():null;
+  var timer=ctl?window.setTimeout(function(){ctl.abort();},20000):null;
+  var opts={headers:{Accept:'application/json'}};
+  if(ctl){opts.signal=ctl.signal;}
+  fetch(API+'?k='+encodeURIComponent(code),opts).then(function(res){
+    if(timer){window.clearTimeout(timer);}
     if(res.status===404){return {state:'not_found'};}
     if(!res.ok){throw new Error('unavailable');}
     return res.json();

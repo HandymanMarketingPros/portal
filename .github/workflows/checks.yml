@@ -1,0 +1,29 @@
+# Runs on every change to the portal: the page tests, then the accessibility and layout check.
+# A red run means a page is broken or has become harder to use; the email GitHub sends names the check.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Page tests
+        run: npm test
+      - name: Accessibility and layout
+        run: npm run a11y
+        env:
+          CHROME: /usr/bin/google-chrome

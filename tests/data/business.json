@@ -1,0 +1,176 @@
+{
+ "state": "ready",
+ "researched": true,
+ "first_name": "Test",
+ "locked": true,
+ "kind": "onboarding",
+ "setup": {},
+ "prefill": {
+  "business_name": "Sample Handyman Co.",
+  "first_name": "Test",
+  "last_name": "",
+  "phone": "",
+  "email": "sam@example.com",
+  "mailing_street": "",
+  "mailing_city": "",
+  "mailing_state": "",
+  "mailing_zip": "",
+  "years_experience": "",
+  "current_website": "https://samplehandyman.com",
+  "domain": "",
+  "domain_registrar": "",
+  "google_profile": "",
+  "facebook": "",
+  "instagram": "",
+  "yelp": "",
+  "primary_city": "",
+  "primary_state": "",
+  "bio": ""
+ },
+ "found": {
+  "business_note": "",
+  "other_profiles": [],
+  "services": [
+   {
+    "name": "Doors"
+   },
+   {
+    "name": "Fencing"
+   },
+   {
+    "name": "TV Mounting"
+   },
+   {
+    "name": "Plumbing"
+   }
+  ],
+  "service_faqs": [],
+  "towns_confirmed": [],
+  "towns_suggested": [],
+  "counties": [],
+  "reviews": {},
+  "differentiators": [],
+  "slogan_options": [],
+  "design_notes": "",
+  "questions": []
+ },
+ "service_list": [
+  "Appliances",
+  "Assisted Living Modifications",
+  "Doors",
+  "Fencing",
+  "Plumbing",
+  "TV Mounting",
+  "Painting"
+ ],
+ "files": [
+  {
+   "file_id": "00000000-0000-4000-8000-000000000010",
+   "kind": "photo",
+   "label": "Appliances",
+   "name": "photo-0.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-0.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000011",
+   "kind": "photo",
+   "label": "Plumbing",
+   "name": "photo-1.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-1.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000012",
+   "kind": "photo",
+   "label": "Fencing",
+   "name": "photo-2.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-2.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000013",
+   "kind": "photo",
+   "label": "Plumbing",
+   "name": "photo-3.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-3.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000014",
+   "kind": "photo",
+   "label": "Fencing",
+   "name": "photo-4.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-4.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000015",
+   "kind": "photo",
+   "label": "Doors",
+   "name": "photo-5.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-5.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000016",
+   "kind": "photo",
+   "label": "TV Mounting",
+   "name": "photo-6.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-6.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000017",
+   "kind": "photo",
+   "label": "Assisted Living Modifications",
+   "name": "photo-7.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-7.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000018",
+   "kind": "photo",
+   "label": "Plumbing",
+   "name": "photo-8.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-8.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000019",
+   "kind": "photo",
+   "label": "Fencing",
+   "name": "photo-9.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-9.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000020",
+   "kind": "photo",
+   "label": "Plumbing",
+   "name": "photo-10.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-10.webp"
+  },
+  {
+   "file_id": "00000000-0000-4000-8000-000000000021",
+   "kind": "photo",
+   "label": "",
+   "name": "photo-11.webp",
+   "size": 65000,
+   "source": "website",
+   "url": "https://storage.test/photo-11.webp"
+  }
+ ]
+}

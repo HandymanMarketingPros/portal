@@ -1,0 +1,461 @@
+{
+ "groups": [
+  {
+   "key": "google",
+   "label": "Google and reviews"
+  },
+  {
+   "key": "leads",
+   "label": "Getting more leads"
+  },
+  {
+   "key": "pricing",
+   "label": "Pricing and estimates"
+  },
+  {
+   "key": "business",
+   "label": "Running the business"
+  },
+  {
+   "key": "website",
+   "label": "Your website and photos"
+  },
+  {
+   "key": "tools",
+   "label": "Tools"
+  }
+ ],
+ "for_you": [
+  {
+   "id": 3,
+   "note": "Helps with: Photos for each service"
+  },
+  {
+   "id": 20,
+   "note": "Helps with: FAQs"
+  },
+  {
+   "id": 109,
+   "note": "Helps with: Pricing"
+  },
+  {
+   "id": 15,
+   "note": "The best thing you can do after launch"
+  },
+  {
+   "id": 10,
+   "note": "How the map results work, and what moves you up"
+  }
+ ],
+ "searches": [
+  {
+   "q": "reviews",
+   "label": "Getting more reviews"
+  },
+  {
+   "q": "rank",
+   "label": "Ranking higher on Google"
+  },
+  {
+   "q": "google business profile",
+   "label": "Your Google Business Profile"
+  },
+  {
+   "q": "photos",
+   "label": "Taking project photos"
+  },
+  {
+   "q": "leads",
+   "label": "Getting more leads"
+  },
+  {
+   "q": "pricing",
+   "label": "Pricing your jobs"
+  },
+  {
+   "q": "lsa",
+   "label": "Local Services Ads"
+  },
+  {
+   "q": "service area",
+   "label": "Your service area"
+  },
+  {
+   "q": "google ads",
+   "label": "Google Ads"
+  },
+  {
+   "q": "slow",
+   "label": "When work slows down"
+  },
+  {
+   "q": "hiring",
+   "label": "Hiring help"
+  },
+  {
+   "q": "facebook",
+   "label": "Facebook"
+  },
+  {
+   "q": "crm",
+   "label": "CRM and job software"
+  },
+  {
+   "q": "business cards",
+   "label": "Flyers and business cards"
+  },
+  {
+   "q": "google maps",
+   "label": "Google Maps"
+  },
+  {
+   "q": "calculator",
+   "label": "Calculators"
+  },
+  {
+   "q": "faq",
+   "label": "FAQs for your website"
+  },
+  {
+   "q": "ai",
+   "label": "Getting recommended by AI"
+  },
+  {
+   "q": "commercial",
+   "label": "Commercial work"
+  },
+  {
+   "q": "referrals",
+   "label": "Referrals"
+  },
+  {
+   "q": "estimates",
+   "label": "Estimating jobs"
+  },
+  {
+   "q": "hmp service",
+   "label": "Getting the most from HMP"
+  },
+  {
+   "q": "domain",
+   "label": "Choosing a domain name"
+  },
+  {
+   "q": "yelp",
+   "label": "Yelp"
+  },
+  {
+   "q": "homeadvisor",
+   "label": "HomeAdvisor and lead sites"
+  },
+  {
+   "q": "profit",
+   "label": "Profit"
+  },
+  {
+   "q": "suspended",
+   "label": "A suspended Google profile"
+  },
+  {
+   "q": "newsletter",
+   "label": "Your newsletter"
+  },
+  {
+   "q": "logo",
+   "label": "Getting a logo"
+  },
+  {
+   "q": "spam",
+   "label": "Spam calls and emails"
+  },
+  {
+   "q": "second location",
+   "label": "A second location"
+  },
+  {
+   "q": "nextdoor",
+   "label": "Nextdoor"
+  }
+ ],
+ "items": [
+  {
+   "id": 3,
+   "title": "3 Tips For Taking Better Project Photos For Your Handyman Business",
+   "url": "https://handymanmarketingpros.com/x3/",
+   "type": "article",
+   "about": "This article provides essential tips for handyman businesses on how to take high-quality project photos.",
+   "groups": [
+    "website"
+   ],
+   "find": "photos"
+  },
+  {
+   "id": 20,
+   "title": "How to Quickly Create FAQs for Your Website and AI Receptionist/AI Chatbot",
+   "url": "https://handymanmarketingpros.com/x20/",
+   "type": "guide",
+   "about": "This guide provides 15 practical methods for handyman business owners to create effective FAQs.",
+   "groups": [
+    "website"
+   ],
+   "find": "faq ai"
+  },
+  {
+   "id": 109,
+   "title": "Handyman Pricing Calculator",
+   "url": "https://handymanmarketingpros.com/x109/",
+   "type": "tool",
+   "about": "The Handyman Pricing Calculator helps businesses determine their true costs and appropriate pricing.",
+   "groups": [
+    "pricing",
+    "tools"
+   ],
+   "find": "pricing calculator profit"
+  },
+  {
+   "id": 15,
+   "title": "How To Build Google Reviews For Your Handyman Business",
+   "url": "https://handymanmarketingpros.com/x15/",
+   "type": "article",
+   "about": "This article provides actionable strategies for handyman businesses to build Google reviews.",
+   "groups": [
+    "google"
+   ],
+   "find": "reviews business cards"
+  },
+  {
+   "id": 10,
+   "title": "Webinar Replay: How To Rank #1 On Google Maps",
+   "url": "https://handymanmarketingpros.com/x10/",
+   "type": "webinar",
+   "about": "This webinar provides a comprehensive guide on how to rank number one on Google Maps for handyman businesses.",
+   "groups": [
+    "google"
+   ],
+   "find": "rank google business profile google maps"
+  },
+  {
+   "id": 115,
+   "title": "30+ Essential Handyman Marketing Ideas, Free & Paid",
+   "url": "https://handymanmarketingpros.com/x115/",
+   "type": "guide",
+   "about": "This guide provides over 30 actionable marketing strategies designed specifically for handyman businesses.",
+   "groups": [
+    "leads"
+   ],
+   "find": "reviews google business profile leads"
+  },
+  {
+   "id": 125,
+   "title": "Free Playbooks for Handyman Businesses",
+   "url": "https://handymanmarketingpros.com/x125/",
+   "type": "guide",
+   "about": "This resource offers three essential tools for handyman businesses.",
+   "groups": [
+    "pricing",
+    "leads"
+   ],
+   "find": "reviews leads pricing calculator profit"
+  },
+  {
+   "id": 107,
+   "title": "How to Get the Most Out of Your HMP Service",
+   "url": "https://handymanmarketingpros.com/x107/",
+   "type": "guide",
+   "about": "This guide provides essential tips for clients to maximize the value of their Handyman Marketing Pros service.",
+   "groups": [
+    "google"
+   ],
+   "find": "reviews rank hmp service"
+  },
+  {
+   "id": 116,
+   "title": "LSA Budget Calculator",
+   "url": "https://handymanmarketingpros.com/x116/",
+   "type": "tool",
+   "about": "The LSA Budget Calculator helps users determine the monthly budget needed for Local Services Ads.",
+   "groups": [
+    "leads",
+    "tools"
+   ],
+   "find": "leads lsa google ads calculator"
+  },
+  {
+   "id": 111,
+   "title": "Handyman Templates for Flyers, Business Cards & More",
+   "url": "https://handymanmarketingpros.com/x111/",
+   "type": "template",
+   "about": "This resource provides a variety of customizable templates for handyman businesses.",
+   "groups": [
+    "tools"
+   ],
+   "find": "business cards"
+  },
+  {
+   "id": 6,
+   "title": "Webinar Replay: How To Get Recommended By AI",
+   "url": "https://handymanmarketingpros.com/x6/",
+   "type": "webinar",
+   "about": "This webinar discusses how handyman businesses can adapt their marketing to AI recommendations.",
+   "groups": [
+    "google"
+   ],
+   "find": "reviews ai"
+  },
+  {
+   "id": 1,
+   "title": "4 Tips For Choosing The Right Domain Name For Your Handyman Website",
+   "url": "https://handymanmarketingpros.com/x1/",
+   "type": "article",
+   "about": "This article provides essential tips for selecting an effective domain name for your handyman website.",
+   "groups": [
+    "website"
+   ],
+   "find": "service area domain"
+  },
+  {
+   "id": 23,
+   "title": "12-Month LSA Performance Study: What Actually Drives Leads",
+   "url": "https://handymanmarketingpros.com/x23/",
+   "type": "article",
+   "about": "This study analyzes 12 months of Local Services Ads data across 28 handyman accounts.",
+   "groups": [
+    "leads"
+   ],
+   "find": "reviews leads lsa"
+  },
+  {
+   "id": 113,
+   "title": "AI Search Optimization for Handyman Businesses",
+   "url": "https://handymanmarketingpros.com/x113/",
+   "type": "article",
+   "about": "This article outlines the importance and tactics of AI Search Optimization for handyman businesses.",
+   "groups": [
+    "google"
+   ],
+   "find": "reviews ai"
+  },
+  {
+   "id": 9,
+   "title": "Facebook Marketing Strategy To Generate Handyman Leads",
+   "url": "https://handymanmarketingpros.com/x9/",
+   "type": "article",
+   "about": "This article discusses how handyman businesses can leverage local Facebook community groups.",
+   "groups": [
+    "leads"
+   ],
+   "find": "leads facebook"
+  },
+  {
+   "id": 2,
+   "title": "Is HomeAdvisor Worth It? 1 Pro, 7 Cons + Helpful Advice",
+   "url": "https://handymanmarketingpros.com/x2/",
+   "type": "article",
+   "about": "This article discusses the drawbacks of using pay-per-lead services like HomeAdvisor.",
+   "groups": [
+    "leads"
+   ],
+   "find": "leads homeadvisor"
+  },
+  {
+   "id": 40,
+   "title": "What To Do When Business Slows Down",
+   "url": "https://handymanmarketingpros.com/x40/",
+   "type": "article",
+   "about": "This article discusses common strategies and mindset shifts for handyman businesses during slower periods.",
+   "groups": [
+    "business"
+   ],
+   "find": "slow"
+  },
+  {
+   "id": 94,
+   "title": "How We Rank Our Clients In Their Entire Service Area",
+   "url": "https://handymanmarketingpros.com/x94/",
+   "type": "video",
+   "about": "This video explains the strategies used by Handyman Marketing Pros to help clients rank across their area.",
+   "groups": [
+    "google"
+   ],
+   "find": "rank service area google ads"
+  },
+  {
+   "id": 5,
+   "title": "Why Yelp Matters For Your Handyman Business & SEO",
+   "url": "https://handymanmarketingpros.com/x5/",
+   "type": "video",
+   "about": "This video discusses the importance of Yelp for enhancing SEO and visibility for handyman businesses.",
+   "groups": [
+    "google"
+   ],
+   "find": "reviews rank yelp"
+  },
+  {
+   "id": 133,
+   "title": "What Top Handyman Businesses Do the Second They Show Up",
+   "url": "https://handymanmarketingpros.com/x133/",
+   "type": "video",
+   "about": "Jason Call and Coby McManaman discuss what handyman businesses should do in the first minutes on site.",
+   "groups": [
+    "business"
+   ],
+   "find": "referrals"
+  },
+  {
+   "id": 155,
+   "title": "Allen Lee's 10 Year Handyman Journey",
+   "url": "https://handymanmarketingpros.com/x155/",
+   "type": "podcast",
+   "about": "A handyman owner looks back on ten years in business.",
+   "groups": [
+    "business"
+   ],
+   "find": "pricing hiring"
+  },
+  {
+   "id": 30,
+   "title": "Honest Lee Handyman's CRM Journey & Launching Our CRM",
+   "url": "https://handymanmarketingpros.com/x30/",
+   "type": "podcast",
+   "about": "How one handyman business picked and rolled out its CRM.",
+   "groups": [
+    "business"
+   ],
+   "find": "crm"
+  },
+  {
+   "id": 38,
+   "title": "How Honest Lee Estimates Handyman Jobs",
+   "url": "https://handymanmarketingpros.com/x38/",
+   "type": "podcast",
+   "about": "How an experienced owner prices and estimates jobs.",
+   "groups": [
+    "pricing"
+   ],
+   "find": "leads pricing estimates"
+  },
+  {
+   "id": 34,
+   "title": "49: 5D Handyman (Part 2)",
+   "url": "https://handymanmarketingpros.com/x34/",
+   "type": "podcast",
+   "about": "A handyman owner on pricing and commercial accounts.",
+   "groups": [
+    "pricing",
+    "business"
+   ],
+   "find": "pricing commercial"
+  },
+  {
+   "id": 18,
+   "title": "List-B-Done - Garin Wright (Part 1)",
+   "url": "https://handymanmarketingpros.com/x18/",
+   "type": "podcast",
+   "about": "An owner on reviews, pricing and the software he runs on.",
+   "groups": [
+    "business"
+   ],
+   "find": "reviews pricing crm commercial"
+  }
+ ]
+}

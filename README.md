@@ -162,6 +162,29 @@ there and the hub follows.
   `insert into resource_searches (query, label, sort_order) values ('warranty', 'Offering a warranty', 270);`
 - The hub loads after the rest of Home, so if it fails the page still works.
 
+## Checking a change before it goes live
+
+```
+npm install        # once
+npm run check      # page tests, then the accessibility and layout check
+```
+
+- `npm test` runs the page tests in `tests/` (Home and Results, Your business, Project posts). They load each
+  page with sample data and check what a client would see, including that nothing a client types or we look
+  up is ever treated as code.
+- `npm run a11y` opens every page in Chrome at desktop and phone widths and fails on any accessibility
+  finding (WCAG 2.2 AA via axe-core), sideways scrolling, tap targets under 24px, form fields under 16px,
+  a missing skip link or a missing main heading. It needs Chrome; set `CHROME=/path/to/chrome` if yours is
+  not at `/usr/bin/google-chrome`.
+- GitHub runs both on every push (`.github/workflows/checks.yml`). The site still publishes if they fail,
+  so treat a red run as "fix or revert now".
+- The sample data in `tests/data/` is made up. Never put a real client's link code, name or email in this
+  repo: it is public.
+
+Standards the pages are held to: text and controls meet AA contrast, everything works by keyboard with a
+visible focus ring, a "Skip to content" link comes first, every request gives up after 20 seconds and
+offers "Try again", and no page loads a script from anywhere but this site.
+
 ## After changing anything in `assets/`
 
 Run `python3 stamp.py` before committing. It stamps the stylesheet and script links on every page with

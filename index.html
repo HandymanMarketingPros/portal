@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23012939'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23F7C71E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#012939">
 <title>Your portal | Handyman Marketing Pros</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=0bf4deb82f">
+<link rel="stylesheet" href="/assets/portal.css?v=07e529a3df">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -25,7 +27,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=8f38615a7f"></script>
+<script src="/assets/portal.js?v=27bb320b6a"></script>
 <script>
 (function () {
   'use strict';
@@ -138,7 +140,7 @@
   function cap(on, s) { return on ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
   function hero(first, list) {
-    return el('section', { class: 'hero' }, el('div', { class: 'wrap' }, [
+    return el('section', { class: 'hero', 'aria-label': 'Where you stand' }, el('div', { class: 'wrap' }, [
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you’re ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' from getting the most out of your marketing.' : 'you’re set up for success.'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, your project posts, your links and guides picked for you.'
         : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls. Each one shows what it does for you and exactly how to do it.'
@@ -534,7 +536,7 @@
   }
 
   function get(view) {
-    return fetch(API + '?' + (view ? 'view=' + view + '&' : '') + 'k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' })
+    return H.timed(API + '?' + (view ? 'view=' + view + '&' : '') + 'k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' })
       .then(function (res) {
         if (res.status === 404) { return null; }
         if (!res.ok) { throw new Error('unavailable'); }

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23012939'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23F7C71E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#012939">
 <title>Your project posts | Handyman Marketing Pros</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,6 +76,9 @@ html,body{margin:0;background:#F5F7FA}
     'h1,h2,h3,p,ul,ol{margin:0;padding:0}',
     'ul,ol{list-style:none}',
     '.wrap{max-width:1120px;margin:0 auto;padding-left:24px;padding-right:24px}',
+    '.skip{position:absolute;left:-9999px;top:0;z-index:20;padding:12px 16px;border:0;background:#FFFFFF;color:#012939;font:700 16px Roboto,Arial,sans-serif;border-radius:0 0 6px 0;cursor:pointer}',
+    '.skip:focus{left:0}',
+    'main:focus,.state:focus{outline:none}',
     '.bar{background:#012939}',
     '.bar .wrap{padding-top:18px;padding-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}',
     '.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF;text-decoration:none}',
@@ -203,10 +208,18 @@ html,body{margin:0;background:#F5F7FA}
 
   function shell(businessName, withMenu) {
     var page = el('div', { class: 'page' });
+    // Keyboard and screen-reader users can jump past the menu to the page itself.
+    // (A button, not a "#main" link: this page is drawn inside a shadow root, where such links have nothing to land on.)
+    var skip = el('button', { class: 'skip', type: 'button' }, 'Skip to content');
+    skip.addEventListener('click', function () {
+      var to = page.querySelector('main, .state');
+      if (to) { to.setAttribute('tabindex', '-1'); to.focus(); }
+    });
     var bar = el('header', { class: 'bar' + (withMenu ? ' has-menu' : '') }, el('div', { class: 'wrap' }, [
       el('a', { class: 'brand', href: portalHref('/') }, 'Handyman Marketing Pros'),
       el('div', { class: 'private' }, businessName ? 'Private page for ' + businessName : 'Your private page')
     ]));
+    bar.insertBefore(skip, bar.firstChild);
     if (withMenu) {
       bar.appendChild(el('nav', { class: 'menu', 'aria-label': 'Your portal' }, MENU.map(function (m) {
         return el('a', { href: portalHref(m.path), 'aria-current': m.here ? 'page' : null }, m.label);
@@ -435,8 +448,14 @@ html,body{margin:0;background:#F5F7FA}
     linkCode = code;
     showState('Loading your project posts…', 'One moment.', false);
 
-    fetch(API + '?k=' + encodeURIComponent(code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' })
+    // Give up after 20 seconds, so a stalled connection ends in "Try again" instead of loading forever.
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? window.setTimeout(function () { ctl.abort(); }, 20000) : null;
+    var opts = { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' };
+    if (ctl) { opts.signal = ctl.signal; }
+    fetch(API + '?k=' + encodeURIComponent(code), opts)
       .then(function (res) {
+        if (timer) { window.clearTimeout(timer); }
         if (res.status === 404) { return { notFound: true }; }
         if (!res.ok) { throw new Error('status ' + res.status); }
         return res.json();
@@ -460,6 +479,7 @@ html,body{margin:0;background:#F5F7FA}
         render(data);
       })
       .catch(function () {
+        if (timer) { window.clearTimeout(timer); }
         showState('We couldn’t load your page', 'Something on our side didn’t answer. Your posts are safe; please try again in a minute.', true);
       });
   }

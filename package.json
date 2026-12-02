@@ -1,0 +1,15 @@
+{
+  "name": "hmp-client-portal",
+  "private": true,
+  "description": "Checks for the HMP client portal pages. The pages themselves need no build step.",
+  "scripts": {
+    "test": "node tests/home.js . && node tests/business.js business/index.html && node tests/posts.js posts/index.html",
+    "a11y": "node tests/a11y.js",
+    "check": "npm test && npm run a11y"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0",
+    "jsdom": "^31.0.1",
+    "puppeteer-core": "^24.0.0"
+  }
+}

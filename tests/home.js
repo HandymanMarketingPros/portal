@@ -1,0 +1,218 @@
+// Tests for the portal Home and Results pages. Usage: node home.js /path/to/portal-repo
+const fs = require('fs');
+const { JSDOM } = require('jsdom');
+const repo = process.argv[2];
+const shared = fs.readFileSync(repo + '/assets/portal.js', 'utf8');
+const code = 'a3'.repeat(32);
+const res = (o, status = 200) => Promise.resolve({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(o) });
+const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+
+async function open(file, path, search, respond) {
+  open.went = null;
+  const html = fs.readFileSync(repo + file, 'utf8');
+  const inline = /<script>([\s\S]*)<\/script>/.exec(html)[1];
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://portal.handymanmarketingpros.com' + path + search, pretendToBeVisual: true });
+  const w = dom.window, calls = [];
+  w.fetch = (u, o) => { calls.push(u); return respond(u, o); };
+  let err = null;
+  try { w.eval(shared); w.HMP.go = (u) => { open.went = u; }; w.eval(inline); } catch (e) { err = e; }
+  await tick();
+  const d = w.document;
+  return { w, d, calls, err, text: () => d.getElementById('app').textContent.replace(/\s+/g, ' ') };
+}
+const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>Services</b>', business,
+  posts: { available: true, counts: { sent: 0, writing: 0, published: 0, scheduled: 0 }, last_scheduled: null,
+           client: { email: 'joe+x@example.com', website: 'samplehomeservices.net' }, links: { send_project: 'https://handymanmarketingpros.com/upload' } },
+  links: { billing: 'https://billing.handymanmarketingpros.com/portal/handymanmarketingpros' } });
+
+(async () => {
+  const postsData = { client: { email: 'joe+x@example.com', website: 'samplehomeservices.net', posts_per_month: 4 }, counts: { sent: 5, writing: 1, published: 1, scheduled: 3 },
+    upcoming: [{ title: 'Bathroom <i>Vanity</i> Install', date: '2026-12-05', state: 'scheduled' }, { title: 'B', date: '2026-12-12', state: 'scheduled' }, { title: 'C', date: '2026-12-19', state: 'scheduled' },
+               { title: null, date: null, state: 'writing', sent_on: '2026-11-21' }, { title: 'E', date: '2026-12-26', state: 'scheduled' }],
+    published: [{ title: 'Fence Gate Repair', date: '2026-11-19', url: 'https://samplehomeservices.net/fence/' }, { title: 'No link', date: '2026-11-12', url: 'javascript:alert(1)' }],
+    links: { send_project: 'https://handymanmarketingpros.com/upload' }, last_scheduled: '2026-12-26' };
+  const two = (home, posts) => (u) => u.includes('view=home') ? res(home) : res(posts);
+
+  let p = await open('/index.html', '/', '?k=' + code, two(joe({ state: 'todo' }), postsData));
+  ok(!p.err, 'home: no script error' + (p.err ? ': ' + p.err.stack : ''));
+  ok(p.calls.length === 3 && p.calls.every(u => u.endsWith('k=' + code)) && p.calls.filter(u => u.includes('view=home')).length === 1 && p.calls.filter(u => u.includes('view=resources')).length === 1, 'home: asks for the summary, the posts and the resources');
+  ok(p.d.querySelector('.hero h1').textContent === 'Hi Joe, here’s your marketing in one place.' && p.d.querySelector('.private').textContent === 'Private page for Sample Home <b>Services</b>', 'home: hero and private label, name shown as text');
+  const nav = Array.from(p.d.querySelectorAll('nav a'));
+  ok(nav.map(a => a.textContent).join('|') === 'Home|Your business|Project posts|Results' && nav.every(a => a.getAttribute('href').endsWith('?k=' + code)) && p.d.querySelector('nav [aria-current="page"]').textContent === 'Home', 'home: menu with the code on every link');
+  ok(p.d.querySelector('.hero .progress').textContent.includes('Coming soon') && p.d.querySelector('.hero .fill').getAttribute('style') === 'width:0', 'home: checklist bar keeps its place with no made-up numbers');
+  const first = p.d.querySelector('main > section');
+  ok(first.textContent.includes('Start here') && first.textContent.includes('Sign off your business details') && first.querySelector('a.btn').getAttribute('href') === '/business/?k=' + code && first.textContent.includes('Why it matters'), 'home: needed first sends a new client to sign off');
+  ok(p.text().includes('3 scheduled, 1 being written, 1 published') && p.text().includes('We publish one a week'), 'home: project posts summary');
+  const rows = Array.from(p.d.querySelectorAll('.rows')[0].children).map(li => li.textContent);
+  ok(rows.length === 4 && rows[0] === 'Sat, Dec 5Bathroom <i>Vanity</i> InstallScheduled' && rows[3] === 'Date to comeThe project you sent on Nov 21Writing it up' && !p.d.querySelector('.rows i'), 'home: next four posts, titles as text: ' + rows[3]);
+  const pub = p.d.querySelectorAll('.rows')[1];
+  ok(pub.children.length === 2 && pub.querySelectorAll('a.view').length === 1 && pub.querySelector('a.view').getAttribute('href') === 'https://samplehomeservices.net/fence/', 'home: published posts, unsafe links dropped');
+  const forms = Array.from(p.d.querySelectorAll('a')).filter(a => (a.getAttribute('href') || '').startsWith('https://handymanmarketingpros.com/upload'));
+  ok(forms.length === 2 && forms.every(a => a.getAttribute('href') === 'https://handymanmarketingpros.com/upload?email=joe%2Bx%40example.com&website=https%3A%2F%2Fsamplehomeservices.net%2F'), 'home: project form pre-filled in both places');
+  ok(p.text().includes('Set yourself up for success') && p.d.querySelectorAll('.need li').length === 2 && p.d.querySelectorAll('.tiles li').length === 3, 'home: still-need list and three link tiles');
+  ok(Array.from(p.d.querySelectorAll('a')).some(a => a.getAttribute('href') === 'https://billing.handymanmarketingpros.com/portal/handymanmarketingpros' && a.getAttribute('rel') === 'noopener noreferrer'), 'home: billing link');
+  ok(['Your results', 'Already done', 'Resource hub', 'Rooting for you, the HMP team', 'This page is private to Sample Home <b>Services</b>'].every(t => p.text().includes(t)), 'home: every mockup section is present');
+  ok((p.text().match(/[Cc]oming soon/g) || []).length === 4 && p.text().includes('Available when you upgrade your plan') && p.d.querySelector('#hub .note').textContent.includes('couldn’t load the resources'), 'home: unbuilt parts say coming soon (' + (p.text().match(/[Cc]oming soon/g) || []).length + ')');
+
+  // A client with a checklist: one check-marked list on Home, each item with its context and a resource, and no form.
+  const sam = { done: ['Hero photo', 'Google Business Profile access', 'Facebook page link'],
+    need: [
+      { key: 'faqs', title: 'Your most-asked questions (FAQs)', why: 'They help Google and AI tools recommend you.', how: 'Reply to any email from us with your questions and answers.', time: 'About 10 minutes',
+        resource: { type: 'guide', title: 'How to Quickly Create <b>FAQs</b>', url: 'https://handymanmarketingpros.com/create-faqs-for-website-and-ai/' } },
+      { key: 'pricing', title: 'A “Starting at” price for each service', why: 'Homeowners look for pricing before they call.', how: 'Reply with one number per service.', time: 'About 10 minutes',
+        resource: { type: 'tool', title: 'Handyman Pricing Calculator', url: 'javascript:alert(1)' } },
+      { key: 'service_photos', title: 'Photos of your own work for each service', why: 'Real photos beat stock photos.', how: 'Email your photos to support@handymanmarketingpros.com and tell us which service each one is for.',
+        resource: { type: 'article', title: '3 Tips For Taking Better Project Photos', url: 'https://handymanmarketingpros.com/3-tips/' },
+        photos_have: ['Doors', 'TV <b>Mounting</b>'], photos_need: ['Caulking', 'Drywall Repair', 'Painting'] }
+    ] };
+  const withList = (list, extra) => Object.assign(joe({ state: 'none' }), { checklist: list }, extra || {});
+  p = await open('/index.html', '/', '?k=' + code, two(withList(sam), postsData));
+  ok(p.d.querySelector('.hero h1').textContent === 'Hi Joe, you’re 3 steps from getting the most out of your marketing.' && p.d.querySelector('.hero .lede').textContent.startsWith('A few quick steps that help your website') && !/need from you|waiting on|get it to us/i.test(p.text()), 'home: with steps open, the page talks about what the client gets, not what we need: ' + p.d.querySelector('.hero h1').textContent);
+  ok(!p.err && p.d.querySelector('.hero .progress').textContent === '3 of 6 steps done3 to go' && p.d.querySelector('.hero .fill').getAttribute('style') === 'width:50%', 'home: a client with a checklist gets real progress' + (p.err ? ' ' + p.err.stack : ''));
+  const card = p.d.querySelector('main > section');
+  ok(card.querySelector('h2').textContent === 'Set yourself up for success' && !card.querySelector('a.btn') && !Array.from(p.d.querySelectorAll('main a')).some(a => (a.getAttribute('href') || '').startsWith('/business/')), 'home: the checklist is the first card, with no form to open');
+  const lis = Array.from(card.querySelectorAll('.checks > li'));
+  ok(lis.map(li => li.querySelector('h3').textContent).join('|') === 'To do: Your most-asked questions (FAQs)|To do: A “Starting at” price for each service|To do: Photos of your own work for each service' && lis.every(li => li.querySelector(':scope > .box') && !li.querySelector(':scope > .box.on')), 'home: an empty box for each thing we need');
+  ok(lis[0].querySelector('.tag').textContent === 'Start here' && !lis[1].querySelector('.tag') && lis[0].querySelector('.top .small-text').textContent === 'About 10 minutes' && lis[0].querySelector('p').textContent === 'They help Google and AI tools recommend you.' && lis[0].querySelector('p.how').textContent === 'How to do it: Reply to any email from us with your questions and answers.', 'home: each needed item says why it matters, how to send it and how long it takes');
+  const guide = lis[0].querySelector('a.more');
+  ok(guide && guide.textContent === 'Guide: How to Quickly Create <b>FAQs</b>' && guide.getAttribute('href') === 'https://handymanmarketingpros.com/create-faqs-for-website-and-ai/' && guide.getAttribute('target') === '_blank' && guide.getAttribute('rel') === 'noopener noreferrer' && !lis[0].querySelector('a.more b') && !lis[1].querySelector('a.more') && lis[2].querySelector('a.more').textContent.startsWith('Article: '), 'home: each item links one of our resources, as text, and unsafe links are dropped');
+  const svc = Array.from(card.querySelectorAll('.svc li')).map(li => (li.querySelector('.box.on') ? '[x] ' : '[ ] ') + li.textContent);
+  ok(svc.join('|') === '[ ] To do: Caulking|[ ] To do: Drywall Repair|[ ] To do: Painting|[x] Done: Doors|[x] Done: TV <b>Mounting</b>' && !card.querySelector('.svc b') && lis[2].querySelector('.top .small-text').textContent === 'Photos in for 2 of 5 services', 'home: photos listed service by service, names as text: ' + svc.join('|'));
+  ok(lis[2].querySelector('p.how a').getAttribute('href') === 'mailto:support@handymanmarketingpros.com' && lis[2].querySelector('p.how').textContent.includes('support@handymanmarketingpros.com and tell us which service'), 'home: our support address is a link');
+  ok(Array.from(card.querySelectorAll('.done li')).map(li => li.textContent).join('|') === 'Done: Hero photo|Done: Google Business Profile access|Done: Facebook page link' && card.querySelectorAll('.done li svg').length === 3 && p.d.querySelectorAll('h2.out').length === 0 && !p.text().includes('Your next best step'), 'home: what we have is ticked in the same card, and the general sections are gone');
+  ok(p.text().includes('3 scheduled, 1 being written, 1 published') && p.d.querySelectorAll('.tiles li').length === 3, 'home: the rest of the page is unchanged for a checklist client');
+  p = await open('/index.html', '/', '?k=' + code, two(withList({ done: ['Hero photo', 'FAQs', 'Pricing', 'Photos for each service'], need: [] }), postsData));
+  ok(p.d.querySelector('.hero h1').textContent === 'Hi Joe, you’re set up for success.' && p.d.querySelector('.hero .lede').textContent.startsWith('Every step is done.'), 'home: with every step done, the greeting says so: ' + p.d.querySelector('.hero h1').textContent);
+  ok(!p.err && p.d.querySelector('.hero .progress').textContent === '4 of 4 steps doneAll done' && p.d.querySelector('main > section h2').textContent === 'You’re set up for success' && p.d.querySelectorAll('main > section .done li').length === 4 && !p.d.querySelector('.checks'), 'home: once everything is in, every item is ticked');
+  p = await open('/index.html', '/', '?k=' + code, two(withList({ done: 'x', need: [null, 7, '  ', { why: 'no title' }] }), postsData));
+  ok(!p.err && !p.d.querySelector('.checks') && p.d.querySelector('.hero .progress').textContent.includes('Coming soon') && p.text().includes('Set yourself up for success'), 'home: an empty or broken checklist falls back to the normal page');
+
+  // When we have drafted something for them, the checklist item opens it instead of asking them to write.
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'setup', setup: { services: ['x'], parts: ['faqs'] } }), { checklist: sam }), postsData));
+  { const rows = Array.from(p.d.querySelectorAll('main > section .checks > li'));
+    const btn = rows[0].querySelector('a.btn');
+    ok(!p.err && btn && btn.textContent === 'Review your drafted FAQs' && btn.getAttribute('href') === '/business/?k=' + code && rows[0].querySelector('p.how').textContent.startsWith('To make it easy, we drafted some for you. Edit them or approve them as they are.') && !rows[0].textContent.includes('How to do it') && !rows[1].querySelector('a.btn') && rows[1].textContent.includes('How to do it'), 'home: an item with drafts waiting opens them; the others still say how to send'); }
+
+  // Your links: the client's own review link, and the page request form for Pro plan clients only.
+  const tile = (pg, i) => pg.d.querySelectorAll('.tiles li')[i];
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'none' }), { pro: true, links: { review: 'https://g.page/r/TESTREVIEWLINK/review', page_request: 'https://handymanmarketingpros.com/page-request/' } }), postsData));
+  let copied = null; p.w.navigator.clipboard = { writeText: (t) => { copied = t; return Promise.resolve(); } };
+  const rv = tile(p, 1), copyBtn = rv.querySelector('button');
+  copyBtn.click(); await tick();
+  ok(!p.err && rv.querySelector('a.link-text').getAttribute('href') === 'https://g.page/r/TESTREVIEWLINK/review' && rv.querySelector('a.link-text').textContent === 'g.page/r/TESTREVIEWLINK/review' && copied === 'https://g.page/r/TESTREVIEWLINK/review' && copyBtn.textContent === 'Copied', 'home: review link is shown and the button copies it' + (p.err ? ' ' + p.err.stack : ''));
+  ok(tile(p, 2).querySelector('a.btn').getAttribute('href') === 'https://handymanmarketingpros.com/page-request/' && tile(p, 2).querySelector('a.btn').textContent === 'Request a page' && !tile(p, 2).classList.contains('locked'), 'home: Pro plan clients can open the page request form');
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'none' }), { pro: false, links: { review: 'javascript:alert(1)', page_request: 'https://handymanmarketingpros.com/page-request/' } }), postsData));
+  ok(!p.err && tile(p, 2).classList.contains('locked') && !tile(p, 2).querySelector('a') && tile(p, 2).textContent.includes('Available when you upgrade your plan') && !tile(p, 1).querySelector('a, button') && tile(p, 1).textContent.includes('Coming soon'), 'home: page requests are locked for other plans, and a bad review link is not shown');
+  p = await open('/index.html', '/', '?k=' + code, two(joe({ state: 'done', submitted_on: '2026-12-01' }), postsData));
+  ok(p.d.querySelector('main > section').textContent.includes('Your next best step') && !p.text().includes('Start here') && p.text().includes('Business details signed off Dec 1') && p.d.querySelectorAll('.need li').length === 1, 'home: after sign-off');
+  p = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res({ first_name: 'Ann', business_name: 'Ann Co', business: { state: 'preparing' }, posts: { available: false }, links: {} }) : res({ state: 'not_yet' }));
+  ok(!p.err && p.text().includes('looking up Ann Co') && p.text().includes('Once your site is underway') && p.text().includes('Opens once your site is underway'), 'home: brand-new client before the site build');
+  p = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : res({}, 500));
+  ok(!p.err && p.text().includes('here’s your marketing in one place') && p.text().includes('Once your site is underway'), 'home: still loads if the posts list fails');
+  p = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res({ locked: true, first_name: 'Joe', business_name: 'Sample Home Services', business: { state: 'todo' } }) : res({ state: 'locked' }));
+  ok(!p.err && open.went === '/business/?k=' + code && p.text().includes('Finish your setup first') && !p.d.querySelector('nav') && !p.text().includes('project posts') && p.d.querySelector('a.btn').getAttribute('href') === '/business/?k=' + code, 'home: locked until onboarding is sent, and sends them there');
+  // Resource hub: picks for this client first, topics to browse, and a search across everything.
+  { const lib = { groups: [{ key: 'google', label: 'Google and reviews' }, { key: 'pricing', label: 'Pricing and estimates' }, { key: 'empty', label: 'Nothing in here' }],
+      for_you: [{ id: 3, note: 'Helps with: FAQs' }, { id: 1, note: 'The best thing you can do after launch' }, { id: 999, note: 'gone' }],
+      searches: [{ label: 'Getting more <i>reviews</i>', q: 'reviews' }, { label: 'Pricing your jobs', q: 'pricing' }, { label: 'Your newsletter', q: 'newsletter' }, { label: 'Same again', q: ' Reviews ' }, { label: '', q: 'faq' }, null,
+                 { label: 'Hourly rate', q: 'hourly' }, { label: 'Calculators', q: 'calculator' }, { label: 'FAQs', q: 'faq' }, { label: 'Episodes', q: 'episode' }, { label: 'Asking customers', q: 'ask' }, { label: 'Prices', q: 'prices' }, { label: 'Fast', q: 'fast' }, { label: 'Building', q: 'build' }],
+      items: [{ id: 1, title: 'How To Build Google <b>Reviews</b>', url: 'https://handymanmarketingpros.com/get-reviews/', type: 'article', about: 'Ask every happy customer.', find: 'ask every happy customer. then follow up. reviews google business profile reputation', groups: ['google'] },
+              { id: 2, title: 'Handyman Pricing Calculator', url: 'https://handymanmarketingpros.com/resources/pricing-calculator/', type: 'tool', about: 'Work out your hourly rate.', groups: ['pricing'] },
+              { id: 3, title: 'How to Quickly Create FAQs', url: 'https://handymanmarketingpros.com/create-faqs-for-website-and-ai/', type: 'guide', about: 'A fast way to write FAQs.', groups: [] },
+              { id: 4, title: 'Bad link', url: 'javascript:alert(1)', type: 'article', about: '', groups: ['google'] },
+              { id: 5, title: 'handyman pricing calculator', url: 'https://handymanmarketingpros.com/dupe/', type: 'tool', about: 'Same piece listed twice.', groups: ['pricing'] }]
+        .concat(Array.from({ length: 9 }, (_, i) => ({ id: 100 + i, title: 'Episode ' + (i + 1) + ': pricing your jobs', url: 'https://www.youtube.com/watch?v=x' + i, type: 'podcast', about: 'A handyman on how he prices.', groups: ['pricing'] }))) };
+    const three = (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res(lib) : res(postsData);
+    p = await open('/index.html', '/', '?k=' + code, three);
+    const hub = p.d.getElementById('hub'), cards = () => Array.from(hub.querySelectorAll('.tiles.res li')), chip = (label) => Array.from(hub.querySelectorAll('.hub-chip')).find(b => b.textContent === label);
+    const type = (v) => { const box = p.d.getElementById('hub-q'); box.value = v; box.dispatchEvent(new p.w.Event('input', { bubbles: true })); };
+    ok(!p.err && Array.from(hub.querySelectorAll('.hub-chip')).map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|') === 'For you right now*|Google and reviews|Pricing and estimates|Everything', 'hub: topics to browse, starting on the picks for this client; an empty topic is left out' + (p.err ? ' ' + p.err.stack : ''));
+    ok(cards().length === 2 && cards()[0].textContent === 'GuideHow to Quickly Create FAQsHelps with: FAQs' && cards()[1].querySelector('a').getAttribute('href') === 'https://handymanmarketingpros.com/get-reviews/' && cards()[1].querySelector('a').getAttribute('rel') === 'noopener noreferrer' && !hub.querySelector('.res b'), 'hub: the picks say why they were picked, titles as text, missing ones skipped: ' + cards().map(c => c.textContent).join(' / '));
+    chip('Pricing and estimates').click();
+    ok(cards().length === 6 && cards()[0].textContent.startsWith('ToolHandyman Pricing Calculator') && hub.querySelector('.hub-foot').textContent.startsWith('Showing 6 of 10') && chip('Pricing and estimates').getAttribute('aria-pressed') === 'true', 'hub: a topic shows its first six, with the duplicate listed once: ' + hub.querySelector('.hub-foot').textContent);
+    hub.querySelector('.hub-foot button').click();
+    ok(cards().length === 10 && !hub.querySelector('.hub-foot button') && hub.querySelector('.hub-foot').textContent === 'Showing 10 of 10', 'hub: Show more reveals the rest');
+    chip('Everything').click();
+    ok(hub.querySelector('.hub-foot').textContent.startsWith('Showing 6 of 12') && !cards().some(c => c.textContent.includes('Bad link')), 'hub: everything is browsable, unsafe links never listed');
+    type('google reviews');
+    ok(cards().length === 1 && cards()[0].querySelector('a').textContent === 'How To Build Google <b>Reviews</b>' && !hub.querySelector('.hub-chip[aria-pressed="true"]'), 'hub: search looks across everything, whatever topic was open');
+    type('zzzz');
+    ok(cards().length === 0 && hub.querySelector('.hub-foot .note').textContent.includes('Nothing matches “zzzz”') && hub.querySelector('.hub-foot a').getAttribute('href') === 'mailto:support@handymanmarketingpros.com', 'hub: no match says so and offers help');
+    chip('For you right now').click();
+    ok(cards().length === 2 && p.d.getElementById('hub-q').value === '', 'hub: picking a topic clears the search');
+    // Suggested searches: what clients ask us most, offered under the search box.
+    const asks = () => Array.from(hub.querySelectorAll('.hub-ask')), ask = (label) => asks().find(b => b.textContent === label);
+    ok(asks().map(b => b.textContent).join('|') === 'Getting more <i>reviews</i>|Pricing your jobs|Hourly rate|Calculators|FAQs|Episodes|Asking customers|Prices|More ideas' && !hub.querySelector('.hub-ask i') && hub.querySelector('.hub-asks p').textContent === 'Other handymen ask us about', 'hub: suggested searches as text, eight at first; one that finds nothing, a repeat and a blank are left out: ' + asks().map(b => b.textContent).join('|'));
+    ok(hub.querySelector('.hub-asks').compareDocumentPosition(hub.querySelector('.hub-chips')) & 4, 'hub: suggestions sit above the topics');
+    ask('Pricing your jobs').click();
+    ok(p.d.getElementById('hub-q').value === 'pricing' && cards().length === 6 && cards()[0].textContent.startsWith('ToolHandyman Pricing Calculator') && hub.querySelector('.hub-foot').textContent.startsWith('Showing 6 of 10') && ask('Pricing your jobs').getAttribute('aria-pressed') === 'true' && ask('Calculators').getAttribute('aria-pressed') === 'false' && !hub.querySelector('.hub-chip[aria-pressed="true"]') && !hub.querySelector('.hub-for').hidden && hub.querySelector('.hub-for').textContent === '10 results for “pricing”', 'hub: tapping a suggestion fills the search box and shows what it finds: ' + hub.querySelector('.hub-for').textContent);
+    ask('More ideas').click();
+    ok(asks().map(b => b.textContent).slice(8).join('|') === 'Fast|Building' && !ask('More ideas') && ask('Pricing your jobs').getAttribute('aria-pressed') === 'true', 'hub: More ideas shows the rest: ' + asks().map(b => b.textContent).slice(8).join('|'));
+    type('follow up');
+    ok(cards().length === 1 && cards()[0].querySelector('a').getAttribute('href') === 'https://handymanmarketingpros.com/get-reviews/' && !hub.querySelector('.hub-ask[aria-pressed="true"]'), 'hub: search also reads the full summary and topic words the card does not show');
+    type('eview');
+    ok(cards().length === 0 && hub.querySelector('.hub-for').hidden && hub.querySelector('.hub-foot .note').textContent.includes('or one of the ideas above'), 'hub: a word is matched from its start, not its middle, and no match points at the ideas');
+    type('pric');
+    ok(cards().length === 6 && cards()[0].textContent.startsWith('ToolHandyman Pricing Calculator') && hub.querySelector('.hub-foot').textContent.startsWith('Showing 6 of 10'), 'hub: results appear while a word is still being typed');
+    type('prices');
+    ok(cards().length === 6 && cards()[0].textContent.startsWith('PodcastEpisode') && ask('Prices').getAttribute('aria-pressed') === 'true', 'hub: a typed search that equals a suggestion marks it: ' + (cards()[0] && cards()[0].textContent));
+    type('Reviews!');
+    ok(cards().length === 1 && ask('Getting more <i>reviews</i>').getAttribute('aria-pressed') === 'true', 'hub: capitals and punctuation do not matter');
+    chip('Everything').click();
+    ok(!hub.querySelector('.hub-ask[aria-pressed="true"]') && p.d.getElementById('hub-q').value === '' && hub.querySelector('.hub-for').hidden, 'hub: picking a topic un-marks the suggestion and drops the results line');
+    { const noAsk = Object.assign({}, lib); delete noAsk.searches;
+      const q = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res(noAsk) : res(postsData));
+      ok(!q.err && !q.d.querySelector('.hub-asks') && q.d.querySelectorAll('#hub .tiles.res li').length === 2, 'hub: with no suggestions the hub looks as before'); }
+    p = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res({}, 500) : res(postsData));
+    ok(!p.err && p.text().includes('3 scheduled, 1 being written, 1 published') && p.d.querySelector('#hub .note').textContent.includes('couldn’t load the resources') && p.d.querySelector('.hub-search').style.display === 'none', 'hub: if the resources fail to load, the rest of Home is unaffected'); }
+
+  // Clients with email marketing set up get their newsletter hub and a "send a review request" page.
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'none' }), { pro: true, links: { review: 'https://g.page/r/abc/review', page_request: 'https://handymanmarketingpros.com/page-request/', newsletter_hub: 'https://marketing.samplehandyman.com/', review_request: 'https://marketing.samplehandyman.com/review-request' } }), postsData));
+  { const tiles = Array.from(p.d.querySelectorAll('.tiles li')), names = tiles.map(li => li.querySelector('h3').textContent).join('|');
+    const send = tiles[1].querySelector('a.btn'), hub = tiles[2].querySelector('a.btn');
+    ok(!p.err && names === 'Share a finished job|Ask for a review|Your monthly newsletter|Add a service or city page', 'home: a client with a marketing hub gets a newsletter tile: ' + names + (p.err ? ' ' + p.err.stack : ''));
+    ok(send && send.textContent === 'Send a review request' && send.getAttribute('href') === 'https://marketing.samplehandyman.com/review-request' && send.getAttribute('rel') === 'noopener noreferrer' && tiles[1].querySelector('button').textContent === 'Copy link' && tiles[1].textContent.includes('we send the request for you'), 'home: the review tile can send the request for them, and still has the link to copy');
+    ok(hub && hub.textContent === 'Open newsletter hub' && hub.getAttribute('href') === 'https://marketing.samplehandyman.com/' && hub.getAttribute('target') === '_blank', 'home: the newsletter tile opens their hub'); }
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'none' }), { pro: true, links: { newsletter_hub: 'javascript:alert(1)', review_request: 'http://marketing.example.com/review-request' } }), postsData));
+  ok(!p.err && p.d.querySelectorAll('.tiles li').length === 3 && !Array.from(p.d.querySelectorAll('.tiles a')).some(a => /\/\/marketing\.|javascript/.test(a.getAttribute('href'))), 'home: hub links that are not plain https are never shown');
+
+  p = await open('/results/index.html', '/results/', '?k=' + code, () => res({ locked: true, first_name: 'Joe', business: { state: 'todo' } }));
+  ok(!p.err && open.went === '/business/?k=' + code && p.text().includes('Finish your setup first') && !p.d.querySelector('nav'), 'results: locked until onboarding is sent');
+  p = await open('/index.html', '/', '', () => res({}));
+  ok(p.calls.length === 0 && p.text().includes('This link isn’t working') && !p.d.querySelector('nav'), 'home: no code, no request, no menu');
+  p = await open('/index.html', '/', '?k=' + code, () => res({ error: 'not_found' }, 404));
+  ok(p.text().includes('This link isn’t working'), 'home: unknown code');
+  p = await open('/index.html', '/', '?k=' + code, () => res({}, 500));
+  ok(p.text().includes('We couldn’t load your page') && p.d.querySelector('button.btn'), 'home: server error offers a retry');
+
+  const today = new Date(), iso = d => d.toISOString().slice(0, 10);
+  const recent = iso(new Date(today.getTime() - 20 * 864e5)), longAgo = iso(new Date(today.getTime() - 700 * 864e5));
+  p = await open('/results/index.html', '/results/', '?k=' + code, () => res(Object.assign(joe({ state: 'done', submitted_on: recent }), { client_since: recent })));
+  ok(!p.err && p.text().includes('Your foundation is going in.') && p.text().includes('SEO is a marathon, not a sprint') && p.d.querySelector('nav [aria-current="page"]').textContent === 'Results', 'results: new client sees what to expect' + (p.err ? ' ' + p.err.stack : ''));
+  ok(p.d.querySelectorAll('.tiles li').length === 3 && p.d.querySelectorAll('.what-rows li').length === 3 && p.text().includes('Getting more spam calls?') && p.text().includes('Need leads right away?'), 'results: the mockup sections are present');
+  ok(Array.from(p.d.querySelectorAll('.tiles a')).map(a => a.textContent).join('|') === 'Share a finished job', 'results: working links where we have them');
+  p = await open('/results/index.html', '/results/', '?k=' + code, () => res({ first_name: 'Sam', business_name: 'Dynamic', client_since: longAgo, business: { state: 'none' },
+    posts: { available: true, counts: { sent: 30, published: 23, scheduled: 7 }, client: {}, links: { send_project: 'https://handymanmarketingpros.com/upload' } }, links: {} }));
+  ok(p.text().includes('Your numbers are on their way here.') && !p.text().includes('foundation is going in') && !p.text().includes('A new site starts at the bottom') && p.text().includes('You’ve sent 30 so far.'), 'results: a long-standing client is not told their site is new');
+  ok(!p.text().includes('monthly report we email you'), 'results: no mention of the monthly report for a client who does not get one');
+  p = await open('/results/index.html', '/results/', '?k=' + code, () => res({ first_name: 'Sam', business_name: 'Dynamic', client_since: longAgo, monthly_report: true, business: { state: 'none' }, posts: { available: false }, links: {} }));
+  ok(!p.err && p.text().includes('Until then, your numbers are in the monthly report we email you.'), 'results: clients who get the monthly report are pointed to it');
+  p = await open('/results/index.html', '/results/', '', () => res({}));
+  ok(p.text().includes('This link isn’t working'), 'results: needs a code');
+
+  // the old onboarding address forwards to the new one, keeping the code
+  const old = fs.readFileSync(repo + '/onboarding/index.html', 'utf8');
+  ok(old.includes("window.location.replace('/business/' + window.location.search)"), 'old onboarding address forwards to Your business');
+
+  // every page must point at the current stylesheet and script, or browsers show a new page with an old look
+  const sha = f => require('crypto').createHash('sha1').update(fs.readFileSync(repo + '/assets/' + f)).digest('hex').slice(0, 10);
+  for (const page of ['/index.html', '/results/index.html']) {
+    const h = fs.readFileSync(repo + page, 'utf8');
+    ok(h.includes('href="/assets/portal.css?v=' + sha('portal.css') + '"') && h.includes('src="/assets/portal.js?v=' + sha('portal.js') + '"'), page + ': stylesheet and script are stamped with their current version (run stamp.py)');
+  }
+
+  console.log('\n' + pass + ' passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})();

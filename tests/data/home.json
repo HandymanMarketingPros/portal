@@ -1,0 +1,99 @@
+{
+ "pro": true,
+ "locked": false,
+ "first_name": "Sam",
+ "business_name": "Sample Handyman Co.",
+ "client_since": "2024-02-04",
+ "monthly_report": true,
+ "links": {
+  "review": "https://g.page/r/TESTREVIEWLINK/review",
+  "page_request": "https://handymanmarketingpros.com/page-request/",
+  "newsletter_hub": "https://marketing.samplehandyman.com/",
+  "review_request": "https://marketing.samplehandyman.com/review-request"
+ },
+ "posts": {
+  "available": true
+ },
+ "business": {
+  "state": "setup",
+  "setup": {
+   "parts": [
+    "faqs"
+   ]
+  }
+ },
+ "checklist": {
+  "done": [
+   "Hero photo",
+   "Google Business Profile access",
+   "Facebook page link",
+   "Website connected to your CRM",
+   "Customer email list"
+  ],
+  "need": [
+   {
+    "key": "service_photos",
+    "title": "Show your own work on every service page",
+    "why": "Real photos of your own jobs beat stock photos every time, because they show homeowners the work is yours. Phone photos are fine, and before-and-after pairs work best.",
+    "how": "Email your photos to support@handymanmarketingpros.com and tell us which service each one is for. Send a few at a time, as you finish jobs.",
+    "resource": {
+     "url": "https://handymanmarketingpros.com/3-tips/",
+     "type": "article",
+     "title": "3 Tips For Taking Better Project Photos For Your Handyman Business"
+    },
+    "photos_have": [
+     "Assisted Living Modifications",
+     "Doors",
+     "Fixture Repair, Installation & Replacement",
+     "Gutter Cleaning",
+     "Home Repairs & Renovations",
+     "Junk & Trash Removal",
+     "Landscape Irrigation",
+     "Light Plumbing",
+     "Residential Property Maintenance",
+     "TV Mounting"
+    ],
+    "photos_need": [
+     "Appliance Installation",
+     "Cabinet Floor Replacement",
+     "Caulking",
+     "Ceiling Fan Installation",
+     "Dryer Vent Cleaning",
+     "Drywall Repair",
+     "Electrical",
+     "Fencing",
+     "Furniture Assembly",
+     "Gate Repair",
+     "Home Security",
+     "Painting",
+     "Picture, Art, and Mirror Hanging",
+     "Trim Carpentry"
+    ]
+   },
+   {
+    "key": "faqs",
+    "title": "Answer your customers’ top questions before they call",
+    "time": "About 10 minutes",
+    "why": "The questions customers ask you every week, answered in your words: how soon you can come out, whether estimates are free, how to pay, plus a couple for each service. They go on your website, where they help homeowners decide to call and help Google and AI tools like ChatGPT recommend you.",
+    "how": "Reply to any email from us with your questions and answers.",
+    "resource": {
+     "url": "https://handymanmarketingpros.com/create-faqs-for-website-and-ai/",
+     "type": "guide",
+     "title": "How to Quickly Create FAQs for Your Website and AI Receptionist/AI Chatbot"
+    }
+   },
+   {
+    "key": "pricing",
+    "title": "Show a “Starting at” price for each service",
+    "time": "About 10 minutes",
+    "why": "Homeowners look for pricing before they call, and showing it saves you from tire-kickers. A “Starting at” price is the least you’d charge for that kind of job, so it never boxes you in.",
+    "how": "Reply to any email from us with one number per service. Rough numbers are fine, and you can change them any time.",
+    "resource": {
+     "url": "https://handymanmarketingpros.com/resources/pricing-calculator/",
+     "type": "tool",
+     "title": "Handyman Pricing Calculator"
+    }
+   }
+  ]
+ }
+}

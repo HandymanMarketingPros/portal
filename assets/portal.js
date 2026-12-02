@@ -52,8 +52,23 @@
   function show(active, content, withMenu, businessName) {
     var app = document.getElementById('app');
     while (app.firstChild) { app.removeChild(app.firstChild); }
+    // Keyboard and screen-reader users can jump past the menu to the page itself.
+    app.appendChild(el('a', { class: 'skip', href: '#main' }, 'Skip to content'));
     app.appendChild(header(active, withMenu !== false, businessName));
     (Array.isArray(content) ? content : [content]).forEach(function (node) { if (node) { app.appendChild(node); } });
+    var main = app.querySelector('main');
+    if (main) { main.id = 'main'; main.setAttribute('tabindex', '-1'); }
+  }
+
+  // fetch that gives up after 20 seconds, so a stalled connection ends in "Try again" instead of loading forever.
+  function timed(url, opts, ms) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? window.setTimeout(function () { ctl.abort(); }, ms || 20000) : null;
+    var o = {};
+    Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; });
+    if (ctl) { o.signal = ctl.signal; }
+    var done = function () { if (timer) { window.clearTimeout(timer); } };
+    return fetch(url, o).then(function (res) { done(); return res; }, function (e) { done(); throw e; });
   }
   function soon(text) { return el('span', { class: 'pill soon' }, text || 'Coming soon'); }
   function footer(businessName) {
@@ -117,7 +132,7 @@
 
   window.HMP = {
     code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
-    soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go,
+    soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go, timed: timed,
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT
   };
 })();
