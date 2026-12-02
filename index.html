@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=07e529a3df">
+<link rel="stylesheet" href="/assets/portal.css?v=8118c386d7">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -94,23 +94,38 @@
   };
 
   // One step for the client: what it is, what it does for them, how to do it, and a resource of ours that helps.
-  function needRow(n, first, parts) {
+  function needRow(n, first, parts, open) {
     var drafted = parts.indexOf(n.key) > -1 ? DRAFTED[n.key] : null;
     var photos = n.have.length + n.want.length;
     var side = photos ? 'Photos in for ' + n.have.length + ' of ' + photos + ' services' : n.time;
+    var svc = function (list, on) {
+      return el('ul', { class: 'svc' }, list.map(function (t) { return el('li', { class: on ? 'on' : null }, [box(on, true), el('span', null, [said(on), t])]); }));
+    };
+    // The title and how long it takes always show. Everything else opens on a tap, so the list reads as a list.
     return el('li', null, [
       box(false),
       el('div', { class: 'check-body' }, [
         first ? el('span', { class: 'tag' }, 'Start here') : null,
-        el('div', { class: 'top' }, [el('h3', null, [said(false), n.title]), side ? el('span', { class: 'small-text' }, side) : null]),
-        n.why ? el('p', null, n.why) : null,
-        photos ? el('ul', { class: 'svc' }, n.want.map(function (t) { return el('li', null, [box(false, true), el('span', null, [said(false), t])]); })
-          .concat(n.have.map(function (t) { return el('li', { class: 'on' }, [box(true, true), el('span', null, [said(true), t])]); }))) : null,
-        drafted ? el('p', { class: 'how' }, drafted.how)
-                : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
-        drafted ? el('a', { class: 'btn', href: H.href('/business/') }, drafted.button) : null,
-        n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
-          (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
+        el('details', { class: 'step', open: open ? '' : null }, [
+          el('summary', null, el('div', { class: 'top' }, [
+            el('h3', null, [said(false), n.title]),
+            el('span', { class: 'step-side' }, [side ? el('span', { class: 'small-text' }, side) : null, el('span', { class: 'hint', 'aria-hidden': 'true' })])
+          ])),
+          el('div', { class: 'step-body' }, [
+            n.why ? el('p', null, n.why) : null,
+            // Services still missing a photo are the to-do; the ones already covered stay out of the way.
+            n.want.length ? svc(n.want, false) : null,
+            n.have.length ? el('details', { class: 'covered' }, [
+              el('summary', null, n.have.length === 1 ? 'Show the 1 service already covered' : 'Show the ' + n.have.length + ' services already covered'),
+              svc(n.have, true)
+            ]) : null,
+            drafted ? el('p', { class: 'how' }, drafted.how)
+                    : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
+            drafted ? el('a', { class: 'btn', href: H.href('/business/') }, drafted.button) : null,
+            n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
+              (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
+          ])
+        ])
       ])
     ]);
   }
@@ -123,10 +138,10 @@
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
         el('h2', { class: 'big' }, open ? 'Set yourself up for success' : 'You’re set up for success'),
         el('p', { class: 'muted', style: 'font-size:17px' }, open
-          ? 'Each step makes your marketing work harder for you. For each one: what it does for you, how to do it, and a guide that makes it easier.'
+          ? (open > 1 ? 'Tap a step to see what it does for you and how to do it.' : 'What it does for you and how to do it.')
           : 'Every step on your list is done. Nice work.')
       ]),
-      open ? el('ul', { class: 'checks' }, list.need.map(function (n, i) { return needRow(n, i === 0 && open > 1, parts); })) : null,
+      open ? el('ul', { class: 'checks' }, list.need.map(function (n, i) { return needRow(n, i === 0 && open > 1, parts, i === 0); })) : null,
       list.done.length ? el('div', { class: 'sec', style: 'gap:12px' }, [
         el('h3', { class: 'label' }, 'Already done'),
         el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
@@ -143,7 +158,7 @@
     return el('section', { class: 'hero', 'aria-label': 'Where you stand' }, el('div', { class: 'wrap' }, [
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you’re ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' from getting the most out of your marketing.' : 'you’re set up for success.'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, your project posts, your links and guides picked for you.'
-        : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls. Each one shows what it does for you and exactly how to do it.'
+        : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls.'
                             : 'Every step is done. Your project posts, your links, your results and guides picked for you are all below.')),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
       list
@@ -380,7 +395,9 @@
     ]);
   }
 
-  var HUB_FIRST = 6, HUB_MORE = 12, ASK_FIRST = 8;
+  var HUB_FIRST = 6, HUB_MORE = 12;
+  // Suggested searches shown before "More ideas": fewer on a phone, where each one takes a row.
+  var ASK_FIRST = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 4 : 8;
 
   // "Google Reviews!" -> ['google', 'reviews']
   function tokens(s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
@@ -415,10 +432,19 @@
         return g && text(g.key) && text(g.label) && all.some(function (it) { return it.groups.indexOf(g.key) > -1; });
       }).map(function (g) { return { key: text(g.key), label: text(g.label) }; }))
       .concat([{ key: '*all', label: 'Everything' }]);
-    var view = { group: groups[0].key, shown: HUB_FIRST, q: '' };
+    // With picks to show, the topic buttons wait behind "Browse by topic"; with none, they are the way in.
+    var view = { group: groups[0].key, shown: HUB_FIRST, q: '', browse: !forYou.length };
 
     var chips = el('div', { class: 'hub-chips', role: 'group', 'aria-label': 'Browse by topic' });
     var forLine = el('p', { class: 'small-text hub-for' });
+    var picked = el('h3', { class: 'label' }, 'Picked for you');
+    var browse = el('button', { type: 'button', class: 'hub-browse' });
+    browse.addEventListener('click', function () {
+      view.browse = !view.browse;
+      if (!view.browse && forYou.length) { view.group = '*you'; }
+      view.q = ''; box.value = ''; view.shown = HUB_FIRST; draw();
+    });
+    var mode = el('div', { class: 'hub-mode' }, [picked, browse]);
     var list = el('ul', { class: 'tiles res' });
     var foot = el('div', { class: 'hub-foot' });
     var status = el('p', { class: 'sr', role: 'status' });
@@ -480,6 +506,11 @@
     function draw() {
       var found = matches(), searching = !!tokens(view.q).length;
       drawAsks();
+      chips.hidden = !view.browse;
+      picked.hidden = searching || view.browse || view.group !== '*you';
+      browse.hidden = !forYou.length;
+      browse.textContent = view.browse ? 'Hide topics' : 'Browse by topic';
+      browse.setAttribute('aria-expanded', String(view.browse));
       forLine.hidden = !(searching && found.length);
       forLine.textContent = found.length + (found.length === 1 ? ' result' : ' results') + ' for “' + view.q.trim() + '”';
       chips.replaceChildren.apply(chips, groups.map(function (g) {
@@ -505,7 +536,7 @@
       status.textContent = found.length + (found.length === 1 ? ' resource' : ' resources');
     }
     box.addEventListener('input', function () { view.q = box.value; view.shown = HUB_FIRST; draw(); });
-    body.replaceChildren.apply(body, [askRow, chips, forLine, list, foot, status].filter(Boolean));
+    body.replaceChildren.apply(body, [askRow, mode, chips, forLine, list, foot, status].filter(Boolean));
     draw();
   }
 

@@ -80,6 +80,9 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
   ok(guide && guide.textContent === 'Guide: How to Quickly Create <b>FAQs</b>' && guide.getAttribute('href') === 'https://handymanmarketingpros.com/create-faqs-for-website-and-ai/' && guide.getAttribute('target') === '_blank' && guide.getAttribute('rel') === 'noopener noreferrer' && !lis[0].querySelector('a.more b') && !lis[1].querySelector('a.more') && lis[2].querySelector('a.more').textContent.startsWith('Article: '), 'home: each item links one of our resources, as text, and unsafe links are dropped');
   const svc = Array.from(card.querySelectorAll('.svc li')).map(li => (li.querySelector('.box.on') ? '[x] ' : '[ ] ') + li.textContent);
   ok(svc.join('|') === '[ ] To do: Caulking|[ ] To do: Drywall Repair|[ ] To do: Painting|[x] Done: Doors|[x] Done: TV <b>Mounting</b>' && !card.querySelector('.svc b') && lis[2].querySelector('.top .small-text').textContent === 'Photos in for 2 of 5 services', 'home: photos listed service by service, names as text: ' + svc.join('|'));
+  { const steps = Array.from(card.querySelectorAll('details.step')), cov = card.querySelector('details.covered');
+    ok(steps.length === 3 && steps[0].hasAttribute('open') && !steps[1].hasAttribute('open') && !steps[2].hasAttribute('open') && steps.every(d => d.querySelector('summary h3') && d.querySelector('.step-body')) && !steps[1].querySelector('summary p'), 'home: only the first step is open; the others show their title and time until tapped');
+    ok(cov && !cov.hasAttribute('open') && cov.querySelector('summary').textContent === 'Show the 2 services already covered' && cov.querySelectorAll('.svc li.on').length === 2 && card.querySelectorAll('details.step > .step-body > .svc li').length === 3, 'home: services still missing a photo are listed; the covered ones are tucked away: ' + (cov && cov.querySelector('summary').textContent)); }
   ok(lis[2].querySelector('p.how a').getAttribute('href') === 'mailto:support@handymanmarketingpros.com' && lis[2].querySelector('p.how').textContent.includes('support@handymanmarketingpros.com and tell us which service'), 'home: our support address is a link');
   ok(Array.from(card.querySelectorAll('.done li')).map(li => li.textContent).join('|') === 'Done: Hero photo|Done: Google Business Profile access|Done: Facebook page link' && card.querySelectorAll('.done li svg').length === 3 && p.d.querySelectorAll('h2.out').length === 0 && !p.text().includes('Your next best step'), 'home: what we have is ticked in the same card, and the general sections are gone');
   ok(p.text().includes('3 scheduled, 1 being written, 1 published') && p.d.querySelectorAll('.tiles li').length === 3, 'home: the rest of the page is unchanged for a checklist client');
@@ -130,6 +133,13 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     const type = (v) => { const box = p.d.getElementById('hub-q'); box.value = v; box.dispatchEvent(new p.w.Event('input', { bubbles: true })); };
     ok(!p.err && Array.from(hub.querySelectorAll('.hub-chip')).map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|') === 'For you right now*|Google and reviews|Pricing and estimates|Everything', 'hub: topics to browse, starting on the picks for this client; an empty topic is left out' + (p.err ? ' ' + p.err.stack : ''));
     ok(cards().length === 2 && cards()[0].textContent === 'GuideHow to Quickly Create FAQsHelps with: FAQs' && cards()[1].querySelector('a').getAttribute('href') === 'https://handymanmarketingpros.com/get-reviews/' && cards()[1].querySelector('a').getAttribute('rel') === 'noopener noreferrer' && !hub.querySelector('.res b'), 'hub: the picks say why they were picked, titles as text, missing ones skipped: ' + cards().map(c => c.textContent).join(' / '));
+    { const chipsRow = hub.querySelector('.hub-chips'), browse = hub.querySelector('.hub-browse'), picked = hub.querySelector('.hub-mode .label');
+      ok(chipsRow.hidden && !picked.hidden && picked.textContent === 'Picked for you' && browse.textContent === 'Browse by topic' && browse.getAttribute('aria-expanded') === 'false', 'hub: the picks come first; the topic buttons wait behind Browse by topic');
+      browse.click();
+      ok(!chipsRow.hidden && picked.hidden && browse.textContent === 'Hide topics' && browse.getAttribute('aria-expanded') === 'true' && cards().length === 2, 'hub: Browse by topic shows the topic buttons');
+      browse.click();
+      ok(chipsRow.hidden && !picked.hidden && cards().length === 2, 'hub: Hide topics goes back to the picks');
+      browse.click(); }
     chip('Pricing and estimates').click();
     ok(cards().length === 6 && cards()[0].textContent.startsWith('ToolHandyman Pricing Calculator') && hub.querySelector('.hub-foot').textContent.startsWith('Showing 6 of 10') && chip('Pricing and estimates').getAttribute('aria-pressed') === 'true', 'hub: a topic shows its first six, with the duplicate listed once: ' + hub.querySelector('.hub-foot').textContent);
     hub.querySelector('.hub-foot button').click();
@@ -165,6 +175,9 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     { const noAsk = Object.assign({}, lib); delete noAsk.searches;
       const q = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res(noAsk) : res(postsData));
       ok(!q.err && !q.d.querySelector('.hub-asks') && q.d.querySelectorAll('#hub .tiles.res li').length === 2, 'hub: with no suggestions the hub looks as before'); }
+    { const noPicks = Object.assign({}, lib, { for_you: [] });
+      const q = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res(noPicks) : res(postsData));
+      ok(!q.err && !q.d.querySelector('.hub-chips').hidden && q.d.querySelector('.hub-browse').hidden && q.d.querySelector('.hub-mode .label').hidden && q.d.querySelector('.hub-chip[aria-pressed="true"]').textContent === 'Google and reviews', 'hub: with no picks, the topics are the way in and show straight away'); }
     p = await open('/index.html', '/', '?k=' + code, (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=resources') ? res({}, 500) : res(postsData));
     ok(!p.err && p.text().includes('3 scheduled, 1 being written, 1 published') && p.d.querySelector('#hub .note').textContent.includes('couldn’t load the resources') && p.d.querySelector('.hub-search').style.display === 'none', 'hub: if the resources fail to load, the rest of Home is unaffected'); }
 
