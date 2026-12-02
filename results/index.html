@@ -55,13 +55,13 @@
     var speed = el('section', { class: 'sec' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
         el('h2', { class: 'out' }, 'Three things that speed it up'),
-        el('p', { class: 'muted' }, 'All three come from you. We handle everything after that.')
+        el('p', { class: 'muted' }, 'All three are in your hands. We handle everything after that.')
       ]),
       el('ul', { class: 'tiles cards' }, [
         el('li', null, [
           el('h3', null, 'Project posts'),
           el('p', null, 'Each finished job you send becomes a new page on your site.' + (sent ? ' You’ve sent ' + sent + ' so far.' : '')),
-          form ? el('a', { class: 'more end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project')
+          form ? el('a', { class: 'more end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job')
                : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
         ]),
         el('li', null, [

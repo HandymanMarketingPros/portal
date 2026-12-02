@@ -265,7 +265,7 @@ html,body{margin:0;background:#F5F7FA}
     if (n === 0) {
       return el('div', { class: 'note warn' }, [
         el('strong', null, 'Your queue is empty.'),
-        el('span', null, 'Nothing is lined up to publish. Send us a project to get your next post going.')
+        el('span', null, 'Nothing is lined up to publish. Share a finished job to get your next post going.')
       ]);
     }
     if (n <= 2) {
@@ -326,7 +326,7 @@ html,body{margin:0;background:#F5F7FA}
         el('h1', null, client.first_name ? client.first_name + ', here are your project posts' : 'Your project posts'),
         el('p', { class: 'lede' }, 'Every finished job you send us becomes a page on your website. Each one shows homeowners, and Google, the work you do and where you do it.')
       ]),
-      sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project') : null
+      sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job') : null
     ]));
 
     // Counts

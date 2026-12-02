@@ -74,7 +74,7 @@
   function box(on, small) {
     return el('span', { class: 'box' + (on ? ' on' : '') + (small ? ' sm' : ''), 'aria-hidden': 'true' }, on ? tick('#FFFFFF', small ? 12 : 16) : null);
   }
-  function said(on) { return el('span', { class: 'sr' }, on ? 'Done: ' : 'Still needed: '); }
+  function said(on) { return el('span', { class: 'sr' }, on ? 'Done: ' : 'To do: '); }
 
   // Our support address inside a sentence becomes a link.
   function withMail(t) {
@@ -91,21 +91,21 @@
     faqs: { how: 'We drafted two for each of your services. Check them, fix what\u2019s off and add your own.', button: 'Review your drafted FAQs' }
   };
 
-  // One thing we still need: what it is, why it matters, how to get it to us, and a resource of ours that helps.
+  // One step for the client: what it is, what it does for them, how to do it, and a resource of ours that helps.
   function needRow(n, first, parts) {
     var drafted = parts.indexOf(n.key) > -1 ? DRAFTED[n.key] : null;
     var photos = n.have.length + n.want.length;
-    var side = photos ? 'Have photos for ' + n.have.length + ' of ' + photos + ' services' : n.time;
+    var side = photos ? 'Photos in for ' + n.have.length + ' of ' + photos + ' services' : n.time;
     return el('li', null, [
       box(false),
       el('div', { class: 'check-body' }, [
-        first ? el('span', { class: 'tag' }, 'Needed first') : null,
+        first ? el('span', { class: 'tag' }, 'Start here') : null,
         el('div', { class: 'top' }, [el('h3', null, [said(false), n.title]), side ? el('span', { class: 'small-text' }, side) : null]),
         n.why ? el('p', null, n.why) : null,
         photos ? el('ul', { class: 'svc' }, n.want.map(function (t) { return el('li', null, [box(false, true), el('span', null, [said(false), t])]); })
           .concat(n.have.map(function (t) { return el('li', { class: 'on' }, [box(true, true), el('span', null, [said(true), t])]); }))) : null,
         drafted ? el('p', { class: 'how' }, drafted.how)
-                : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to send it: ')].concat(withMail(n.how))) : null),
+                : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
         drafted ? el('a', { class: 'btn', href: H.href('/business/') }, drafted.button) : null,
         n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
           (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
@@ -119,14 +119,14 @@
     var open = list.need.length;
     return el('section', { class: 'card' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
-        el('h2', { class: 'big' }, open ? 'Here’s what we still need from you' : 'We have everything we need from you'),
+        el('h2', { class: 'big' }, open ? 'Set yourself up for success' : 'You’re set up for success'),
         el('p', { class: 'muted', style: 'font-size:17px' }, open
-          ? 'For each one: why it matters, how to get it to us, and something of ours that makes it easier.'
-          : 'Every item on your list is ticked. Thank you.')
+          ? 'Each step makes your marketing work harder for you. For each one: what it does for you, how to do it, and a guide that makes it easier.'
+          : 'Every step on your list is done. Nice work.')
       ]),
       open ? el('ul', { class: 'checks' }, list.need.map(function (n, i) { return needRow(n, i === 0 && open > 1, parts); })) : null,
       list.done.length ? el('div', { class: 'sec', style: 'gap:12px' }, [
-        el('h3', { class: 'label' }, 'Already taken care of'),
+        el('h3', { class: 'label' }, 'Already done'),
         el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
       ]) : null
     ]);
@@ -134,21 +134,26 @@
 
   /* ---------- hero ---------- */
 
+  // Start a sentence with a capital when nothing comes before it.
+  function cap(on, s) { return on ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
   function hero(first, list) {
     return el('section', { class: 'hero' }, el('div', { class: 'wrap' }, [
-      el('h1', null, first ? 'Hi ' + first + ', here’s where things stand.' : 'Here’s where things stand.'),
-      el('p', { class: 'lede' }, 'This page shows what we still need from you, exactly how to get it to us, and where your project posts stand.'),
+      el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you’re ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' from getting the most out of your marketing.' : 'you’re set up for success.'))),
+      el('p', { class: 'lede' }, !list ? 'Your next steps, your project posts, your links and guides picked for you.'
+        : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls. Each one shows what it does for you and exactly how to do it.'
+                            : 'Every step is done. Your project posts, your links, your results and guides picked for you are all below.')),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
       list
         ? el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [
-              el('span', null, list.done.length + ' of ' + list.total + ' items from you are done'),
+              el('span', null, list.done.length + ' of ' + list.total + ' steps done'),
               el('span', null, list.need.length ? list.need.length + ' to go' : 'All done')
             ]),
             el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.done.length / list.total) + '%' }))
           ])
         : el('div', { class: 'progress' }, [
-            el('div', { class: 'progress-top' }, [el('span', null, 'Your setup checklist'), el('span', null, 'Coming soon')]),
+            el('div', { class: 'progress-top' }, [el('span', null, 'Your steps to success'), el('span', null, 'Coming soon')]),
             el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:0' }))
           ])
     ]));
@@ -161,11 +166,11 @@
     if (todo) {
       return el('section', { class: 'card split' }, [
         el('div', { class: 'col-3' }, [
-          el('span', { class: 'tag' }, 'Needed first'),
+          el('span', { class: 'tag' }, 'Start here'),
           el('h2', { class: 'big' }, 'Sign off your business details'),
           el('p', { class: 'muted', style: 'font-size:17px' }, b.state === 'preparing'
             ? 'We’re looking up ' + (name || 'your business') + ' right now, so you have less to fill in. It will be ready in a minute or two.'
-            : 'We did the homework on ' + (name || 'your business') + ' first. Sign off what’s right and fix what isn’t. We can’t start your site until this is done.'),
+            : 'We did the homework on ' + (name || 'your business') + ' first. Sign off what’s right and fix what isn’t. Your site build starts as soon as you do.'),
           el('p', { class: 'small-text' }, 'Takes about 10 minutes, in one sitting.'),
           el('a', { class: 'btn', href: H.href('/business/') }, 'Get started')
         ]),
@@ -179,12 +184,12 @@
     return el('section', { class: 'card split' }, [
       el('div', { class: 'col-3' }, [
         soon(),
-        el('h2', { class: 'big' }, 'What we need from you next'),
-        el('p', { class: 'muted', style: 'font-size:17px' }, 'This spot will show the one thing holding the most up, and exactly how to get it to us.')
+        el('h2', { class: 'big' }, 'Your next best step'),
+        el('p', { class: 'muted', style: 'font-size:17px' }, 'This spot will show the one step that will do the most for your business right now, and exactly how to do it.')
       ]),
       el('div', { class: 'why' }, [
         el('h3', null, 'For example'),
-        el('p', null, 'Adding us to your Google Business Profile, so we can update it and post your finished projects to Google.')
+        el('p', null, 'Adding us to your Google Business Profile, so we can keep it up to date and post your finished projects to Google for you.')
       ])
     ]);
   }
@@ -195,7 +200,7 @@
     if (!posts || posts.state === 'not_yet' || !posts.counts) {
       return el('section', { class: 'card tight' }, [
         el('h2', null, 'Your project posts'),
-        el('p', { class: 'muted' }, 'Once your site is underway, this is where you send us finished jobs and see when each one is posted.')
+        el('p', { class: 'muted' }, 'Once your site is underway, this is where you share finished jobs and see when each one is posted.')
       ]);
     }
     var c = posts.counts, form = H.projectFormUrl(posts);
@@ -231,13 +236,13 @@
           el('p', { class: 'strong' }, bits.join(', ')),
           el('p', { class: 'muted' }, rule)
         ]),
-        form ? el('a', { class: 'btn btn-quiet', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Send us a project') : null
+        form ? el('a', { class: 'btn btn-quiet', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job') : null
       ]),
       el('div', { class: 'split' }, [
         el('div', { class: 'col-3', style: 'gap:4px;align-items:stretch' }, [
           el('h3', { class: 'label' }, 'Coming up'),
           upcoming.length ? el('ul', { class: 'rows' }, upcoming)
-                          : el('p', { class: 'note', style: 'margin-top:8px' }, 'Nothing is scheduled right now. Send us a finished job and we’ll write it up.')
+                          : el('p', { class: 'note', style: 'margin-top:8px' }, 'Nothing is scheduled right now. Share a finished job and we’ll write it up.')
         ]),
         el('div', { class: 'col-2', style: 'gap:4px' }, [
           el('h3', { class: 'label' }, 'Published'),
@@ -249,7 +254,7 @@
     ]);
   }
 
-  /* ---------- still need from you ---------- */
+  /* ---------- steps, for a client with no checklist yet ---------- */
 
   function stillNeed(b) {
     var items = [];
@@ -261,10 +266,10 @@
       ]));
     }
     items.push(el('li', null, [
-      el('div', { class: 'top' }, [el('h3', null, 'Everything else we’re waiting on'), soon()]),
-      el('p', null, 'Soon this list will show each thing we still need from you, why it matters and how long it takes.')
+      el('div', { class: 'top' }, [el('h3', null, 'Your other steps'), soon()]),
+      el('p', null, 'Soon this list will show each step that helps your marketing, what it does for you and how long it takes.')
     ]));
-    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Still need from you'), el('ul', { class: 'need' }, items)]);
+    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Set yourself up for success'), el('ul', { class: 'need' }, items)]);
   }
 
   /* ---------- your links ---------- */
@@ -298,8 +303,8 @@
       ]),
       el('ul', { class: 'tiles' }, [
         el('li', null, [
-          el('h3', null, 'Send us a project'),
-          el('p', null, 'Photos and a few words about a finished job. We turn it into a page on your site.'),
+          el('h3', null, 'Share a finished job'),
+          el('p', null, 'Send photos and a few words about a job you’re proud of. We turn it into a page on your site.'),
           form ? el('a', { class: 'btn btn-quiet end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Open the project form')
                : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
         ]),
@@ -323,7 +328,7 @@
           el('h3', null, 'Add a service or city page'),
           el('p', null, 'Tell us about one service you want more of, or one town you work in, and we’ll build a page for it.'),
           pageForm ? el('a', { class: 'btn btn-quiet end', href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
-                   : el('span', { class: 'pill soon end' }, 'Not included in your current plan')
+                   : el('span', { class: 'pill soon end' }, 'Available when you upgrade your plan')
         ])
       ]),
       el('p', { class: 'note' }, ['Billing: update your card or download a receipt in the ',
@@ -350,7 +355,7 @@
       chips.push(el('li', null, [tick(), el('span', null, 'Business details signed off' + (H.day(b.submitted_on) ? ' ' + H.day(b.submitted_on) : ''))]));
     }
     chips.push(el('li', { class: 'soon' }, el('span', null, 'Your full checklist is coming soon')));
-    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Already taken care of'), el('ul', { class: 'done' }, chips)]);
+    return el('section', { class: 'sec' }, [el('h2', { class: 'out' }, 'Already done'), el('ul', { class: 'done' }, chips)]);
   }
 
   /* ---------- resource hub ---------- */

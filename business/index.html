@@ -431,7 +431,7 @@ function setup(d){
   var words=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
   META={
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
-    logo:{t:'Your logo',src:'We need this one from you'},
+    logo:{t:'Your logo',src:'Only you have this one'},
     services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, your listings, your reviews and our call':'Tap what you do'},
     details:FAQ_ONLY?{t:'Your questions and answers',src:'Drafted for the '+SERVICES_ALL.length+' services on your site'}
       :{t:'Prices, questions and photos',src:MODE==='setup'?'For the '+SERVICES_ALL.length+' services on your site':'One service at a time'},
@@ -1139,8 +1139,8 @@ function showRecord(d){
     return '<li><strong>'+kinds[k]+'</strong><small>'+esc(plural(sent[k].length,'file','files'))+'</small></li>';
   })));
 
-  h+='<section class="card"><div class="rec-top"><h2 class="rec-h">What we still need from you</h2><span class="pill">Coming soon</span></div>'
-    +'<p class="hint" style="margin-top:0">Soon this will list anything we are waiting on, like access to your Google Business Profile or your domain.</p></section>';
+  h+='<section class="card"><div class="rec-top"><h2 class="rec-h">Set yourself up for success</h2><span class="pill">Coming soon</span></div>'
+    +'<p class="hint" style="margin-top:0">Soon this will list the steps that help your marketing most, like adding us to your Google Business Profile or connecting your domain.</p></section>';
   h+='</main>'+footer(a.business_name||d.business_name);
   privateFor(a.business_name||d.business_name);
   app.innerHTML=h;
@@ -1201,7 +1201,7 @@ function render(focusSel){
         +'<p>Two questions for each of your services, written from what your site already says. Some will be off, so check them. It takes about 10 minutes.</p>'
       :MODE==='setup'
       ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
-        +'<p>We drafted the questions customers ask for each of your services. Set a starting price for each one, fix any answer that\u2019s wrong and add photos where we still need them.</p>'
+        +'<p>We drafted the questions customers ask for each of your services. Set a starting price for each one, fix any answer that\u2019s wrong and add photos where a service doesn\u2019t have one yet.</p>'
       :D.researched
       ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
         +'<p>Wherever we could find an answer on your website, in your reviews or from your call with us, we filled it in. Sign off what\u2019s right and fix what isn\u2019t. Set aside about 10 minutes and do it in one sitting.</p>'
@@ -1318,7 +1318,7 @@ function confirmCard(id){
     var okEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(s.email));
     if(!trim(s.name)||!trim(s.phone)||!okEmail){
       s.editing=true;
-      s.err='We need your business name, a phone number and a working email.';
+      s.err='Add your business name, a phone number and a working email to keep going.';
       save();render();goTo('card-basics');return;
     }
     s.err='';
