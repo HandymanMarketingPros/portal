@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=000e9afac8">
+<link rel="stylesheet" href="/assets/portal.css?v=6cf518720c">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -72,7 +72,15 @@
         guide: https(g.url) && text(g.label) ? { url: https(g.url), label: text(g.label) } : null,
         // a scheduler shown inside the step: only our own booking pages
         embed: /^https:\/\/link\.handymanmarketingpros\.com\/[A-Za-z0-9\/_-]+$/.test(text(n.embed)) ? text(n.embed) : '',
-        ask: text(n.ask), canNone: n.can_say_none === true, note: text(n.note)
+        ask: text(n.ask), canNone: n.can_say_none === true, note: text(n.note),
+        // something the client types in (their Google Ads Customer ID), and a picture of ours showing where to find it
+        input: (function (i) {
+          return i && typeof i === 'object' && text(i.label) && i.digits > 0 && i.digits <= 30 ? { label: text(i.label), hint: text(i.hint), digits: Math.floor(i.digits) } : null;
+        })(n.input),
+        image: (function (m) {
+          var p = m && typeof m === 'object' ? text(m.path) : '';
+          return /^\/assets\/[A-Za-z0-9\/_.-]+\.(svg|png|jpg|webp)$/.test(p) && p.indexOf('..') === -1 ? { path: p, alt: text(m.alt) } : null;
+        })(n.image)
       };
     }
     var need = (Array.isArray(c.need) ? c.need : []).map(step).filter(Boolean);
@@ -95,6 +103,21 @@
     return out;
   }
 
+  // A step's "why": plain sentences, with any lines that start "- " shown as a short list.
+  function prose(t) {
+    var out = [], items = null;
+    t.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+      if (/^- /.test(l)) {
+        if (!items) { items = el('ul', { class: 'bul' }); out.push(items); }
+        items.appendChild(el('li', null, l.slice(2).trim()));
+      } else {
+        items = null;
+        out.push(el('p', null, l));
+      }
+    });
+    return out;
+  }
+
   var KINDS = { guide: 'Guide', article: 'Article', tool: 'Tool', template: 'Template', webinar: 'Webinar replay', video: 'Video', podcast: 'Podcast' };
 
   // Things we have already drafted for this client to check on their "Your business" page, instead of
@@ -106,12 +129,15 @@
   // One step for the client: what it is, what it does for them, how to do it, and a resource of ours that helps.
   // The client tells us about an essential: "done" (I've done this) or "none" (I don't have one).
   // It saves, then the page reloads its data so the step moves to "with us now".
-  function answer(key, value, btn, err) {
+  // "typed" is what they entered, for a step that asks for something (their Google Ads Customer ID).
+  function answer(key, value, btn, err, typed) {
+    var body = { action: 'step', key: key, answer: value };
+    if (typed) { body.value = typed; }
     btn.disabled = true;
     err.hidden = true;
     H.timed(API + '?k=' + encodeURIComponent(H.code), {
       method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'step', key: key, answer: value })
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (res) {
       if (!res.ok) { throw new Error('not saved'); }
       refresh();
@@ -132,10 +158,36 @@
     var how = n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null;
     var guide = n.guide ? el('a', { class: 'more', href: n.guide.url, target: '_blank', rel: 'noopener noreferrer' }, n.guide.label) : null;
 
+    // A step that asks for something: a picture of where to find it, the field, and one button to send it.
+    function field() {
+      var id = 'in-' + n.key, bad = el('p', { class: 'step-err', role: 'alert', hidden: '', id: id + '-bad' },
+        'That doesn’t look right. It should have ' + n.input.digits + ' digits' + (n.input.hint ? ' (' + n.input.hint + ')' : '') + '.');
+      var box = el('input', { class: 'step-input', id: id, type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '40',
+        'aria-describedby': (n.input.hint ? id + '-hint ' : '') + id + '-bad' });
+      var send = el('button', { type: 'button', class: 'btn' }, 'Send it to us');
+      function go() {
+        var digits = box.value.replace(/\D/g, '');
+        if (digits.length !== n.input.digits) { bad.hidden = false; box.setAttribute('aria-invalid', 'true'); box.focus(); return; }
+        bad.hidden = true; box.removeAttribute('aria-invalid');
+        answer(n.key, 'done', send, err, box.value.trim());
+      }
+      send.addEventListener('click', go);
+      box.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      return [
+        n.image ? el('img', { class: 'step-img', src: n.image.path, alt: n.image.alt, loading: 'lazy', width: '720', height: '300' }) : null,
+        el('div', { class: 'step-field' }, [
+          el('label', { for: id }, n.input.label),
+          box,
+          n.input.hint ? el('span', { class: 'small-text', id: id + '-hint' }, n.input.hint) : null
+        ]),
+        bad, send
+      ];
+    }
+
     if (n.ask) {
       // Yes shows how to do it; No (when we can do it for them) is one tap.
       var yes = el('button', { type: 'button', class: 'btn btn-quiet', 'aria-expanded': 'false' }, 'Yes, I do');
-      var steps = el('div', { class: 'step-body', hidden: '' }, [how, guide, say('I’ve done this', 'done')]);
+      var steps = el('div', { class: 'step-body', hidden: '' }, n.input ? [how].concat(field(), [guide]) : [how, guide, say('I’ve done this', 'done')]);
       yes.addEventListener('click', function () {
         steps.hidden = false;
         yes.setAttribute('aria-expanded', 'true');
@@ -174,15 +226,14 @@
             el('h3', null, [said(false), n.title]),
             el('span', { class: 'step-side' }, [side ? el('span', { class: 'small-text' }, side) : null, el('span', { class: 'hint', 'aria-hidden': 'true' })])
           ])),
-          el('div', { class: 'step-body' }, [
-            n.why ? el('p', null, n.why) : null,
+          el('div', { class: 'step-body' }, prose(n.why).concat([
             // Services still missing a photo are the to-do; the ones already covered stay out of the way.
             n.want.length ? svc(n.want, false) : null,
             n.have.length ? el('details', { class: 'covered' }, [
               el('summary', null, n.have.length === 1 ? 'Show the 1 service already covered' : 'Show the ' + n.have.length + ' services already covered'),
               svc(n.have, true)
             ]) : null
-          ].concat(n.must ? actions(n) : [
+          ], n.must ? actions(n) : [
             drafted ? el('p', { class: 'how' }, drafted.how)
                     : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
             drafted ? el('a', { class: 'btn', href: H.href('/business/') + '#review' }, drafted.button) : null,

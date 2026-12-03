@@ -1,31 +1,88 @@
 {
- "locked": false, "first_name": "Sam", "business_name": "Sample Handyman Co.", "client_since": "2026-12-01",
- "business": {"state": "done", "submitted_on": "2026-12-03"}, "pro": true, "monthly_report": true,
- "posts": {"available": false}, "links": {},
+ "locked": false,
+ "first_name": "Sam",
+ "business_name": "Sample Handyman Co.",
+ "client_since": "2026-12-01",
+ "business": {
+  "state": "done",
+  "submitted_on": "2026-12-03"
+ },
+ "pro": true,
+ "monthly_report": true,
+ "posts": {
+  "available": false
+ },
+ "links": {},
  "checklist": {
   "need": [
-   {"key": "ai_verification", "priority": "must", "title": "Schedule your phone number verification", "time": "About 5 minutes",
+   {
+    "key": "ai_verification",
+    "priority": "must",
+    "title": "Schedule your phone number verification",
+    "time": "About 5 minutes",
     "why": "Phone carriers require identity verification before a business phone number can be registered, which helps prevent spam and fraud. Your AI Receptionist’s number can’t be set up until it’s done, so this one comes first. It takes about 5 minutes.",
     "how": "Pick a time below and tell us how you’d like your AI Receptionist customized. This is not a phone call: at that time we email you a secure link to verify your identity. Have one of these ready: driver license, state ID, passport, passport card, permanent resident card, non-citizen travel document, visa or work permit.",
-    "embed": "https://link.handymanmarketingpros.com/widget/booking/anPHnkkCButgaLPXROoF"},
-   {"key": "domain_access", "priority": "must", "title": "Connect your domain so your site can go live", "time": "About 5 minutes",
-    "why": "Your domain is your web address, and your new site can’t go live on it until it’s connected. Give us access where it’s registered and we handle the technical part. You stay the owner.",
-    "how": "On GoDaddy: add team@handymanmarketingpros.com as a delegate with “Domains only” access. Registered somewhere else, or don’t have a domain yet? Reply to any email from us and we’ll send the steps for yours, or register one for you.",
-    "guide": {"url": "https://www.godaddy.com/help/invite-a-delegate-to-access-my-godaddy-account-12376", "label": "GoDaddy: how to add a delegate"}},
-   {"key": "google_ads", "priority": "must", "title": "Get your Local Services Ads started", "time": "About 3 minutes",
+    "embed": "https://link.handymanmarketingpros.com/widget/booking/anPHnkkCButgaLPXROoF"
+   },
+   {
+    "key": "gbp_access",
+    "priority": "must",
+    "title": "Add our team as a Manager of your Google Business Profile",
+    "time": "About 3 minutes",
+    "why": "Adding our team as a Manager allows us to:\n- fully optimize your profile after your website launches\n- create a “live review stream” on your website that automatically pulls in reviews from across the web\n- add useful Google data to your monthly report\n- create Google Posts, which are an important part of our SEO strategy\nYou stay the owner and can remove us any time.",
+    "how": "Follow the instructions below. Have any questions? Reply to any email from us. We’re here to help.",
+    "guide": {
+     "url": "https://doc.clickup.com/10568731/p/h/a2h0v-5490/a4173ee0a4d73e5",
+     "label": "Here are the instructions"
+    }
+   },
+   {
+    "key": "google_ads",
+    "priority": "must",
+    "title": "Get your Local Services Ads started",
+    "time": "About 2 minutes",
     "why": "Local Services Ads show your business at the very top of Google, and you pay only when a customer contacts you. They’re part of your plan, and they run through a Google Ads account.",
-    "how": "In Google Ads, open Admin, then Access and security, and invite team@handymanmarketingpros.com as an Admin.",
-    "ask": "Do you already have a Google Ads account?", "can_say_none": true,
-    "guide": {"url": "https://www.loom.com/share/b686331fc5714ecf8bb31cc40da645fd", "label": "Seeing an error when you invite us? Watch the short fix"}},
-   {"key": "pricing", "priority": "nice", "title": "Show a “Starting at” price for each service", "time": "About 10 minutes",
+    "how": "Paste your Customer ID below. We’ll use it to request access from our Google Ads manager account, so you’ll see that request in your mailbox. To find your ID, sign in at ads.google.com and click your profile picture in the top right corner: it’s the 10-digit number under your account name.",
+    "ask": "Do you already have a Google Ads account?",
+    "can_say_none": true,
+    "guide": {
+     "url": "https://support.google.com/google-ads/answer/1704344",
+     "label": "Google’s own guide to finding your Customer ID"
+    },
+    "input": {
+     "label": "Your Google Ads Customer ID",
+     "hint": "10 digits, like 123-456-7890",
+     "digits": 10
+    },
+    "image": {
+     "path": "/assets/help/google-ads-customer-id.svg",
+     "alt": "Diagram of the top right corner of the Google Ads screen. Under the account name is a 10-digit number, 123-456-7890. That number is the Customer ID."
+    }
+   },
+   {
+    "key": "pricing",
+    "priority": "nice",
+    "title": "Show a “Starting at” price for each service",
+    "time": "About 10 minutes",
     "why": "Homeowners look for pricing before they call, and showing it saves you from tire-kickers.",
-    "how": "Reply to any email from us with one number per service."},
-   {"key": "hero_photo", "priority": "nice", "title": "Put your best photo at the top of your website", "time": "About 5 minutes",
+    "how": "Reply to any email from us with one number per service."
+   },
+   {
+    "key": "hero_photo",
+    "priority": "nice",
+    "title": "Put your best photo at the top of your website",
+    "time": "About 5 minutes",
     "why": "The photo at the top of your home page is the first thing a visitor sees.",
-    "how": "Email your best photo to support@handymanmarketingpros.com."}
+    "how": "Email your best photo to support@handymanmarketingpros.com."
+   }
   ],
   "waiting": [
-   {"key": "gbp_access", "priority": "must", "title": "Let us look after your Google Business Profile", "note": "Thanks. We’re confirming it on our side."}
+   {
+    "key": "domain_access",
+    "priority": "must",
+    "title": "Connect your domain so your site can go live",
+    "note": "Thanks. We’re confirming it on our side."
+   }
   ],
   "done": []
  }

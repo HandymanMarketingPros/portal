@@ -66,6 +66,11 @@ const server = http.createServer((req, res) => {
       });
       await page.goto('http://localhost:' + PORT + pg.url, { waitUntil: 'networkidle0' });
       await new Promise((r) => setTimeout(r, 400));
+      // Open what a tap would open, so the parts that start hidden are checked as well.
+      await page.evaluate(() => {
+        document.querySelectorAll('details').forEach((d) => { d.open = true; });
+        document.querySelectorAll('.choice button[aria-expanded="false"]').forEach((b) => b.click());
+      });
       await page.evaluate(axeSrc);
       const axe = await page.evaluate(async () => {
         const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } });

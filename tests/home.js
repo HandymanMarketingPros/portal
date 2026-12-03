@@ -278,6 +278,43 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     { const z = await open('/index.html', '/', '?k=' + code, respond), c2 = z.d.querySelector('main section.card');
       ok(!z.err && !c2.querySelector('img, b:not(.how b), i, u, iframe') && c2.querySelectorAll('.how b').length === 1 && !Array.from(c2.querySelectorAll('a')).some(a => /javascript:|evil/.test(a.getAttribute('href') || '')), 'essentials: step text is shown as text, and only our own scheduler and https guides are used' + (z.err ? ' ' + (z.err.stack || z.err) : '')); } }
 
+  // ---- Essentials that ask for something: the Google Ads Customer ID, with a picture of where to find it.
+  { let state = { need: [
+        { key: 'gbp_access', priority: 'must', title: 'Add our team as a Manager of your Google Business Profile', why: 'Adding our team as a Manager allows us to:\n- fully optimize your profile\n- create <b>Google Posts</b>\nYou stay the owner.', how: 'Follow the instructions below.', guide: { url: 'https://doc.clickup.com/x', label: 'Here are the instructions' } },
+        { key: 'google_ads', priority: 'must', title: 'Get your Local Services Ads started', why: 'Top of Google.', how: 'Paste your Customer ID below. We’ll use it to request access from our Google Ads manager account, so you’ll see that request in your mailbox.', ask: 'Do you already have a Google Ads account?', can_say_none: true,
+          guide: { url: 'https://support.google.com/google-ads/answer/1704344', label: 'Google’s own guide' }, input: { label: 'Your Google Ads Customer ID', hint: '10 digits, like 123-456-7890', digits: 10 },
+          image: { path: '/assets/help/google-ads-customer-id.svg', alt: 'Where the Customer ID is' } }],
+      waiting: [], done: [] };
+    const posted = [];
+    const respond = (u, o) => {
+      if (o && o.method === 'POST') {
+        const body = JSON.parse(o.body); posted.push(body);
+        state = { need: [state.need[0]], waiting: [Object.assign({}, state.need[1] || {}, { key: 'google_ads', title: 'Get your Local Services Ads started', note: 'Thanks, we have your Customer ID. We’re using it to request access from our manager account.' })], done: [] };
+        return res({ ok: true });
+      }
+      return u.includes('view=home') ? res(Object.assign(joe({ state: 'done', submitted_on: '2026-12-03' }), { checklist: JSON.parse(JSON.stringify(state)) })) : u.includes('view=resources') ? res({ state: 'locked' }) : res(postsData);
+    };
+    const q = await open('/index.html', '/', '?k=' + code, respond);
+    const rows = () => Array.from(q.d.querySelectorAll('main section.card ul.checks > li'));
+    { const g = rows()[0];
+      ok(!q.err && g.querySelector('h3').textContent === 'To do: Add our team as a Manager of your Google Business Profile' && Array.from(g.querySelectorAll('ul.bul li')).map(l => l.textContent).join('|') === 'fully optimize your profile|create <b>Google Posts</b>' && g.querySelectorAll('.step-body > p').length >= 3 && !g.querySelector('ul.bul b') && g.querySelector('a.more').textContent === 'Here are the instructions', 'essentials: a step can list what it unlocks, as text, with its instructions link' + (q.err ? ' ' + (q.err.stack || q.err) : '')); }
+    const ads = () => rows().find(r => r.textContent.includes('Local Services Ads'));
+    ok(ads().querySelector('.step-body[hidden] input') && !ads().querySelector('.step-body:not([hidden]) > .step-field'), 'customer ID: the field stays out of the way until they say they have an account');
+    ads().querySelector('.choice button').click();
+    { const a = ads(), box = a.querySelector('input.step-input'), img = a.querySelector('img.step-img'), lab = a.querySelector('label');
+      ok(box && lab.textContent === 'Your Google Ads Customer ID' && lab.getAttribute('for') === box.id && box.getAttribute('inputmode') === 'numeric' && a.querySelector('#' + box.id + '-hint').textContent === '10 digits, like 123-456-7890' && img.getAttribute('src') === '/assets/help/google-ads-customer-id.svg' && img.getAttribute('alt') === 'Where the Customer ID is' && fs.existsSync(repo + '/assets/help/google-ads-customer-id.svg') && a.querySelector('.how').textContent.includes('request access from our Google Ads manager account, so you’ll see that request in your mailbox') && !Array.from(a.querySelectorAll('button')).some(b => b.textContent === 'I’ve done this'), 'customer ID: Yes shows a labelled field, a picture of where to find it, and says we will request access from our manager account');
+      const send = Array.from(a.querySelectorAll('button')).find(b => b.textContent === 'Send it to us'), bad = a.querySelector('#' + box.id + '-bad');
+      box.value = '12345'; send.click(); await tick(40);
+      ok(posted.length === 0 && !bad.hidden && bad.textContent.includes('10 digits') && box.getAttribute('aria-invalid') === 'true', 'customer ID: a number that is too short is caught before anything is sent');
+      box.value = ' 123 456-7890 '; send.click(); await tick(60);
+      ok(posted.length === 1 && posted[0].key === 'google_ads' && posted[0].answer === 'done' && posted[0].value === '123 456-7890', 'customer ID: a 10-digit number is sent, however it is spaced: ' + JSON.stringify(posted[0])); }
+    { const w = q.d.querySelector('li.wait');
+      ok(w && w.querySelector('p').textContent.includes('request access from our manager account') && !q.d.querySelector('input.step-input'), 'customer ID: afterwards the step says we are requesting access'); }
+    // a picture can only come from our own site
+    state = { need: [{ key: 'google_ads', priority: 'must', title: 'T', ask: 'Q?', input: { label: 'L', digits: 10 }, image: { path: 'https://evil.example/x.svg', alt: 'x' } }, { key: 'b', priority: 'must', title: 'U', ask: 'Q?', input: { label: 'L', digits: 10 }, image: { path: '/assets/../x.svg', alt: 'x' } }], waiting: [], done: [] };
+    { const z = await open('/index.html', '/', '?k=' + code, respond);
+      ok(!z.err && !z.d.querySelector('img.step-img') && z.d.querySelectorAll('input.step-input').length === 2, 'customer ID: only pictures from our own assets are shown'); } }
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();

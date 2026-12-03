@@ -117,7 +117,7 @@ under "Then, make it even better".
 | `ai_verification` Phone number verification | plans with the AI Receptionist | books a time in our scheduler, shown inside the step |
 | `gbp_access` Google Business Profile | everyone, until `clients.gbp_received` | adds us as a manager, then taps "I've done this" |
 | `domain_access` Domain | everyone whose site has not launched | gives us access, then taps "I've done this" |
-| `google_ads` Google Ads account | $399 or more a month, the page-request rule | "Yes, I do" shows how to add us; "No, I don't" means we create one |
+| `google_ads` Google Ads account | $399 or more a month, the page-request rule | "Yes, I do" asks for their Customer ID, with a diagram of where to find it, so we can request access from our manager account; "No, I don't" means we create one |
 
 - **New clients** get their essentials by themselves the moment they send their sign-off (`portal_steps` works
   them out from their plan). **Existing clients** get one only when the team adds its key to the `need` list
@@ -132,6 +132,12 @@ under "Then, make it even better".
 - A step's extras live on its row: `guide_url` and `guide_label` (a how-to link), `embed_url` (a scheduler on
   link.handymanmarketingpros.com, shown in the page with no outside script), `ask` (a yes-or-no question asked
   first), `none_note` (what we tell them if they say no) and `wait_note` (what we tell them after "done").
+- A step can ask for something: `input_label`, `input_hint` and `input_digits` (how many digits a valid answer
+  has) add a field, and `image_path` / `image_alt` add a picture from `/assets/` showing where to find it.
+  What they type is saved in `portal_step_answers.value` and shows as `they_gave_us` in `portal_steps_waiting`.
+  The Customer ID diagram is `assets/help/google-ads-customer-id.svg`; swap the file for a real screenshot
+  (keep the name, or change `image_path`) whenever you have one.
+- In a step's `why`, lines that start with `- ` show as a short list.
 
 ### Your links on Home
 

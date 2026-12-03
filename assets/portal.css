@@ -131,6 +131,12 @@ h2.out{font-size:22px}
 .group h3{font:700 19px/1.3 Poppins,Arial,sans-serif}
 .group p{color:#555555}
 .checks .ask{color:#012939;font-weight:500;font-size:16px}
+.checks .bul{list-style:disc;padding-left:22px;color:#555555;font-size:15px;max-width:740px;display:grid;gap:4px}
+.step-img{display:block;width:100%;max-width:620px;height:auto;border:1px solid #E0E4E8;border-radius:8px}
+.step-field{display:grid;gap:6px;justify-items:start}
+.step-field label{font-weight:500;color:#012939}
+.step-input{width:240px;max-width:100%;min-height:48px;padding:0 14px;border:2px solid #8A959E;border-radius:6px;background:#FFFFFF;color:#012939;font:500 18px Roboto,Arial,sans-serif;letter-spacing:.02em}
+.step-input[aria-invalid="true"]{border-color:#B3261E}
 .choice{display:flex;flex-wrap:wrap;gap:10px}
 .step-body[hidden]{display:none}
 .embed{align-self:stretch;width:100%;height:860px;border:1px solid #E0E4E8;border-radius:8px;background:#FFFFFF}
