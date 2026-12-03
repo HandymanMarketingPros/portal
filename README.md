@@ -138,6 +138,14 @@ under "Then, make it even better".
   The Customer ID diagram is `assets/help/google-ads-customer-id.svg`; swap the file for a real screenshot
   (keep the name, or change `image_path`) whenever you have one.
 - In a step's `why`, lines that start with `- ` show as a short list.
+- A Google Ads Customer ID is also copied onto the client's own record, `clients.ga_customer_id`, the moment
+  it is given, by `portal_customer_ids_apply()`. The `portal-customer-ids` job runs the same copy every
+  15 minutes, which is what catches a brand-new client whose record appears after they answered (matched by
+  the record on the answer, the one on their onboarding profile, or the active client with the same email).
+  It only fills an empty value and never matches a cancelled record.
+- The `portal-clickup` function writes the same ID into the "GA Customer ID" field of the client's ClickUp
+  task, again only when that field is empty. The `saved_to` column of `portal_steps_waiting` says where each
+  ID has got to. A write that fails is tried six times, then shows there as "ClickUp gave up".
 
 ### Your links on Home
 
