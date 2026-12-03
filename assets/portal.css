@@ -126,6 +126,19 @@ h2.out{font-size:22px}
 .check-body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .check-body .top{align-self:stretch;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}
 .checks h3{font-weight:600;font-size:18px}
+/* essentials and nice-to-haves each get a heading */
+.group{display:flex;flex-direction:column;gap:2px;margin-bottom:-8px}
+.group h3{font:700 19px/1.3 Poppins,Arial,sans-serif}
+.group p{color:#555555}
+.checks .ask{color:#012939;font-weight:500;font-size:16px}
+.choice{display:flex;flex-wrap:wrap;gap:10px}
+.step-body[hidden]{display:none}
+.embed{align-self:stretch;width:100%;height:860px;border:1px solid #E0E4E8;border-radius:8px;background:#FFFFFF}
+.checks .step-err{color:#B3261E;font-weight:500}
+.checks button:disabled{opacity:.6;cursor:default}
+.tag.soft{background:#EEF3F7}
+.box.dot{border-style:dashed;border-color:#8A959E}
+.checks>li.wait .check-body{gap:6px}
 /* a step: its title always shows, the rest opens on a tap */
 .step{align-self:stretch}
 .step>summary{list-style:none;cursor:pointer;border-radius:6px}

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=8118c386d7">
+<link rel="stylesheet" href="/assets/portal.css?v=000e9afac8">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -59,17 +59,27 @@
 
   function checklist(c) {
     if (!c || typeof c !== 'object') { return null; }
-    var need = (Array.isArray(c.need) ? c.need : []).map(function (n) {
+    function step(n) {
       if (!n || typeof n !== 'object' || !text(n.title)) { return null; }
       var r = n.resource && typeof n.resource === 'object' ? n.resource : {};
+      var g = n.guide && typeof n.guide === 'object' ? n.guide : {};
       return {
         key: text(n.key), title: text(n.title), why: text(n.why), how: text(n.how), time: text(n.time),
         resource: https(r.url) && text(r.title) ? { type: text(r.type), title: text(r.title), url: https(r.url) } : null,
-        have: names(n.photos_have), want: names(n.photos_need)
+        have: names(n.photos_have), want: names(n.photos_need),
+        // must = needed to launch or to start a service in their plan; everything else is a nice-to-have
+        must: n.priority === 'must',
+        guide: https(g.url) && text(g.label) ? { url: https(g.url), label: text(g.label) } : null,
+        // a scheduler shown inside the step: only our own booking pages
+        embed: /^https:\/\/link\.handymanmarketingpros\.com\/[A-Za-z0-9\/_-]+$/.test(text(n.embed)) ? text(n.embed) : '',
+        ask: text(n.ask), canNone: n.can_say_none === true, note: text(n.note)
       };
-    }).filter(Boolean);
-    var done = names(c.done), total = need.length + done.length;
-    return total ? { need: need, done: done, total: total } : null;
+    }
+    var need = (Array.isArray(c.need) ? c.need : []).map(step).filter(Boolean);
+    // steps the client has answered and we are now confirming or doing
+    var waiting = (Array.isArray(c.waiting) ? c.waiting : []).map(step).filter(Boolean);
+    var done = names(c.done), total = need.length + waiting.length + done.length;
+    return total ? { need: need, waiting: waiting, done: done, total: total } : null;
   }
 
   // A check box that is only ever shown, never clicked: ticked for what we have, empty for what we need.
@@ -94,6 +104,59 @@
   };
 
   // One step for the client: what it is, what it does for them, how to do it, and a resource of ours that helps.
+  // The client tells us about an essential: "done" (I've done this) or "none" (I don't have one).
+  // It saves, then the page reloads its data so the step moves to "with us now".
+  function answer(key, value, btn, err) {
+    btn.disabled = true;
+    err.hidden = true;
+    H.timed(API + '?k=' + encodeURIComponent(H.code), {
+      method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'step', key: key, answer: value })
+    }).then(function (res) {
+      if (!res.ok) { throw new Error('not saved'); }
+      refresh();
+    }).catch(function () {
+      btn.disabled = false;
+      err.hidden = false;
+    });
+  }
+
+  // What the client does inside an essential: answer a question first, book a time, or just say it is done.
+  function actions(n) {
+    var err = el('p', { class: 'step-err', role: 'alert', hidden: '' }, 'That didn’t save. Check your connection and try again.');
+    function say(label, value, quiet) {
+      var b = el('button', { type: 'button', class: quiet ? 'btn btn-quiet' : 'btn' }, label);
+      b.addEventListener('click', function () { answer(n.key, value, b, err); });
+      return b;
+    }
+    var how = n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null;
+    var guide = n.guide ? el('a', { class: 'more', href: n.guide.url, target: '_blank', rel: 'noopener noreferrer' }, n.guide.label) : null;
+
+    if (n.ask) {
+      // Yes shows how to do it; No (when we can do it for them) is one tap.
+      var yes = el('button', { type: 'button', class: 'btn btn-quiet', 'aria-expanded': 'false' }, 'Yes, I do');
+      var steps = el('div', { class: 'step-body', hidden: '' }, [how, guide, say('I’ve done this', 'done')]);
+      yes.addEventListener('click', function () {
+        steps.hidden = false;
+        yes.setAttribute('aria-expanded', 'true');
+      });
+      return [
+        el('p', { class: 'ask' }, n.ask),
+        el('div', { class: 'choice' }, [yes, n.canNone ? say('No, I don’t', 'none', true) : null]),
+        steps, err
+      ];
+    }
+    if (n.embed) {
+      return [
+        how,
+        el('iframe', { class: 'embed', src: n.embed, title: n.title, loading: 'lazy', referrerpolicy: 'no-referrer' }),
+        el('a', { class: 'more', href: n.embed, target: '_blank', rel: 'noopener noreferrer' }, 'Scheduler not showing? Open it in a new tab'),
+        say('I’ve scheduled it', 'done', true), err
+      ];
+    }
+    return [how, guide, say('I’ve done this', 'done', true), err];
+  }
+
   function needRow(n, first, parts, open) {
     var drafted = parts.indexOf(n.key) > -1 ? DRAFTED[n.key] : null;
     var photos = n.have.length + n.want.length;
@@ -118,14 +181,28 @@
             n.have.length ? el('details', { class: 'covered' }, [
               el('summary', null, n.have.length === 1 ? 'Show the 1 service already covered' : 'Show the ' + n.have.length + ' services already covered'),
               svc(n.have, true)
-            ]) : null,
+            ]) : null
+          ].concat(n.must ? actions(n) : [
             drafted ? el('p', { class: 'how' }, drafted.how)
                     : (n.how ? el('p', { class: 'how' }, [el('b', null, 'How to do it: ')].concat(withMail(n.how))) : null),
             drafted ? el('a', { class: 'btn', href: H.href('/business/') + '#review' }, drafted.button) : null,
+            n.guide ? el('a', { class: 'more', href: n.guide.url, target: '_blank', rel: 'noopener noreferrer' }, n.guide.label) : null,
             n.resource ? el('a', { class: 'more', href: n.resource.url, target: '_blank', rel: 'noopener noreferrer' },
               (KINDS[n.resource.type] || 'Resource') + ': ' + n.resource.title) : null
-          ])
+          ]))
         ])
+      ])
+    ]);
+  }
+
+  // An essential the client has answered: nothing more for them to do, and it says what we are doing.
+  function waitRow(n) {
+    return el('li', { class: 'wait' }, [
+      el('span', { class: 'box dot', 'aria-hidden': 'true' }),
+      el('div', { class: 'check-body' }, [
+        el('span', { class: 'tag soft' }, 'With us now'),
+        el('h3', null, n.title),
+        n.note ? el('p', null, n.note) : null
       ])
     ]);
   }
@@ -133,15 +210,27 @@
   function checklistCard(list, b) {
     // Which items have drafts waiting on the "Your business" page (an existing client's setup page).
     var parts = b && b.state === 'setup' && b.setup && Array.isArray(b.setup.parts) ? b.setup.parts : [];
-    var open = list.need.length;
+    var open = list.need.length, waiting = list.waiting.length;
+    var must = list.need.filter(function (n) { return n.must; }), nice = list.need.filter(function (n) { return !n.must; });
+    // With essentials on the list they come first under their own heading, and the first one is open.
+    var split = must.length + waiting > 0;
+    function rows(items, offset) {
+      return items.map(function (n, i) { return needRow(n, offset + i === 0 && open > 1, parts, offset + i === 0); });
+    }
+    function group(title, line) {
+      return el('div', { class: 'group' }, [el('h3', null, title), el('p', null, line)]);
+    }
     return el('section', { class: 'card' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
-        el('h2', { class: 'big' }, open ? 'Set yourself up for success' : 'You’re set up for success'),
+        el('h2', { class: 'big' }, open ? 'Set yourself up for success' : (waiting ? 'You’ve done your part' : 'You’re set up for success')),
         el('p', { class: 'muted', style: 'font-size:17px' }, open
           ? (open > 1 ? 'Tap a step to see what it does for you and how to do it.' : 'What it does for you and how to do it.')
-          : 'Every step on your list is done. Nice work.')
+          : (waiting ? 'We’re finishing the rest on our side.' : 'Every step on your list is done. Nice work.'))
       ]),
-      open ? el('ul', { class: 'checks' }, list.need.map(function (n, i) { return needRow(n, i === 0 && open > 1, parts, i === 0); })) : null,
+      split ? group('First, the essentials', 'These unlock your launch and the services in your plan, so start here.') : null,
+      split ? el('ul', { class: 'checks' }, rows(must, 0).concat(list.waiting.map(waitRow))) : null,
+      split && nice.length ? group('Then, make it even better', 'Worth doing when you have a few minutes.') : null,
+      nice.length ? el('ul', { class: 'checks' }, rows(nice, must.length)) : null,
       list.done.length ? el('div', { class: 'sec', style: 'gap:12px' }, [
         el('h3', { class: 'label' }, 'Already done'),
         el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
@@ -159,13 +248,14 @@
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you’re ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' from getting the most out of your marketing.' : 'you’re set up for success.'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, your project posts, your links and guides picked for you.'
         : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls.'
-                            : 'Every step is done. Your project posts, your links, your results and guides picked for you are all below.')),
+                            : (list.waiting.length ? 'You’ve done your part, and we’re finishing the rest on our side.'
+                                                   : 'Every step is done. Your project posts, your links, your results and guides picked for you are all below.'))),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
       list
         ? el('div', { class: 'progress' }, [
             el('div', { class: 'progress-top' }, [
               el('span', null, list.done.length + ' of ' + list.total + ' steps done'),
-              el('span', null, list.need.length ? list.need.length + ' to go' : 'All done')
+              el('span', null, list.need.length ? list.need.length + ' to go' : (list.waiting.length ? 'With us now' : 'All done'))
             ]),
             el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + Math.round(100 * list.done.length / list.total) + '%' }))
           ])
@@ -573,6 +663,15 @@
         if (!res.ok) { throw new Error('unavailable'); }
         return res.json();
       });
+  }
+
+  // After the client answers a step: fetch the page's data again and redraw it in place.
+  function refresh() {
+    Promise.all([get('home'), get('').catch(function () { return null; })]).then(function (r) {
+      if (!r[0] || r[0].locked) { load(); return; }
+      render(r[0], r[1]);
+      get('resources').then(fillHub, function () { fillHub(null); });
+    }).catch(fail);
   }
 
   function load() {

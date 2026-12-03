@@ -1390,9 +1390,9 @@ function showSent(first,business){
         +'<li><span>Nothing changes on your site that you did not sign off.</span></li>'
       :'<li><span>We build your site using what you signed off.</span></li>'
         +'<li><span>Your first draft will be ready within 1 to 2 weeks. From there we work with you on changes until you are happy with it.</span></li>'
-        +'<li><span>Watch for our email about your domain and your Google Business Profile. That one needs you.</span></li>')
+        +'<li><span>A few essentials only you can do are waiting on your portal home, like access to your Google Business Profile and your domain. Each takes a few minutes, and they unlock your launch.</span></li>')
     +'</ol><p>Need to add or change something? Email '+mail()+'.</p>'
-    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">Go to your portal</a></div></section>';
+    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">'+(MODE==='setup'?'Go to your portal':'See your essentials')+'</a></div></section>';
 }
 
 /* ---------- render ---------- */

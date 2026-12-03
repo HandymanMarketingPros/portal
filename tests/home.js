@@ -226,6 +226,58 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(h.includes('href="/assets/portal.css?v=' + sha('portal.css') + '"') && h.includes('src="/assets/portal.js?v=' + sha('portal.js') + '"'), page + ': stylesheet and script are stamped with their current version (run stamp.py)');
   }
 
+  // ---- Essentials: what we need to launch comes first, apart from the nice-to-haves, and the client answers in place.
+  { const essentials = () => ({ need: [
+        { key: 'ai_verification', priority: 'must', title: 'Schedule your phone number verification', why: 'Carriers require it.', how: 'Pick a time below.', time: 'About 5 minutes', embed: 'https://link.handymanmarketingpros.com/widget/booking/anPHnkkCButgaLPXROoF' },
+        { key: 'gbp_access', priority: 'must', title: 'Let us look after your Google Business Profile', why: 'It is where local calls start.', how: 'Reply to any email from us.', time: 'About 3 minutes' },
+        { key: 'domain_access', priority: 'must', title: 'Connect your domain', why: 'So your site can go live.', how: 'Add us as a delegate.', guide: { url: 'https://www.godaddy.com/help/x', label: 'GoDaddy: how to add a delegate' } },
+        { key: 'google_ads', priority: 'must', title: 'Get your Local Services Ads started', why: 'Top of Google.', how: 'Invite us as an Admin.', ask: 'Do you already have a Google Ads account?', can_say_none: true, guide: { url: 'https://www.loom.com/share/x', label: 'Seeing an error? Watch the short fix' } },
+        { key: 'pricing', priority: 'nice', title: 'Show a “Starting at” price', why: 'Homeowners look for it.', how: 'Reply with one number per service.', time: 'About 10 minutes' }],
+      waiting: [], done: ['Hero photo'] });
+    let state = essentials(); const posted = [];
+    const respond = (u, o) => {
+      if (o && o.method === 'POST') {
+        const body = JSON.parse(o.body); posted.push(body);
+        if (body.key === 'domain_access') { return res({ error: 'unavailable' }, 500); }
+        const i = state.need.findIndex(n => n.key === body.key);
+        const moved = state.need.splice(i, 1)[0];
+        state.waiting.push(Object.assign(moved, { note: body.answer === 'none' ? 'We’re creating a Google Ads account for you.' : 'Thanks. We’re confirming it on our side.' }));
+        return res({ ok: true });
+      }
+      return u.includes('view=home') ? res(Object.assign(joe({ state: 'done', submitted_on: '2026-12-03' }), { checklist: JSON.parse(JSON.stringify(state)) })) : u.includes('view=resources') ? res({ state: 'locked' }) : res(postsData);
+    };
+    const q = await open('/index.html', '/', '?k=' + code, respond);
+    const card = () => q.d.querySelector('main section.card'), groups = () => Array.from(card().querySelectorAll('.group h3')).map(h => h.textContent).join('|');
+    const lists = () => Array.from(card().querySelectorAll('ul.checks'));
+    const titles = (ul) => Array.from(ul.querySelectorAll(':scope > li h3')).map(h => h.textContent.replace('To do: ', '')).join('|');
+    ok(!q.err && groups() === 'First, the essentials|Then, make it even better' && lists().length === 2 && titles(lists()[0]) === 'Schedule your phone number verification|Let us look after your Google Business Profile|Connect your domain|Get your Local Services Ads started' && titles(lists()[1]) === 'Show a “Starting at” price', 'essentials: they come first under their own heading, apart from the nice-to-haves: ' + groups() + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(q.d.querySelector('.hero h1').textContent === 'Hi Joe, you’re 5 steps from getting the most out of your marketing.' && q.d.querySelector('.hero .progress').textContent === '1 of 6 steps done5 to go' && lists()[0].querySelector('li .tag').textContent === 'Start here' && lists()[0].querySelectorAll('details.step[open]').length === 1 && !lists()[1].querySelector('details.step[open]'), 'essentials: the first essential is open and marked as the place to start');
+    { const f = lists()[0].querySelector('li iframe');
+      ok(f && f.getAttribute('src') === 'https://link.handymanmarketingpros.com/widget/booking/anPHnkkCButgaLPXROoF' && f.getAttribute('title') === 'Schedule your phone number verification' && f.getAttribute('referrerpolicy') === 'no-referrer' && f.getAttribute('loading') === 'lazy' && !q.d.querySelector('script[src*="link.handymanmarketingpros"]') && Array.from(lists()[0].querySelectorAll('li')[0].querySelectorAll('a.more')).some(a => a.textContent.startsWith('Scheduler not showing?') && a.getAttribute('href') === f.getAttribute('src')), 'essentials: the verification step shows our scheduler in the page, with a link in case it does not load, and loads no outside script'); }
+    { const li = lists()[0].querySelectorAll(':scope > li')[3], btns = () => Array.from(li.querySelectorAll('button')).map(b => b.textContent).join('|'), hidden = li.querySelector('.step-body[hidden]');
+      ok(li.querySelector('.ask').textContent === 'Do you already have a Google Ads account?' && btns() === 'Yes, I do|No, I don’t|I’ve done this' && hidden && hidden.textContent.includes('Invite us as an Admin.'), 'essentials: Google Ads asks first whether they have an account');
+      li.querySelector('.choice button').click();
+      ok(!li.querySelector('.step-body[hidden]') && li.querySelector('.choice button').getAttribute('aria-expanded') === 'true' && li.querySelector('a.more').getAttribute('href') === 'https://www.loom.com/share/x' && posted.length === 0, 'essentials: Yes shows how to add us, and nothing is saved yet');
+      Array.from(li.querySelectorAll('button')).find(b => b.textContent === 'No, I don’t').click(); await tick(60);
+      ok(posted.length === 1 && posted[0].action === 'step' && posted[0].key === 'google_ads' && posted[0].answer === 'none', 'essentials: No is one tap and tells us to create the account: ' + JSON.stringify(posted[0])); }
+    { const wait = card().querySelector('li.wait');
+      ok(wait && wait.querySelector('.tag').textContent === 'With us now' && wait.querySelector('h3').textContent === 'Get your Local Services Ads started' && wait.querySelector('p').textContent === 'We’re creating a Google Ads account for you.' && !wait.querySelector('button') && q.d.querySelector('.hero .progress').textContent === '1 of 6 steps done4 to go' && titles(lists()[0]).split('|').length === 4, 'essentials: after answering, the step says what we are doing and stops asking: ' + q.d.querySelector('.hero .progress').textContent); }
+    { const li = lists()[0].querySelectorAll(':scope > li')[1], b = Array.from(li.querySelectorAll('button')).find(x => x.textContent === 'I’ve done this');
+      b.click(); await tick(60);
+      ok(posted.length === 2 && posted[1].key === 'gbp_access' && posted[1].answer === 'done' && card().querySelectorAll('li.wait').length === 2, 'essentials: "I’ve done this" hands a step to us to confirm'); }
+    { const li = Array.from(lists()[0].querySelectorAll(':scope > li')).find(x => x.textContent.includes('Connect your domain')), b = Array.from(li.querySelectorAll('button')).find(x => x.textContent === 'I’ve done this'), err = li.querySelector('.step-err');
+      ok(err.hidden, 'essentials: no error shows before anything goes wrong');
+      b.click(); await tick(60);
+      ok(!err.hidden && err.getAttribute('role') === 'alert' && !b.disabled && card().querySelectorAll('li.wait').length === 2, 'essentials: when saving fails, the step says so and can be tried again'); }
+    // every step answered: the client has done their part
+    state = { need: [], waiting: [{ key: 'gbp_access', priority: 'must', title: 'Let us look after your Google Business Profile', note: 'Thanks. We’re confirming it on our side.' }], done: ['Hero photo'] };
+    { const z = await open('/index.html', '/', '?k=' + code, respond);
+      ok(!z.err && z.d.querySelector('main section.card h2').textContent === 'You’ve done your part' && z.d.querySelector('.hero .progress').textContent === '1 of 2 steps doneWith us now' && z.d.querySelector('.hero .lede').textContent.startsWith('You’ve done your part') && z.d.querySelectorAll('li.wait').length === 1 && !z.d.querySelector('main section.card details.step'), 'essentials: with nothing left for the client, the page says we are finishing the rest'); }
+    // text and links from the checklist are never trusted
+    state = { need: [{ key: 'x', priority: 'must', title: '<img src=x onerror=alert(1)>', why: '<b>w</b>', how: '<i>h</i>', ask: '<u>q</u>', embed: 'https://evil.example/widget', guide: { url: 'javascript:alert(1)', label: 'Bad' } }], waiting: [{ key: 'y', title: 'W <b>x</b>', note: '<b>n</b>' }], done: [] };
+    { const z = await open('/index.html', '/', '?k=' + code, respond), c2 = z.d.querySelector('main section.card');
+      ok(!z.err && !c2.querySelector('img, b:not(.how b), i, u, iframe') && c2.querySelectorAll('.how b').length === 1 && !Array.from(c2.querySelectorAll('a')).some(a => /javascript:|evil/.test(a.getAttribute('href') || '')), 'essentials: step text is shown as text, and only our own scheduler and https guides are used' + (z.err ? ' ' + (z.err.stack || z.err) : '')); } }
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();

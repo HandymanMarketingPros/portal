@@ -106,6 +106,33 @@ any service is in `photos_need`, ticked once none is. Text that is not a key is 
 a one-off item for one client works too ("Title: note"). Delete the row and the client's Home goes
 back to the general page.
 
+### Essentials and nice-to-haves
+
+Each step on the master list (`portal_requirements`) has a `priority`: `must` (needed to launch, or to start a
+service in their plan) or `nice`. Home shows the essentials first under "First, the essentials", then the rest
+under "Then, make it even better".
+
+| Essential | Who gets it | What the client does |
+|---|---|---|
+| `ai_verification` Phone number verification | plans with the AI Receptionist | books a time in our scheduler, shown inside the step |
+| `gbp_access` Google Business Profile | everyone, until `clients.gbp_received` | adds us as a manager, then taps "I've done this" |
+| `domain_access` Domain | everyone whose site has not launched | gives us access, then taps "I've done this" |
+| `google_ads` Google Ads account | $399 or more a month, the page-request rule | "Yes, I do" shows how to add us; "No, I don't" means we create one |
+
+- **New clients** get their essentials by themselves the moment they send their sign-off (`portal_steps` works
+  them out from their plan). **Existing clients** get one only when the team adds its key to the `need` list
+  in their `portal_checklists` row, because we do not record who already gave Ads or domain access.
+- A client's answer is saved in `portal_step_answers` and the step moves to "With us now". Nothing is emailed
+  to anyone. The team sees what is waiting with `select * from portal_steps_waiting;`
+- To tick an essential as really done (answered or not):
+  `select portal_step_confirm('google_ads', p_client_id => 62);` or `p_profile_id => '<uuid>'` for a client
+  with no client record yet.
+- The verification step ticks itself to "With us now" when a booking on that calendar exists under the
+  client's email (from the GoHighLevel appointments we already sync).
+- A step's extras live on its row: `guide_url` and `guide_label` (a how-to link), `embed_url` (a scheduler on
+  link.handymanmarketingpros.com, shown in the page with no outside script), `ask` (a yes-or-no question asked
+  first), `none_note` (what we tell them if they say no) and `wait_note` (what we tell them after "done").
+
 ### Your links on Home
 
 - **Ask for a review** shows the client's `google_review_link` from `clients`, with a copy button.

@@ -26,6 +26,7 @@ const posts = {
 const PAGES = [
   { name: 'Home (existing client)', url: '/?k=' + CODE, home: home },
   { name: 'Home (new client)', url: '/?k=' + CODE, home: newHome, posts: { state: 'not_yet' } },
+  { name: 'Home (new client with essentials)', url: '/?k=' + CODE, home: data('home-essentials'), posts: { state: 'not_yet' } },
   { name: 'Your business (new client sign-off)', url: '/business/?k=' + CODE },
   { name: 'Your business (existing client)', url: '/business/?k=' + CODE, business: profile },
   { name: 'Your business (reviewing drafted FAQs)', url: '/business/?k=' + CODE + '#review', business: profile },
