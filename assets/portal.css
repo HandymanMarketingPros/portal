@@ -253,6 +253,14 @@ h2.out{font-size:22px}
 .rev-list strong{font:600 16px/1.4 Poppins,Arial,sans-serif}
 .rev-list p{max-width:70ch;overflow-wrap:anywhere}
 .stars{color:#012939;letter-spacing:2px;font-size:15px}
+.reply-now{font-size:14px;font-weight:500;white-space:nowrap;padding:4px 0}
+/* how the last three months of reviews went: a nudge, or a well done */
+.note.pace{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;color:#012939}
+.note.pace p{flex:1 1 320px}
+.note.nudge p{max-width:62ch}
+.note.pace strong{font-weight:600}
+.note.nudge{background:#FFF4C7}
+.note.good{background:#E3F1F9}
 .rev .hub-foot{padding-top:16px}
 @media (max-width:640px){
   .point{grid-template-columns:1fr;padding:20px 0}

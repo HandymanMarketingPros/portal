@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=cf19274eb2">
+<link rel="stylesheet" href="/assets/portal.css?v=dda43908c0">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -43,7 +43,9 @@
   var fmt = H.fmt, lastWith = H.lastWith, compare = H.compare, compareText = H.compareText;   // shared with Home, in portal.js
   var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
   var SVG = 'http://www.w3.org/2000/svg';
-  var BLUE = '#007CC2', GREY = '#8A959E', INK = '#012939', SOFT = '#555555', GRID = '#E0E4E8', BASE = '#C2CAD1';
+  var BLUE = '#007CC2', DEEP = '#01496F', GREY = '#8A959E', INK = '#012939', SOFT = '#555555', GRID = '#E0E4E8', BASE = '#C2CAD1';
+  // Where an owner answers reviews on Google (they sign in with the account that manages their profile).
+  var REPLY_URL = 'https://business.google.com/reviews';
   var charts = [];
 
   function hasAny(rows, key) { return rows.some(function (row) { return row[key] > 0; }); }
@@ -67,6 +69,8 @@
   // One line over 12 months. Hover, touch or the arrow keys read out any month; the same numbers are in the
   // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour;
   // opt.one is the unit when the number is exactly 1 ("1 call"); opt.years labels a long run by year, not by month.
+  // opt.bars draws a bar for each month instead of a line: for things counted one at a time, like new reviews,
+  // where a month stands on its own and a zero is a real zero.
   function lineChart(rows, key, unit, title, opt) {
     opt = opt || {};
     var color = opt.color || BLUE;
@@ -80,7 +84,9 @@
       var Ht = opt.small ? 180 : narrow ? 210 : 260;
       var m = { l: 46, r: 16, t: 16, b: 44 }, n = rows.length;
       var ax = axis(Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })), opt.small ? 2 : 4);
-      var x = function (i) { return m.l + (n > 1 ? i * (W - m.l - m.r) / (n - 1) : 0); };
+      var bars = !!opt.bars, band = (W - m.l - m.r) / Math.max(n, 1);
+      var x = bars ? function (i) { return m.l + (i + 0.5) * band; }
+                   : function (i) { return m.l + (n > 1 ? i * (W - m.l - m.r) / (n - 1) : 0); };
       var y = function (v) { return m.t + (Ht - m.t - m.b) * (1 - v / ax.top); };
       var s = svg('svg', { width: W, height: Ht, viewBox: '0 0 ' + W + ' ' + Ht, 'aria-hidden': 'true', focusable: 'false' });
       var v, i;
@@ -90,7 +96,7 @@
         s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, fmt(v)));
       }
       // Month names under the line; every second or third when they would crowd. The year sits under the first month of each year shown.
-      var gap = n > 1 ? (W - m.l - m.r) / (n - 1) : 1, byYear = opt.years && n > 15;
+      var gap = bars ? band : n > 1 ? (W - m.l - m.r) / (n - 1) : 1, byYear = opt.years && n > 15;
       var every = n > 1 ? Math.max(1, Math.ceil(38 / gap)) : 1, yearShown = null;
       // Several years on one line: a year under each January (every second year when they would crowd).
       var skip = Math.max(1, Math.ceil(44 / (gap * 12))), jan = 0;
@@ -107,8 +113,21 @@
         }
       });
 
-      var pts = [];
-      rows.forEach(function (r, idx) { if (r[key] !== null) { pts.push({ i: idx, x: x(idx), y: y(r[key]) }); } });
+      var pts = [], marks = [];
+      if (bars) {
+        // A bar per month, standing on the baseline with a rounded top and a gap between neighbours.
+        // A month with none has no bar; hovering it still reads out "0".
+        var bw = Math.max(2, Math.min(band - 2, band * 0.72, 40));
+        rows.forEach(function (r, idx) {
+          if (r[key] === null || r[key] <= 0) { marks.push(null); return; }
+          var top = y(r[key]), base = y(0), left = x(idx) - bw / 2, right = left + bw, rad = Math.min(4, bw / 2, base - top);
+          var bar = svg('path', { class: 'bar', fill: color, d: 'M' + left.toFixed(1) + ' ' + base.toFixed(1) +
+            ' L' + left.toFixed(1) + ' ' + (top + rad).toFixed(1) + ' Q' + left.toFixed(1) + ' ' + top.toFixed(1) + ' ' + (left + rad).toFixed(1) + ' ' + top.toFixed(1) +
+            ' L' + (right - rad).toFixed(1) + ' ' + top.toFixed(1) + ' Q' + right.toFixed(1) + ' ' + top.toFixed(1) + ' ' + right.toFixed(1) + ' ' + (top + rad).toFixed(1) +
+            ' L' + right.toFixed(1) + ' ' + base.toFixed(1) + ' Z' });
+          s.appendChild(bar); marks.push(bar);
+        });
+      } else { rows.forEach(function (r, idx) { if (r[key] !== null) { pts.push({ i: idx, x: x(idx), y: y(r[key]) }); } }); }
       if (pts.length) {
         var d = pts.map(function (p, k) { return (k ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
         var end = pts[pts.length - 1];
@@ -125,7 +144,7 @@
 
       while (box.firstChild) { box.removeChild(box.firstChild); }
       box.appendChild(s); box.appendChild(tip);
-      geo = { W: W, x: x, y: y, cross: cross, dot: dot, left: m.l, step: n > 1 ? (W - m.l - m.r) / (n - 1) : 1 };
+      geo = { W: W, x: x, y: y, cross: cross, dot: dot, bars: bars, marks: marks, left: bars ? m.l + band / 2 : m.l, step: bars ? band : n > 1 ? (W - m.l - m.r) / (n - 1) : 1 };
       show(active);
     }
 
@@ -133,13 +152,17 @@
       active = i;
       if (!geo) { return; }
       var r = rows[i];
+      // the month being read out: its bar darkens, or a marker sits on the line
+      geo.marks.forEach(function (b, k) { if (b) { b.setAttribute('fill', r && r[key] !== null && k === i ? DEEP : color); } });
       if (!r || r[key] === null) {
         geo.cross.setAttribute('visibility', 'hidden'); geo.dot.setAttribute('visibility', 'hidden');
         tip.setAttribute('hidden', ''); active = -1; return;
       }
       var px = geo.x(i), py = geo.y(r[key]);
-      geo.cross.setAttribute('x1', px); geo.cross.setAttribute('x2', px); geo.cross.setAttribute('visibility', 'visible');
-      geo.dot.setAttribute('cx', px); geo.dot.setAttribute('cy', py); geo.dot.setAttribute('visibility', 'visible');
+      if (!geo.bars) {
+        geo.cross.setAttribute('x1', px); geo.cross.setAttribute('x2', px); geo.cross.setAttribute('visibility', 'visible');
+        geo.dot.setAttribute('cx', px); geo.dot.setAttribute('cy', py); geo.dot.setAttribute('visibility', 'visible');
+      }
       while (tip.firstChild) { tip.removeChild(tip.firstChild); }
       tip.appendChild(el('strong', null, fmt(r[key]) + ' ' + (r[key] === 1 && opt.one ? opt.one : unit)));
       tip.appendChild(el('span', null, r.name + ' ' + r.y));
@@ -246,8 +269,29 @@
     ]);
   }
 
+  // How the last 13 weeks went, when it is worth saying: none at all gets a nudge and their review link;
+  // one a week or better (13 or more) gets a well done. Anything between says nothing.
+  function paceNote(info) {
+    if (info.recent === null || info.recent === undefined) { return null; }
+    if (info.recent === 0) {
+      return el('div', { class: 'note pace nudge' }, [
+        el('p', null, [el('strong', null, 'No new reviews in the last three months.'),
+          ' Recent reviews help people choose you. Ask your next few happy customers' + (info.review || info.reviewForm ? ', and make it easy with your review link.' : ' at the end of the job.')]),
+        info.review || info.reviewForm ? el('div', { class: 'tile-actions' }, [
+          info.reviewForm ? el('a', { class: 'btn btn-quiet', href: info.reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Send a review request') : null,
+          info.review ? H.copyButton(info.review) : null
+        ]) : null
+      ]);
+    }
+    if (info.recent >= 13) {
+      return el('div', { class: 'note pace good' }, el('p', null, [el('strong', null, 'Keep up the great work.'),
+        ' ' + fmt(info.recent) + ' new reviews in the last three months. That\u2019s at least one a week.']));
+    }
+    return null;
+  }
+
   // Their Google reviews: new ones each month, and their total over the years (up to five).
-  // info.rating and info.count are what Google shows today.
+  // info.rating and info.count are what Google shows today; info.recent is how many arrived in the last 13 weeks.
   function reviewsSection(all, hist, info) {
     var rows = all.slice(-12);
     // each month's total, for the table
@@ -263,10 +307,11 @@
         el('p', { class: 'muted' }, 'The reviews customers have left on your Google Business Profile.')
       ])),
       standing ? el('p', { class: 'strong' }, standing) : null,
+      paceNote(info),
       el('ul', { class: 'tiles stats two' }, [
         el('li', null, [
           el('h3', null, 'New reviews each month'),
-          lineChart(rows, 'new', 'new reviews', 'New reviews each month', { small: true, one: 'new review' }),
+          lineChart(rows, 'new', 'new reviews', 'New reviews each month', { small: true, one: 'new review', bars: true }),
           el('p', null, compareText(compare(all, 'new'), 'new reviews', 'new review'))
         ]),
         hist.length > 1 && last.total !== null ? el('li', null, [
@@ -351,7 +396,11 @@
           v.stars ? el('span', { class: 'stars', 'aria-hidden': 'true' }, new Array(v.stars + 1).join('★') + new Array(6 - v.stars).join('☆')) : null,
           v.stars ? el('span', { class: 'sr' }, v.stars + ' out of 5 stars') : null,
           v.date ? el('span', { class: 'small-text' }, v.date) : null,
-          v.replied ? el('span', { class: 'pill' }, 'You replied') : null
+          v.replied === true ? el('span', { class: 'pill' }, 'You replied') : null,
+          // Not answered yet: straight to where they answer reviews on Google. Reviews we can't check say nothing.
+          v.replied === false ? el('a', { class: 'reply-now', href: REPLY_URL, target: '_blank', rel: 'noopener' }, [
+            'Reply now', el('span', { class: 'sr' }, ' to ' + (v.name || 'this review') + ' on Google (opens in a new tab)')
+          ]) : null
         ])
       ].concat(body(v)));
     }
@@ -382,7 +431,7 @@
     var list = (Array.isArray(d.reviews) ? d.reviews : []).map(function (v) {
       if (!v || typeof v !== 'object') { return null; }
       var stars = whole(v.stars);
-      return { name: words(v.name, 80), text: words(v.text, 1500), date: longDay(v.date), stars: stars >= 1 && stars <= 5 ? stars : null, replied: v.replied === true };
+      return { name: words(v.name, 80), text: words(v.text, 1500), date: longDay(v.date), stars: stars >= 1 && stars <= 5 ? stars : null, replied: v.replied === true ? true : v.replied === false ? false : null };
     }).filter(function (v) { return v && (v.text || v.stars); });
     box.replaceChildren.apply(box, [saidCard(d.said), list.length ? reviewList(list) : null].filter(Boolean));
   }
@@ -499,7 +548,8 @@
       hasGbp ? profileSection(gbp) : null,
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
-        count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null }) : null,
+        count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,
+        recent: whole(revInfo.last_13_weeks), review: review, reviewForm: reviewForm }) : null,
       hasRev ? el('div', { id: 'reviews-more', class: 'rev-more' }) : null,   // two cards, filled by fillReviews once the reviews arrive
       speed, coming, H.footer(name)
     ]), true, name);

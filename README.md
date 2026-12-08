@@ -195,11 +195,23 @@ not any single month. The only numbers in words are the latest 3 months against 
   15 days. A review counts in the month it was written. A new month appears after the first Monday sweep that
   follows it. The total is worked back from today's count on Google, so the graph ends on the number the client
   sees there.
+- **New reviews each month is a bar graph** (a month stands on its own, and a month with none is a real zero);
+  the running total stays a line. Both are drawn by `lineChart`; `bars: true` picks bars.
+- **A word on the last three months.** `portal_results_reviews` also returns `last_13_weeks`, the number of
+  reviews written in the last 91 days. With none, the reviews card shows a nudge with their review link
+  ("Copy link", and "Send a review request" with a marketing hub). With 13 or more (one a week), it says
+  "Keep up the great work." Anything between says nothing.
+- **Replies.** Each review says "You replied", or offers "Reply now" (to `https://business.google.com/reviews`,
+  where a signed-in owner answers reviews; `REPLY_URL` at the top of the page's script). `portal_reviews` sends
+  `replied` as true or false only for a review that Google's full list confirms, and leaves it out otherwise,
+  in which case the page says nothing. Replies are read in the Monday sweep, so a reply written today shows
+  from the next Monday. `ingest_gbp_api_reviews` compares every review with what Google returns each week and
+  updates the reply, words, name and stars when any differ, including reviews first saved through Places.
 - **Every review counts once.** The same review can be saved twice (once from the Google Business Profile API,
   once from Google Places). `client_google_reviews(client_id)` returns one row per review, and everything the
   portal shows or counts about reviews reads from it.
 - **All your reviews** (a card of its own, after the summary) lists every review, newest first: who wrote it,
-  stars, when, "You replied" where there is a reply, and their words. Five show to start, then ten more at a
+  stars, when, "You replied" or "Reply now", and their words. Five show to start, then ten more at a
   time. A long review shows its opening lines with "Read more". It comes
   from `portal_reviews(code)` through `view=reviews`, asked for after the page is up; if that call fails the
   graphs stay and a line says so.

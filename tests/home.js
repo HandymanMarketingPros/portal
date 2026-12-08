@@ -228,7 +228,7 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(!p.err && p.calls.length === 3 && p.calls.every(u => u.endsWith('k=' + code)) && ['home', 'results', 'reviews'].every(v => p.calls.filter(u => u.includes('view=' + v + '&')).length === 1), 'results: asks for the page, the numbers and the reviews, each once' + (p.err ? ' ' + p.err.stack : ''));
     ok(p.d.querySelectorAll('h1').length === 1 && p.d.querySelector('h1').textContent === 'Your numbers, month by month.' && !p.text().includes('We’re building this page now') && !p.text().includes('monthly report we email you'), 'results: with numbers, the page leads with them');
     ok(titles(p) === 'Visits from search|All visits to your website|Times your profile was seen|Calls started from your profile|Clicks to your website|New reviews each month|All your reviews over time', 'results: a graph for visits from search, all visits, each Google profile measure and their reviews: ' + titles(p));
-    ok(charts(p).every(c => c.getAttribute('tabindex') === '0' && c.getAttribute('role') === 'group' && c.querySelector('svg[aria-hidden="true"] path[fill="none"]')) && main(p).querySelector('path[stroke="#007CC2"]') && charts(p)[1].querySelector('path[stroke="#8A959E"]') && charts(p)[2].querySelector('path[stroke="#007CC2"]'), 'results: every graph is a 12-month line, described for screen readers; all visits is drawn in grey');
+    ok(charts(p).every(c => c.getAttribute('tabindex') === '0' && c.getAttribute('role') === 'group' && c.querySelector('svg[aria-hidden="true"] path[fill="none"], svg[aria-hidden="true"] path.bar')) && main(p).querySelector('path[stroke="#007CC2"]') && charts(p)[1].querySelector('path[stroke="#8A959E"]') && charts(p)[2].querySelector('path[stroke="#007CC2"]'), 'results: every graph covers 12 months (lines, and bars for new reviews), described for screen readers; all visits is drawn in grey');
     // No month is singled out as a big number: not in a headline, not in a tile, not on the line.
     const visible = () => p.text().replace(/See the numbers.*?(?=We add each new month|Three things)/g, '');
     ok(!p.d.querySelector('.fig-num, .stat-num, .stat') && !/\bin November\b/.test(p.text()) && !Array.from(p.d.querySelectorAll('.chart svg text')).some(x => ['148', '910', '690', '22', '41'].includes(x.textContent)) && !/\b(148|910|690)\b/.test(visible()), 'results: no single month is shown as a number on its own');
@@ -276,6 +276,30 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
       ok(!q.err && q.d.querySelector('#reviews p.strong').textContent === '5.0 stars from 1 review on Google today.' && q.d.querySelectorAll('#reviews .chart').length === 2 && !/\d{4}: \d+ reviews?\. /.test(q.d.getElementById('reviews').textContent), 'results: under a year of review history, no year-ago line is made up');
     }
 
+    // New reviews are bars, one a month; the running total stays a line. And a word on how the last three months went.
+    { let q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, copy()));
+      const rc = q.d.querySelectorAll('#reviews .chart'), months = copy().reviews.months.slice(-12);
+      ok(!q.err && rc[0].querySelectorAll('svg path.bar').length === months.filter(m => m.new > 0).length && rc[0].querySelectorAll('svg path').length === rc[0].querySelectorAll('svg path.bar').length && !rc[1].querySelector('svg path.bar') && rc[1].querySelectorAll('svg path').length === 2, 'results: new reviews each month are bars, and all reviews over time is still a line: ' + rc[0].querySelectorAll('svg path.bar').length);
+      rc[0].dispatchEvent(new q.w.Event('focus'));
+      const tipNow = () => rc[0].querySelector('.tip').textContent;
+      ok(tipNow() === months[11].new + ' new reviews' + 'November 2026' || tipNow() === months[11].new + ' new review' + 'November 2026', 'results: the bars read out a month like the lines do: ' + tipNow());
+      ok(!q.d.querySelector('#reviews .pace'), 'results: with no count for the last three months, nothing is said about pace');
+      const pace = async (n, links) => { const v = copy(); v.reviews.last_13_weeks = n; const who = JSON.parse(JSON.stringify(sam)); if (links !== undefined) { who.links = links; } return open('/results/index.html', '/results/', '?k=' + code, both(who, v)); };
+      q = await pace(0, { review: 'https://g.page/r/abc/review' });
+      let note = q.d.querySelector('#reviews .note.pace');
+      ok(!q.err && note && note.classList.contains('nudge') && note.querySelector('strong').textContent === 'No new reviews in the last three months.' && note.textContent.includes('make it easy with your review link') && note.querySelector('button').textContent === 'Copy link' && note.previousElementSibling.classList.contains('strong'), 'results: three months with no new review gets a nudge and the review link');
+      q = await pace(0, {});
+      note = q.d.querySelector('#reviews .note.pace');
+      ok(!q.err && note && !note.querySelector('button, a') && note.textContent.endsWith('Ask your next few happy customers at the end of the job.'), 'results: the nudge without a review link still makes sense');
+      q = await pace(13);
+      note = q.d.querySelector('#reviews .note.pace');
+      ok(!q.err && note && note.classList.contains('good') && note.textContent === 'Keep up the great work. 13 new reviews in the last three months. That’s at least one a week.', 'results: a review a week gets a well done: ' + (note && note.textContent));
+      for (const n of [1, 12, -3, '0', null, '<b>0</b>']) {
+        q = await pace(n);
+        ok(!q.err && !q.d.querySelector('#reviews .pace') && !q.d.querySelector('#app b'), 'results: ' + JSON.stringify(n) + ' in the last three months says nothing about pace');
+      }
+    }
+
     // What people are saying, and every review: loaded after the page, shown as text, names and all.
     { const sample = JSON.parse(fs.readFileSync(repo + '/tests/data/reviews.json', 'utf8'));
       const rcopy = () => JSON.parse(JSON.stringify(sample));
@@ -293,6 +317,9 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
       ok(more(q).querySelector('section.card.rev h2').textContent === 'All your reviews' && rows().length === 5 && more(q).querySelector('.hub-foot').textContent === 'Showing 5 of 17Show more reviews', 'results: the review list is a card of its own and starts with the five newest');
       ok(rows()[0].querySelector('.top').textContent === 'Dana Whitlock★★★★★5 out of 5 starsDec 28, 2026You replied' && rows()[0].querySelector('.stars').getAttribute('aria-hidden') === 'true' && rows()[0].querySelector('p').textContent.startsWith('Sam showed up right on time'), 'results: a review shows who wrote it, its stars, when, whether it was answered, and their words: ' + rows()[0].querySelector('.top').textContent);
       ok(rows()[2].querySelector('.top').textContent.startsWith('Priya Raman★★★★☆4 out of 5 stars') && !rows()[2].querySelector('.pill') && rows()[3].querySelector('p').textContent === 'A rating with no words.', 'results: lower ratings and ratings without words are listed like any other');
+      { const link = rows()[2].querySelector('a.reply-now');
+        ok(link && link.getAttribute('href') === 'https://business.google.com/reviews' && link.getAttribute('target') === '_blank' && link.getAttribute('rel') === 'noopener' && link.textContent === 'Reply now to Priya Raman on Google (opens in a new tab)' && link.firstChild.textContent === 'Reply now', 'results: a review with no reply yet links to where they answer it: ' + (link && link.textContent));
+        ok(!rows()[0].querySelector('.reply-now') && !rows()[3].querySelector('.reply-now, .pill'), 'results: an answered review has no Reply now, and one we can’t check says nothing either way'); }
       more(q).querySelector('.hub-foot button').click();
       ok(rows().length === 15 && more(q).querySelector('.hub-foot').textContent.startsWith('Showing 15 of 17'), 'results: Show more adds ten');
       more(q).querySelector('.hub-foot button').click();
