@@ -222,6 +222,26 @@ h2.out{font-size:22px}
 .tiles.stats li{gap:10px}
 .tiles.stats h3{font-size:16px}
 .trend{display:block;max-width:100%;height:auto;margin:2px 0}
+/* results: what customers say, and the list of every review */
+.rev-more{align-self:stretch;display:flex;flex-direction:column;gap:28px}
+.rev-more:empty{display:none}
+.said{background:#F5F7FA;border-radius:8px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.said h3,.rev h3{font:700 19px/1.3 Poppins,Arial,sans-serif}
+.said h4{font:600 16px/1.3 Poppins,Arial,sans-serif;margin:4px 0 -4px}
+.said-sum{font-size:17px;max-width:780px}
+.said-list{display:grid;gap:14px}
+.said-list li{display:flex;flex-direction:column;gap:2px}
+.said-list .top,.rev-list .top{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.said-list strong{font:600 16px/1.4 Poppins,Arial,sans-serif}
+.quote{color:#555555;font-size:15px;max-width:780px;overflow-wrap:anywhere}
+.quote .who{margin-left:8px;color:#012939;font-weight:500;white-space:nowrap}
+.rev{display:flex;flex-direction:column;gap:8px}
+.rev-list li{padding:16px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-direction:column;gap:6px}
+.rev-list p{max-width:780px;overflow-wrap:anywhere}
+.rev-list strong{font-weight:500}
+.stars{color:#012939;letter-spacing:1px}
+.rev .hub-foot{padding-top:8px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
 .nums{align-self:stretch}
 .nums>summary{cursor:pointer;color:#265D84;font-size:15px;font-weight:500;padding:6px 0;width:fit-content}
 .nums table{width:100%;max-width:640px;margin-top:8px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}

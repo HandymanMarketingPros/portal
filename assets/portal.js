@@ -154,8 +154,8 @@
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   // Only a plain number of zero or more counts; anything else from the server is "no number".
   function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
-  // One source's months as rows, oldest first, at most the last 15 months.
-  function rowsOf(src, keys) {
+  // One source's months as rows, oldest first, at most the last 15 months (or the last `max`).
+  function rowsOf(src, keys, max) {
     var out = [];
     ((src && Array.isArray(src.months)) ? src.months : []).forEach(function (mo) {
       var m = /^(\d{4})-(\d{2})$/.exec(mo && mo.month || '');
@@ -165,7 +165,7 @@
       keys.forEach(function (k) { row[k] = num(mo[k]); });
       out.push(row);
     });
-    return out.slice(-15);
+    return out.slice(-(max || 15));
   }
   function lastWith(rows, key) {
     for (var i = rows.length - 1; i >= 0; i--) { if (rows[i][key] !== null) { return i; } }
@@ -190,9 +190,10 @@
     return { cur: cur, prev: prev, from: rows[last - 2], to: rows[last] };
   }
   // Plain English, good news or bad.
-  function compareText(c, unit) {
+  // `unit` is the plural ("calls"); `one` is the singular, for when the count is exactly 1.
+  function compareText(c, unit, one) {
     if (!c) { return 'We’ll compare with last year once there’s a full year of numbers.'; }
-    var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + unit + '. ';
+    var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + (c.cur === 1 && one ? one : unit) + '. ';
     var then = 'the same months last year (' + fmt(c.prev) + ')';
     if (c.prev === 0 && c.cur === 0) { return lead.trim(); }
     // From almost nothing (a profile or site that was new a year ago), a percentage or "42 times" is noise: just say from what.
@@ -210,6 +211,6 @@
     soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go, timed: timed,
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT,
     fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText,
-    https: https, copyButton: copyButton
+    https: https, copyButton: copyButton, rowsOf: rowsOf
   };
 })();

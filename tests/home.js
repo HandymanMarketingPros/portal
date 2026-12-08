@@ -225,9 +225,9 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     const titles = (pg) => charts(pg).map(c => c.getAttribute('aria-label').split(',')[0]).join('|');
     const main = (pg) => pg.d.querySelector('.chart');
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, copy()));
-    ok(!p.err && p.calls.length === 2 && p.calls.every(u => u.endsWith('k=' + code)) && p.calls.filter(u => u.includes('view=results')).length === 1 && p.calls.filter(u => u.includes('view=home')).length === 1, 'results: asks for the page and the numbers, each once' + (p.err ? ' ' + p.err.stack : ''));
+    ok(!p.err && p.calls.length === 3 && p.calls.every(u => u.endsWith('k=' + code)) && ['home', 'results', 'reviews'].every(v => p.calls.filter(u => u.includes('view=' + v + '&')).length === 1), 'results: asks for the page, the numbers and the reviews, each once' + (p.err ? ' ' + p.err.stack : ''));
     ok(p.d.querySelectorAll('h1').length === 1 && p.d.querySelector('h1').textContent === 'Your numbers, month by month.' && !p.text().includes('We’re building this page now') && !p.text().includes('monthly report we email you'), 'results: with numbers, the page leads with them');
-    ok(titles(p) === 'Visits from search|All visits to your website|Times your profile was seen|Calls started from your profile|Clicks to your website', 'results: a graph for visits from search, all visits and each Google profile measure: ' + titles(p));
+    ok(titles(p) === 'Visits from search|All visits to your website|Times your profile was seen|Calls started from your profile|Clicks to your website|New reviews each month|All your reviews over time', 'results: a graph for visits from search, all visits, each Google profile measure and their reviews: ' + titles(p));
     ok(charts(p).every(c => c.getAttribute('tabindex') === '0' && c.getAttribute('role') === 'group' && c.querySelector('svg[aria-hidden="true"] path[fill="none"]')) && main(p).querySelector('path[stroke="#007CC2"]') && charts(p)[1].querySelector('path[stroke="#8A959E"]') && charts(p)[2].querySelector('path[stroke="#007CC2"]'), 'results: every graph is a 12-month line, described for screen readers; all visits is drawn in grey');
     // No month is singled out as a big number: not in a headline, not in a tile, not on the line.
     const visible = () => p.text().replace(/See the numbers.*?(?=We add each new month|Three things)/g, '');
@@ -238,13 +238,82 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     const small = Array.from(charts(p)[3].querySelectorAll('svg text')).map(x => x.textContent);
     ok(['0', '20', '40', 'Nov', '2026'].every(x => small.includes(x)) && !small.includes('10') && small.includes('Jan') !== small.includes('Dec') , 'results: a small graph has fewer axis steps and month names: ' + small.join(' '));
     const tables = Array.from(p.d.querySelectorAll('details.nums table'));
-    ok(tables.length === 2 && tables[0].querySelectorAll('tbody tr').length === 12 && tables[0].querySelector('thead').textContent === 'MonthFrom searchAll visits' && tables[0].querySelector('tbody tr:last-child').textContent === 'Nov 2026148910' && tables[0].querySelector('tbody tr').textContent === 'Dec 202575255', 'results: every number in the graphs is also in a table: ' + tables[0].querySelector('tbody tr:last-child').textContent);
+    ok(tables.length === 3 && tables[0].querySelectorAll('tbody tr').length === 12 && tables[0].querySelector('thead').textContent === 'MonthFrom searchAll visits' && tables[0].querySelector('tbody tr:last-child').textContent === 'Nov 2026148910' && tables[0].querySelector('tbody tr').textContent === 'Dec 202575255', 'results: every number in the graphs is also in a table: ' + tables[0].querySelector('tbody tr:last-child').textContent);
     ok(p.text().includes('All visits to your website') && p.d.querySelector('.col-2 .chart') && p.text().includes('so we judge progress by visits from search'), 'results: all visits sit beside, with why they are not the headline');
-    const tiles = Array.from(p.d.querySelectorAll('.tiles.stats li'));
-    ok(tiles.map(li => li.querySelector('h3').textContent).join('|') === 'Times your profile was seen|Calls started from your profile|Clicks to your website' && tiles.every(li => li.querySelector('.chart svg')) && !p.d.querySelector('.tiles.stats.two'), 'results: a graph for each Google profile measure, and none for directions at a business nobody drives to');
+    const tiles = Array.from(p.d.querySelectorAll('#google-profile .tiles.stats li'));
+    ok(tiles.map(li => li.querySelector('h3').textContent).join('|') === 'Times your profile was seen|Calls started from your profile|Clicks to your website' && tiles.every(li => li.querySelector('.chart svg')) && !p.d.querySelector('#google-profile .tiles.stats.two'), 'results: a graph for each Google profile measure, and none for directions at a business nobody drives to');
     ok(tiles[0].textContent.includes('Sep to Nov: 2,110 views. Up 70% from the same months last year (1,240).') && tables[1].querySelector('thead').textContent === 'MonthTimes seenCalls startedWebsite clicks' && tables[1].querySelector('tbody tr:last-child').textContent === 'Nov 20266902241', 'results: profile numbers compared and tabled');
-    ok(p.d.querySelectorAll('.what-rows li').length === 1 && p.d.querySelector('.what-rows').textContent.startsWith('Your reviews') && p.text().includes('Still to come') && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: only what is not built yet still says coming soon');
+    ok(!p.d.querySelector('.what-rows') && !p.text().includes('Still to come') && !/[Cc]oming soon/.test(p.d.querySelector('main').textContent.replace('Adding photos here is coming soon', '').replace('Your review link is coming soon', '')) && p.d.querySelectorAll('.tips .card').length === 2 && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: with everything connected nothing says coming soon, and the two tips stay');
     ok(p.d.querySelector('.private').textContent === 'Private page for Dynamic <b>Co</b>' && !p.d.querySelector('#app b'), 'results: names shown as text');
+
+    // Google reviews: new ones each month, and the total over the years. Counts only: never a reviewer's name or words.
+    { const rv = p.d.getElementById('reviews'), rc = Array.from(rv.querySelectorAll('.chart'));
+      ok(rv.querySelector('h2').textContent === 'Your Google reviews' && rv.querySelector('p.strong').textContent === '4.9 stars from 102 reviews on Google today.' && rc.length === 2 && Array.from(rv.querySelectorAll('h3')).map(h => h.textContent).join('|') === 'New reviews each month|All your reviews over time', 'results: reviews get their own section with two graphs: ' + rv.querySelector('p.strong').textContent);
+      ok(rv.textContent.includes('Sep to Nov: 8 new reviews. Up from 4 in the same months last year.') && rv.textContent.includes('Nov 2025: 76 reviews. Nov 2026: 101.'), 'results: reviews are compared with a year ago in plain words');
+      const years = Array.from(rc[1].querySelectorAll('svg text')).map(t => t.textContent);
+      ok(['2022', '2024', '2026'].every(y => years.includes(y)) && !years.some(t => /^[A-Z][a-z]{2}$/.test(t)) && rc[1].querySelector('path[stroke="#007CC2"]'), 'results: the long-term reviews graph is labelled by year: ' + years.join(' '));
+      ok(tables[2].querySelector('thead').textContent === 'MonthNew reviewsReviews in all' && tables[2].querySelector('tbody tr:last-child').textContent === 'Nov 20261101' && tables[2].querySelectorAll('tbody tr').length === 12, 'results: review numbers are tabled too: ' + tables[2].querySelector('tbody tr:last-child').textContent);
+      rc[0].dispatchEvent(new p.w.Event('focus'));
+      const one = rc[0].querySelector('.tip').textContent; rc[0].dispatchEvent(new p.w.Event('blur'));
+      rc[1].dispatchEvent(new p.w.Event('focus'));
+      ok(one === '1 new reviewNovember 2026' && rc[1].querySelector('.tip').textContent === '101 reviews in allNovember 2026', 'results: a single review is "1 new review", and the long graph reads out any month: ' + one);
+      rc[1].dispatchEvent(new p.w.Event('blur'));
+
+      let v = copy(); v.reviews.available = false;
+      let q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, v));
+      ok(!q.err && !q.d.getElementById('reviews') && q.d.querySelector('.what-rows').textContent.startsWith('Your reviews') && titles(q).endsWith('Clicks to your website'), 'results: without their full review list, reviews keep their coming-soon row');
+      v = copy(); delete v.reviews;
+      q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, v));
+      ok(!q.err && !q.d.getElementById('reviews') && q.d.querySelector('.chart'), 'results: an answer with no reviews part still shows the rest');
+      v = copy(); v.website.available = false; v.google_profile.available = false;
+      q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, v));
+      ok(!q.err && q.d.getElementById('reviews') && titles(q) === 'New reviews each month|All your reviews over time' && q.d.querySelector('h1').textContent === 'Your numbers, month by month.' && q.d.querySelectorAll('.what-rows li').length === 2, 'results: reviews alone are enough to show numbers');
+      v = copy(); v.reviews.rating = '<b>5</b>'; v.reviews.count = '<img src=x onerror=alert(1)>'; v.reviews.history = [{ month: '2026-11', total: '<i>9</i>' }, null, 'x'];
+      q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, v));
+      ok(!q.err && !q.d.querySelector('#app img, #app b, #app i') && !q.d.querySelector('#reviews p.strong') && q.d.querySelectorAll('#reviews .chart').length === 1 && !q.d.getElementById('reviews').textContent.includes('stars'), 'results: a rating, count or history that is not plain numbers is left out');
+      v = copy(); v.reviews.rating = 5; v.reviews.count = 1; v.reviews.history = v.reviews.history.slice(-8);
+      q = await open('/results/index.html', '/results/', '?k=' + code, both(sam, v));
+      ok(!q.err && q.d.querySelector('#reviews p.strong').textContent === '5.0 stars from 1 review on Google today.' && q.d.querySelectorAll('#reviews .chart').length === 2 && !/\d{4}: \d+ reviews?\. /.test(q.d.getElementById('reviews').textContent), 'results: under a year of review history, no year-ago line is made up');
+    }
+
+    // What people are saying, and every review: loaded after the page, shown as text, names and all.
+    { const sample = JSON.parse(fs.readFileSync(repo + '/tests/data/reviews.json', 'utf8'));
+      const rcopy = () => JSON.parse(JSON.stringify(sample));
+      const three = (reviews, status) => (u) => u.includes('view=home') ? res(sam) : u.includes('view=reviews') ? (reviews === 'offline' ? Promise.reject(new Error('offline')) : res(reviews, status || 200)) : res(copy());
+      let q = await open('/results/index.html', '/results/', '?k=' + code, three(rcopy()));
+      const more = (pg) => pg.d.getElementById('reviews-more');
+      const said = more(q).querySelector('.said'), lis = Array.from(said.querySelectorAll('.said-list')[0].children);
+      ok(!q.err && said.querySelector('h3').textContent === 'What people are saying about you' && said.querySelector('.said-sum').textContent.startsWith('Your customers say you show up on time') && lis.length === 3, 'results: what people are saying leads the reviews' + (q.err ? ' ' + q.err.stack : ''));
+      ok(lis[0].querySelector('.top').textContent === 'Shows up on timein about 9 reviews' && lis[0].querySelector('.quote').textContent === '“Sam showed up right on time and fixed our sticking door in under an hour.”Dana Whitlock' && lis[2].querySelector('.top').textContent === 'Honest advicein 1 review', 'results: each theme says how many reviews, with a customer’s own words and name: ' + lis[0].querySelector('.quote').textContent);
+      ok(said.querySelector('h4').textContent === 'Worth a look' && said.querySelectorAll('.said-list')[1].textContent.includes('Arriving later than plannedin 2 reviews') && said.textContent.includes('Summarized automatically from 14 of your reviews on Dec 8, 2026. The quotes are your customers’ own words.'), 'results: problems customers raised are shown too, and the summary says how it was made');
+      const rows = () => Array.from(more(q).querySelectorAll('.rev-list > li'));
+      ok(more(q).querySelector('.rev h3').textContent === 'All your reviews' && rows().length === 5 && more(q).querySelector('.hub-foot').textContent === 'Showing 5 of 17Show more reviews', 'results: the review list starts with the five newest');
+      ok(rows()[0].querySelector('.top').textContent === '★★★★★5 out of 5 starsDana WhitlockDec 28, 2026' && rows()[0].querySelector('.stars').getAttribute('aria-hidden') === 'true' && rows()[0].querySelector('p').textContent.startsWith('Sam showed up right on time') && rows()[0].lastChild.textContent === 'You replied', 'results: a review shows its stars, who wrote it, when, their words and whether it was answered: ' + rows()[0].querySelector('.top').textContent);
+      ok(rows()[2].querySelector('.top').textContent.startsWith('★★★★☆4 out of 5 starsPriya Raman') && rows()[2].lastChild.textContent !== 'You replied' && rows()[3].querySelector('p').textContent === 'A rating with no words.', 'results: lower ratings and ratings without words are listed like any other');
+      more(q).querySelector('.hub-foot button').click();
+      ok(rows().length === 15 && more(q).querySelector('.hub-foot').textContent.startsWith('Showing 15 of 17'), 'results: Show more adds ten');
+      more(q).querySelector('.hub-foot button').click();
+      ok(rows().length === 17 && !more(q).querySelector('.hub-foot button') && more(q).querySelector('.hub-foot').textContent === 'Showing 17 of 17', 'results: and stops when every review is shown');
+
+      let v = rcopy(); v.said = null;
+      q = await open('/results/index.html', '/results/', '?k=' + code, three(v));
+      ok(!q.err && !more(q).querySelector('.said') && more(q).querySelectorAll('.rev-list > li').length === 5, 'results: before a summary has been written, the list still shows');
+      v = rcopy(); v.said.themes = [{ label: '<b>Bold</b> claims', count: 3, quote: '<img src=x onerror=alert(1)>', reviewer: '<i>Eve</i>' }, { label: 'No count', quote: 'x' }, { label: 7, count: 2 }, null]; v.said.improve = 'x';
+      v.reviews = [{ name: '<script>alert(1)</script>', text: '<img src=x onerror=alert(2)> nice', stars: 9, date: 'yesterday' }, { stars: 5 }, { name: 'Nobody' }, null, 'x'];
+      q = await open('/results/index.html', '/results/', '?k=' + code, three(v));
+      ok(!q.err && !q.d.querySelector('#app img, #app b, #app i, #app script') && more(q).querySelectorAll('.said-list > li').length === 1 && more(q).querySelector('.said-list .top').textContent === '<b>Bold</b> claimsin 3 reviews' && more(q).querySelectorAll('.rev-list > li').length === 2 && more(q).querySelector('.rev-list .top').textContent === '<script>alert(1)</script>' && !more(q).querySelector('h4'), 'results: names, words and themes are only ever shown as text, and anything malformed is left out');
+      for (const [label, r, status] of [['no reviews for this client', { state: 'none' }], ['an unexpected answer', { state: 'ok' }]]) {
+        q = await open('/results/index.html', '/results/', '?k=' + code, three(r, status));
+        ok(!q.err && more(q).children.length === 0 && q.d.querySelectorAll('#reviews .chart').length === 2, 'results: ' + label + ' leaves the review graphs on their own');
+      }
+      for (const [label, r, status] of [['a server error', {}, 500], ['a dropped connection', 'offline']]) {
+        q = await open('/results/index.html', '/results/', '?k=' + code, three(r, status));
+        ok(!q.err && more(q).textContent === 'We couldn’t load your reviews just now. Refresh the page to try again.' && q.d.querySelectorAll('#reviews .chart').length === 2, 'results: ' + label + ' on the reviews call keeps the graphs and says so');
+      }
+      v = copy(); v.reviews.available = false; let asked = [];
+      q = await open('/results/index.html', '/results/', '?k=' + code, (u) => { asked.push(u); return u.includes('view=home') ? res(sam) : res(v); });
+      ok(!asked.some(u => u.includes('view=reviews')), 'results: the reviews are not asked for when the client has no review section');
+    }
 
     // The Reviews tile on Results carries the same review link as Home.
     { const withLinks = (links) => both(Object.assign({}, sam, { links }), copy());
@@ -313,10 +382,10 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     // one source connected, the other not: the connected one shows, the other keeps its place in "Still to come"
     n = copy(); n.website.available = false;
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(!p.err && titles(p) === 'Times your profile was seen|Calls started from your profile|Clicks to your website' && p.d.querySelectorAll('.what-rows li').length === 2 && p.d.querySelector('h1').textContent === 'Your numbers, month by month.', 'results: website numbers not connected, Google profile still shown');
+    ok(!p.err && titles(p) === 'Times your profile was seen|Calls started from your profile|Clicks to your website|New reviews each month|All your reviews over time' && p.d.querySelectorAll('.what-rows li').length === 1 && p.d.querySelector('.what-rows').textContent.startsWith('People who found your website') && p.d.querySelector('h1').textContent === 'Your numbers, month by month.', 'results: website numbers not connected, Google profile still shown');
     n = copy(); n.google_profile.months.forEach((m, i) => { m.directions = i; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(p.d.querySelectorAll('.tiles.stats.two li').length === 4 && p.d.querySelectorAll('.tiles.stats li')[3].querySelector('h3').textContent === 'Requests for directions' && p.d.querySelectorAll('.tiles.stats li')[3].querySelector('.chart'), 'results: a business people drive to gets a directions graph, and four graphs sit two by two');
+    ok(p.d.querySelectorAll('#google-profile .tiles.stats.two li').length === 4 && p.d.querySelectorAll('#google-profile .tiles.stats li')[3].querySelector('h3').textContent === 'Requests for directions' && p.d.querySelectorAll('#google-profile .tiles.stats li')[3].querySelector('.chart'), 'results: a business people drive to gets a directions graph, and four graphs sit two by two');
 
     // a new client with early numbers keeps the "marathon" framing
     p = await open('/results/index.html', '/results/', '?k=' + code, both(Object.assign({}, sam, { client_since: recent }), copy()));

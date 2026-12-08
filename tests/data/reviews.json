@@ -1,0 +1,149 @@
+{
+ "state": "ok",
+ "total": 17,
+ "reviews": [
+  {
+   "date": "2026-12-28",
+   "name": "Dana Whitlock",
+   "stars": 5,
+   "text": "Sam showed up right on time and fixed our sticking door in under an hour. Fair price too.",
+   "replied": true
+  },
+  {
+   "date": "2026-12-27",
+   "name": "Marcus Oyelaran",
+   "stars": 5,
+   "text": "Quick to reply and very professional. He mounted two TVs and hid all the cables.",
+   "replied": true
+  },
+  {
+   "date": "2026-11-26",
+   "name": "Priya Raman",
+   "stars": 4,
+   "text": "Good work on the fence repair. Took an extra day because of rain but kept me posted."
+  },
+  {
+   "date": "2026-11-25",
+   "name": "Tom Becker",
+   "stars": 5
+  },
+  {
+   "date": "2026-10-24",
+   "name": "Lena Fischer",
+   "stars": 5,
+   "text": "Honest about what needed replacing and what did not. Will call again.",
+   "replied": true
+  },
+  {
+   "date": "2026-10-23",
+   "name": "Ray Castillo",
+   "stars": 2,
+   "text": "Work was fine but he arrived two hours late and did not call ahead.",
+   "replied": true
+  },
+  {
+   "date": "2026-09-22",
+   "name": "Joan Whitfield",
+   "stars": 5,
+   "text": "Great work at a fair price."
+  },
+  {
+   "date": "2026-09-21",
+   "name": "Dana Whitlock",
+   "stars": 5,
+   "text": "Sam showed up right on time and fixed our sticking door in under an hour. Fair price too.",
+   "replied": true
+  },
+  {
+   "date": "2026-08-20",
+   "name": "Marcus Oyelaran",
+   "stars": 5,
+   "text": "Quick to reply and very professional. He mounted two TVs and hid all the cables.",
+   "replied": true
+  },
+  {
+   "date": "2026-08-19",
+   "name": "Priya Raman",
+   "stars": 4,
+   "text": "Good work on the fence repair. Took an extra day because of rain but kept me posted."
+  },
+  {
+   "date": "2026-07-18",
+   "name": "Tom Becker",
+   "stars": 5
+  },
+  {
+   "date": "2026-07-17",
+   "name": "Lena Fischer",
+   "stars": 5,
+   "text": "Honest about what needed replacing and what did not. Will call again.",
+   "replied": true
+  },
+  {
+   "date": "2026-06-16",
+   "name": "Ray Castillo",
+   "stars": 2,
+   "text": "Work was fine but he arrived two hours late and did not call ahead.",
+   "replied": true
+  },
+  {
+   "date": "2026-06-15",
+   "name": "Joan Whitfield",
+   "stars": 5,
+   "text": "Great work at a fair price."
+  },
+  {
+   "date": "2026-05-14",
+   "name": "Dana Whitlock",
+   "stars": 5,
+   "text": "Sam showed up right on time and fixed our sticking door in under an hour. Fair price too.",
+   "replied": true
+  },
+  {
+   "date": "2026-05-13",
+   "name": "Marcus Oyelaran",
+   "stars": 5,
+   "text": "Quick to reply and very professional. He mounted two TVs and hid all the cables.",
+   "replied": true
+  },
+  {
+   "date": "2026-04-12",
+   "name": "Priya Raman",
+   "stars": 4,
+   "text": "Good work on the fence repair. Took an extra day because of rain but kept me posted."
+  }
+ ],
+ "said": {
+  "summary": "Your customers say you show up on time, reply quickly and charge a fair price. Two reviews mention arriving later than planned.",
+  "themes": [
+   {
+    "label": "Shows up on time",
+    "count": 9,
+    "quote": "Sam showed up right on time and fixed our sticking door in under an hour.",
+    "reviewer": "Dana Whitlock"
+   },
+   {
+    "label": "Fair prices",
+    "count": 6,
+    "quote": "Great work at a fair price.",
+    "reviewer": "Joan Whitfield"
+   },
+   {
+    "label": "Honest advice",
+    "count": 1,
+    "quote": "Honest about what needed replacing and what did not.",
+    "reviewer": "Lena Fischer"
+   }
+  ],
+  "improve": [
+   {
+    "label": "Arriving later than planned",
+    "count": 2,
+    "quote": "he arrived two hours late and did not call ahead",
+    "reviewer": "Ray Castillo"
+   }
+  ],
+  "reviews_read": 14,
+  "as_of": "2026-12-08"
+ }
+}

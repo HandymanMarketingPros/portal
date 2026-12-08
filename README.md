@@ -31,7 +31,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 | Home | `/` | `index.html` | Live: needed first, project posts, links, billing, their results trend and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
-| Results | `/results/` | `results/index.html` | Live: monthly website and Google profile numbers for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. Reviews say "Coming soon". |
+| Results | `/results/` | `results/index.html` | Live: website, Google profile and Google review graphs for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. |
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
@@ -176,6 +176,7 @@ not any single month. The only numbers in words are the latest 3 months against 
 | People who found you by searching | Visits from Google and other search engines (no ads): the last 12 months as the main graph, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
 | All visits to your website | Every visit, as a smaller grey graph beside the main one, with why it is not the headline | Google Analytics, all channels |
 | Your Google profile | A 12-month graph each for times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
+| Your Google reviews | New reviews each month (12 months), their total number of reviews over up to 5 years, their rating and count on Google today, what people are saying about them, and every review | The reviews the weekly review sweep saves (`client_events`, `review_received`) and `clients.gbp_rating` / `gbp_review_count` |
 
 - The numbers are pulled once a month into `metrics_monthly` by two n8n workflows (Client Metrics, for Google
   profiles and for GA4), on the 5th. The page always shows the newest month those pulls have delivered.
@@ -189,6 +190,29 @@ not any single month. The only numbers in words are the latest 3 months against 
   news or bad. Under a full year of numbers there is no comparison. From almost nothing, the page says
   "Up from 6" with no percentage.
 - The directions graph only appears for a business that has had a request for directions.
+- **Reviews** come from `portal_results_reviews(client_id)`. They show for clients whose full review list we hold
+  (their profile is in our Google Business Profile account) and whom the weekly sweep has checked in the last
+  15 days. A review counts in the month it was written. A new month appears after the first Monday sweep that
+  follows it. The total is worked back from today's count on Google, so the graph ends on the number the client
+  sees there.
+- **Every review counts once.** The same review can be saved twice (once from the Google Business Profile API,
+  once from Google Places). `client_google_reviews(client_id)` returns one row per review, and everything the
+  portal shows or counts about reviews reads from it.
+- **All your reviews** (under the review graphs) lists every review, newest first: stars, who wrote it, when,
+  their words, and "You replied" where there is a reply. Five show to start, then ten more at a time. It comes
+  from `portal_reviews(code)` through `view=reviews`, asked for after the page is up; if that call fails the
+  graphs stay and a line says so.
+- **What people are saying about you** is written by the `portal-review-themes` function (Claude) and saved in
+  `client_review_themes`: a one or two sentence summary, up to five things customers praise with how many
+  reviews say each, and up to two problems that at least two reviews raise. Each theme has one quote and the
+  reviewer's name. A quote is only kept if it is found word for word in one of that client's reviews, and the
+  name is taken from that review, so nothing a customer did not write is ever shown as a quote.
+  "In about 39 reviews" is the summary's own reading of how many reviews say a thing, so it is given as "about".
+  - Write or refresh one client's summary now: call the function with `{"client_id": <id>}`.
+  - `select * from review_themes_due(50);` lists who is next. A client is due with no summary yet, after 5 new
+    reviews with words, or after 60 days if there has been one. Failed attempts retry 6 hours apart, three
+    times, then wait 30 days.
+  - Until a client's summary exists, their page shows the review list without it.
 - Graphs are drawn by the page as plain SVG (no chart library). Hovering, tapping or the arrow keys read out
   any month, and each section has a "See the numbers" table with every month.
 - If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
@@ -291,7 +315,8 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 ## Where the data comes from (Supabase functions)
 
-- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>` for Project posts.
+- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>&view=reviews` for the review list and what customers say, `?k=<code>` for Project posts.
+- `portal-review-themes`: writes "What people are saying about you" from a client's reviews (not called by any page).
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their

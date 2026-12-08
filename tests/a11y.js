@@ -13,7 +13,7 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const REPO = path.resolve(__dirname, '..');
 const PORT = 8765, CODE = 'a'.repeat(64);
 const data = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', name + '.json'), 'utf8'));
-const home = data('home'), business = data('business'), resources = data('resources'), profile = data('profile'), results = data('results');
+const home = data('home'), business = data('business'), resources = data('resources'), profile = data('profile'), results = data('results'), reviews = data('reviews');
 const newHome = { locked: false, first_name: 'Joe', business_name: 'Sample Home Services', business: { state: 'none' }, pro: false, posts: { available: false }, links: {} };
 const posts = {
   client: { website: 'samplehandyman.com', first_name: 'Sam', business_name: 'Sample Handyman Co.', posts_per_month: 4 },
@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
         const u = rq.url();
         const ok = (d) => rq.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(d) });
         if (u.includes('/functions/v1/onboarding')) { return rq.method() === 'GET' ? ok(pg.business || business) : ok({ ok: true }); }
-        if (u.includes('/functions/v1/portal')) { return u.includes('view=home') ? ok(pg.home || home) : u.includes('view=resources') ? ok(resources) : u.includes('view=results') ? ok(pg.results || results) : ok(pg.posts || posts); }
+        if (u.includes('/functions/v1/portal')) { return u.includes('view=home') ? ok(pg.home || home) : u.includes('view=resources') ? ok(resources) : u.includes('view=results') ? ok(pg.results || results) : u.includes('view=reviews') ? ok(reviews) : ok(pg.posts || posts); }
         if (u.startsWith('http://localhost:' + PORT)) { return rq.continue(); }
         return rq.abort();   // fonts and anything else off this machine
       });

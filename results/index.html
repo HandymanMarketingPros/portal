@@ -11,17 +11,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=99eeff0497">
+<link rel="stylesheet" href="/assets/portal.css?v=75fbe4e625">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
 
   Two calls: view=home (who they are, their posts) and view=results (their monthly numbers).
-  With numbers: visits from search as the headline chart, all visits beside it, then their Google profile.
+  With numbers: visits from search as the headline chart, all visits beside it, then their Google profile,
+  then their Google reviews: new each month, their total over the years, what customers say most (written by
+  the portal-review-themes function, with quotes checked against the real reviews) and every review, newest first.
+  The review list comes from a third call (view=reviews) made after the page is up; if it fails the graphs stay.
   Everything is shown as a 12-month graph, never as one month's number on its own: the message is the long-term
   trend, not any single month.
   Without numbers (new site, nothing connected, or the numbers call failed) the page is the "first months"
-  one: what to expect and what speeds it up. Reviews are not built yet and say "Coming soon".
+  one: what to expect and what speeds it up.
 
   Charts are drawn here as plain SVG: no chart library, nothing loaded from another site. Every number a
   chart shows is also in the "See the numbers" table under it. Numbers from the server are treated as
@@ -31,7 +34,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=f25780041e"></script>
+<script src="/assets/portal.js?v=eb2e8a586d"></script>
 <script>
 (function () {
   'use strict';
@@ -55,12 +58,15 @@
   // Round axis steps: 0 / 50 / 100 / 150 / 200, never fractions of a visit.
   function axis(max, parts) {
     var raw = Math.max(max, 1) / parts, pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / pow;
-    var step = Math.max(1, Math.ceil((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow));
+    // 150 and 250 are round enough in the hundreds and up (0 / 150 / 300), and waste less of the graph than 200 or 500.
+    var big = pow >= 100;
+    var step = Math.max(1, Math.ceil((f <= 1 ? 1 : big && f <= 1.5 ? 1.5 : f <= 2 ? 2 : big && f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow));
     return { step: step, top: Math.max(step, Math.ceil(max / step) * step) };
   }
 
   // One line over 12 months. Hover, touch or the arrow keys read out any month; the same numbers are in the
-  // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour.
+  // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour;
+  // opt.one is the unit when the number is exactly 1 ("1 call"); opt.years labels a long run by year, not by month.
   function lineChart(rows, key, unit, title, opt) {
     opt = opt || {};
     var color = opt.color || BLUE;
@@ -84,9 +90,16 @@
         s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, fmt(v)));
       }
       // Month names under the line; every second or third when they would crowd. The year sits under the first month of each year shown.
-      var every = n > 1 ? Math.max(1, Math.ceil(38 / ((W - m.l - m.r) / (n - 1)))) : 1, yearShown = null;
+      var gap = n > 1 ? (W - m.l - m.r) / (n - 1) : 1, byYear = opt.years && n > 15;
+      var every = n > 1 ? Math.max(1, Math.ceil(38 / gap)) : 1, yearShown = null;
+      // Several years on one line: a year under each January (every second year when they would crowd).
+      var skip = Math.max(1, Math.ceil(44 / (gap * 12))), jan = 0;
       rows.forEach(function (r, idx) {
-        if ((n - 1 - idx) % every !== 0) { return; }
+        if (!byYear || r.m !== 0) { return; }
+        if (jan++ % skip === 0) { s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 20, 'text-anchor': 'middle', fill: SOFT, 'font-size': 13 }, String(r.y))); }
+      });
+      rows.forEach(function (r, idx) {
+        if (byYear || (n - 1 - idx) % every !== 0) { return; }
         s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 20, 'text-anchor': 'middle', fill: SOFT, 'font-size': 13 }, r.label));
         if (r.y !== yearShown) {
           s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 37, 'text-anchor': 'middle', fill: SOFT, 'font-size': 12 }, String(r.y)));
@@ -128,7 +141,7 @@
       geo.cross.setAttribute('x1', px); geo.cross.setAttribute('x2', px); geo.cross.setAttribute('visibility', 'visible');
       geo.dot.setAttribute('cx', px); geo.dot.setAttribute('cy', py); geo.dot.setAttribute('visibility', 'visible');
       while (tip.firstChild) { tip.removeChild(tip.firstChild); }
-      tip.appendChild(el('strong', null, fmt(r[key]) + ' ' + unit));
+      tip.appendChild(el('strong', null, fmt(r[key]) + ' ' + (r[key] === 1 && opt.one ? opt.one : unit)));
       tip.appendChild(el('span', null, r.name + ' ' + r.y));
       tip.removeAttribute('hidden');
       var half = (tip.offsetWidth || 150) / 2;
@@ -195,15 +208,15 @@
         el('h2', { style: 'font-size:22px' }, 'People who found you by searching'),
         el('p', { class: 'muted' }, 'Visits to your website each month from Google and other search engines, not counting ads. This is the trend that matters most.')
       ])),
-      el('p', { class: 'strong' }, compareText(compare(all, 'organic'), 'visits from search')),
-      lineChart(rows, 'organic', 'visits from search', 'Visits from search'),
+      el('p', { class: 'strong' }, compareText(compare(all, 'organic'), 'visits from search', 'visit from search')),
+      lineChart(rows, 'organic', 'visits from search', 'Visits from search', { one: 'visit from search' }),
       early ? null : el('p', { class: 'note' }, 'SEO builds slowly. Judge the direction over many months, not any single month.'),
       table(rows, [{ key: 'organic', label: 'From search' }, { key: 'total', label: 'All visits' }], 'Website visits by month'),
       el('p', { class: 'small-text' }, 'We add each new month in the first week of the next one.')
     ]);
     var allCard = el('section', { class: 'card small', style: 'gap:12px' }, [
       el('h2', null, 'All visits to your website'),
-      lastWith(rows, 'total') < 0 ? null : lineChart(rows, 'total', 'visits in all', 'All visits to your website', { small: true, color: GREY }),
+      lastWith(rows, 'total') < 0 ? null : lineChart(rows, 'total', 'visits in all', 'All visits to your website', { small: true, color: GREY, one: 'visit in all' }),
       el('p', { class: 'muted', style: 'font-size:15px' }, 'This counts everyone: ads, people who typed your address, links from other sites, and some automated traffic. It swings a lot from month to month, so we judge progress by visits from search.')
     ]);
     return el('div', { class: 'split' }, [chartCard, el('div', { class: 'col-2' }, allCard)]);
@@ -212,12 +225,12 @@
   function profileSection(all) {
     var rows = all.slice(-12);
     var tiles = [
-      { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views' },
-      { key: 'calls', label: 'Calls started from your profile', col: 'Calls started', unit: 'calls' },
-      { key: 'website_clicks', label: 'Clicks to your website', col: 'Website clicks', unit: 'clicks' },
-      { key: 'directions', label: 'Requests for directions', col: 'Directions', unit: 'requests' }
+      { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views', one: 'view' },
+      { key: 'calls', label: 'Calls started from your profile', col: 'Calls started', unit: 'calls', one: 'call' },
+      { key: 'website_clicks', label: 'Clicks to your website', col: 'Website clicks', unit: 'clicks', one: 'click' },
+      { key: 'directions', label: 'Requests for directions', col: 'Directions', unit: 'requests', one: 'request' }
     ].filter(function (t) { return lastWith(rows, t.key) >= 0 && (t.key !== 'directions' || hasAny(rows, t.key)); });
-    return el('section', { class: 'card', style: 'gap:18px' }, [
+    return el('section', { class: 'card', id: 'google-profile', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your Google profile'),
         el('p', { class: 'muted' }, 'What happened each month on your Google Business Profile, the listing people see on Google Search and Maps.')
@@ -225,12 +238,128 @@
       el('ul', { class: 'tiles stats' + (tiles.length === 4 ? ' two' : '') }, tiles.map(function (t) {
         return el('li', null, [
           el('h3', null, t.label),
-          lineChart(rows, t.key, t.unit, t.label, { small: true }),
-          el('p', null, compareText(compare(all, t.key), t.unit))
+          lineChart(rows, t.key, t.unit, t.label, { small: true, one: t.one }),
+          el('p', null, compareText(compare(all, t.key), t.unit, t.one))
         ]);
       })),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month')
     ]);
+  }
+
+  // Their Google reviews: new ones each month, and their total over the years (up to five).
+  // info.rating and info.count are what Google shows today.
+  function reviewsSection(all, hist, info) {
+    var rows = all.slice(-12);
+    // each month's total, for the table
+    var totals = {};
+    hist.forEach(function (h) { totals[h.y + '-' + h.m] = h.total; });
+    rows.forEach(function (r) { var t = totals[r.y + '-' + r.m]; r.total = t === undefined ? null : t; });
+    var last = hist.length ? hist[hist.length - 1] : null, yearAgo = hist.length > 12 ? hist[hist.length - 13] : null;
+    var standing = info.rating !== null && info.count !== null && info.count > 0
+      ? info.rating.toFixed(1) + ' stars from ' + fmt(info.count) + (info.count === 1 ? ' review' : ' reviews') + ' on Google today.' : null;
+    return el('section', { class: 'card', id: 'reviews', style: 'gap:18px' }, [
+      el('div', { class: 'sec-head' }, el('div', null, [
+        el('h2', { style: 'font-size:22px' }, 'Your Google reviews'),
+        el('p', { class: 'muted' }, 'The reviews customers have left on your Google Business Profile.')
+      ])),
+      standing ? el('p', { class: 'strong' }, standing) : null,
+      el('ul', { class: 'tiles stats two' }, [
+        el('li', null, [
+          el('h3', null, 'New reviews each month'),
+          lineChart(rows, 'new', 'new reviews', 'New reviews each month', { small: true, one: 'new review' }),
+          el('p', null, compareText(compare(all, 'new'), 'new reviews', 'new review'))
+        ]),
+        hist.length > 1 && last.total !== null ? el('li', null, [
+          el('h3', null, 'All your reviews over time'),
+          lineChart(hist, 'total', 'reviews in all', 'All your reviews over time', { small: true, years: true, one: 'review in all' }),
+          yearAgo && yearAgo.total !== null
+            ? el('p', null, yearAgo.full + ': ' + fmt(yearAgo.total) + (yearAgo.total === 1 ? ' review. ' : ' reviews. ') + last.full + ': ' + fmt(last.total) + '.')
+            : null
+        ]) : null
+      ]),
+      table(rows, [{ key: 'new', label: 'New reviews' }, { key: 'total', label: 'Reviews in all' }], 'Google reviews by month'),
+      el('div', { id: 'reviews-more', class: 'rev-more' })   // filled by fillReviews once the reviews arrive
+    ]);
+  }
+
+  // ---------- what customers say, and every review ----------
+  function words(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+  function whole(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.round(v) : null; }
+  function longDay(iso) { var m = /^(\d{4})-\d{2}-\d{2}$/.exec(iso || ''); return m && H.day(iso) ? H.day(iso) + ', ' + m[1] : ''; }
+
+  // A theme: what customers say, how many reviews say it, and one customer's own words with their name.
+  // The count is the summary's own reading of the reviews, so from 5 up it is shown as "about".
+  function points(list) {
+    return (Array.isArray(list) ? list : []).map(function (t) {
+      if (!t || typeof t !== 'object' || !words(t.label, 80) || !whole(t.count)) { return null; }
+      return { label: words(t.label, 80), count: whole(t.count), quote: words(t.quote, 300), reviewer: words(t.reviewer, 80) };
+    }).filter(Boolean);
+  }
+  function pointList(list) {
+    return el('ul', { class: 'said-list' }, list.map(function (t) {
+      return el('li', null, [
+        el('div', { class: 'top' }, [el('strong', null, t.label), el('span', { class: 'small-text' }, 'in ' + (t.count >= 5 ? 'about ' : '') + fmt(t.count) + (t.count === 1 ? ' review' : ' reviews'))]),
+        t.quote ? el('p', { class: 'quote' }, ['\u201C' + t.quote + '\u201D', t.reviewer ? el('span', { class: 'who' }, t.reviewer) : null]) : null
+      ]);
+    }));
+  }
+  function saidBlock(said) {
+    if (!said || typeof said !== 'object') { return null; }
+    var summary = words(said.summary, 600), themes = points(said.themes), improve = points(said.improve);
+    if (!summary || !themes.length) { return null; }
+    var read = whole(said.reviews_read), when = longDay(said.as_of);
+    return el('div', { class: 'said' }, [
+      el('h3', null, 'What people are saying about you'),
+      el('p', { class: 'said-sum' }, summary),
+      pointList(themes),
+      improve.length ? el('h4', null, 'Worth a look') : null,
+      improve.length ? pointList(improve) : null,
+      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your reviews' : '') + (when ? ' on ' + when : '') + '. The quotes are your customers\u2019 own words.')
+    ]);
+  }
+  // Every review, newest first: five to start, ten more at a time.
+  function reviewList(list) {
+    var shown = 5;
+    var ul = el('ul', { class: 'rev-list' }), foot = el('div', { class: 'hub-foot' });
+    function item(v) {
+      return el('li', null, [
+        el('div', { class: 'top' }, [
+          v.stars ? el('span', { class: 'stars', 'aria-hidden': 'true' }, new Array(v.stars + 1).join('\u2605') + new Array(6 - v.stars).join('\u2606')) : null,
+          v.stars ? el('span', { class: 'sr' }, v.stars + ' out of 5 stars') : null,
+          el('strong', null, v.name || 'A Google user'),
+          v.date ? el('span', { class: 'small-text' }, v.date) : null
+        ]),
+        v.text ? el('p', null, v.text) : el('p', { class: 'muted' }, 'A rating with no words.'),
+        v.replied ? el('span', { class: 'small-text' }, 'You replied') : null
+      ]);
+    }
+    function draw() {
+      ul.replaceChildren.apply(ul, list.slice(0, shown).map(item));
+      var more = null;
+      if (list.length > shown) {
+        more = el('button', { type: 'button', class: 'btn btn-quiet' }, 'Show more reviews');
+        more.addEventListener('click', function () { shown += 10; draw(); });
+      }
+      foot.replaceChildren.apply(foot, [el('span', { class: 'small-text' }, 'Showing ' + fmt(Math.min(shown, list.length)) + ' of ' + fmt(list.length)), more].filter(Boolean));
+    }
+    draw();
+    return el('div', { class: 'rev' }, [
+      el('div', null, [el('h3', null, 'All your reviews'), el('p', { class: 'small-text' }, 'Every review on your Google Business Profile, newest first.')]),
+      ul, foot
+    ]);
+  }
+  // d is the answer to view=reviews; null means the call failed.
+  function fillReviews(d) {
+    var box = document.getElementById('reviews-more');
+    if (!box) { return; }
+    if (d === null) { box.replaceChildren(el('p', { class: 'note' }, 'We couldn\u2019t load your reviews just now. Refresh the page to try again.')); return; }
+    if (!d || d.state !== 'ok') { return; }
+    var list = (Array.isArray(d.reviews) ? d.reviews : []).map(function (v) {
+      if (!v || typeof v !== 'object') { return null; }
+      var stars = whole(v.stars);
+      return { name: words(v.name, 80), text: words(v.text, 1500), date: longDay(v.date), stars: stars >= 1 && stars <= 5 ? stars : null, replied: v.replied === true };
+    }).filter(function (v) { return v && (v.text || v.stars); });
+    box.replaceChildren.apply(box, [saidBlock(d.said), list.length ? reviewList(list) : null].filter(Boolean));
   }
 
   function render(d, nums) {
@@ -246,7 +375,10 @@
     // Their numbers, when we have them. A source counts only if the server says it is connected and it has a number.
     var web = H.source(nums, 'website', ['organic', 'total'], 'organic');
     var gbp = H.source(nums, 'google_profile', ['seen', 'calls', 'website_clicks', 'directions'], 'seen');
-    var hasWeb = !!web, hasGbp = !!gbp, any = hasWeb || hasGbp;
+    var rev = H.source(nums, 'reviews', ['new'], 'new');
+    var revInfo = rev ? nums.reviews : {}, count = revInfo.count, rating = revInfo.rating;
+    var revHist = rev ? H.rowsOf({ months: revInfo.history }, ['total'], 60) : [];
+    var hasWeb = !!web, hasGbp = !!gbp, hasRev = !!rev, any = hasWeb || hasGbp || hasRev;
     charts = [];
 
     var story = early
@@ -306,27 +438,31 @@
       ])
     ]);
 
-    // What is not on the page yet keeps its place here.
-    var coming = el('div', { class: 'split' }, [
-      el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:16px' }, [
-        el('div', { class: 'sec-head' }, [el('h2', { style: 'font-size:22px' }, any ? 'Still to come' : 'What will show up here'), soon()]),
-        el('ul', { class: 'what-rows' }, [
-          hasWeb ? null : el('li', null, [el('span', null, 'People who found your website through Google search'), el('span', null, 'The number that matters most over time.')]),
-          hasGbp ? null : el('li', null, [el('span', null, 'Activity on your Google profile'), el('span', null, 'How often it’s seen, and the calls and website clicks that come from it. Starts once you add us to your profile.')]),
-          el('li', null, [el('span', null, 'Your reviews'), el('span', null, 'New ones each month, your rating, and what customers keep praising.')])
-        ])
+    // What is not on the page yet keeps its place here. Once everything is connected the card is left out.
+    var todo = [
+      hasWeb ? null : el('li', null, [el('span', null, 'People who found your website through Google search'), el('span', null, 'The number that matters most over time.')]),
+      hasGbp ? null : el('li', null, [el('span', null, 'Activity on your Google profile'), el('span', null, 'How often it\u2019s seen, and the calls and website clicks that come from it. Starts once you add us to your profile.')]),
+      hasRev ? null : el('li', null, [el('span', null, 'Your reviews'), el('span', null, 'New ones each month, your rating, and what customers keep praising.')])
+    ].filter(Boolean);
+    var tips = [
+      el('section', { class: 'card small' }, [
+        el('h2', null, 'Getting more spam calls?'),
+        el('p', { class: 'muted', style: 'font-size:15px' }, 'That\u2019s normal after a launch. The easier you are for real customers to find, the easier you are for spammers to find too.')
       ]),
-      el('aside', { class: 'col-2' }, [
-        el('section', { class: 'card small' }, [
-          el('h2', null, 'Getting more spam calls?'),
-          el('p', { class: 'muted', style: 'font-size:15px' }, 'That’s normal after a launch. The easier you are for real customers to find, the easier you are for spammers to find too.')
-        ]),
-        el('section', { class: 'card small' }, [
-          el('h2', null, 'Need leads right away?'),
-          el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads are the fast lane while your foundation builds. For handyman businesses we recommend Google Local Services Ads.')
-        ])
+      el('section', { class: 'card small' }, [
+        el('h2', null, 'Need leads right away?'),
+        el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads are the fast lane while your foundation builds. For handyman businesses we recommend Google Local Services Ads.')
       ])
-    ]);
+    ];
+    var coming = todo.length
+      ? el('div', { class: 'split' }, [
+          el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:16px' }, [
+            el('div', { class: 'sec-head' }, [el('h2', { style: 'font-size:22px' }, any ? 'Still to come' : 'What will show up here'), soon()]),
+            el('ul', { class: 'what-rows' }, todo)
+          ]),
+          el('aside', { class: 'col-2' }, tips)
+        ])
+      : el('aside', { class: 'tips' }, tips);
 
     H.show('results', el('main', { class: 'wrap' }, [
       el('div', { class: 'intro' }, [
@@ -336,8 +472,16 @@
       story, retry,
       hasWeb ? websiteSection(web, early) : null,
       hasGbp ? profileSection(gbp) : null,
+      hasRev ? reviewsSection(rev, revHist, {
+        rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
+        count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null }) : null,
       speed, coming, H.footer(name)
     ]), true, name);
+
+    // The review list and "what people are saying" load after the page is up, like the resource hub on Home.
+    if (hasRev) {
+      get('reviews').then(function (res) { return res.ok ? res.json() : null; }).then(fillReviews, function () { fillReviews(null); });
+    }
 
     // Charts are sized to the space they are given, and again whenever that changes (a phone turned sideways).
     charts.forEach(function (c) {
