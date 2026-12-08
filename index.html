@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=5c695e8305">
+<link rel="stylesheet" href="/assets/portal.css?v=99eeff0497">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -498,7 +498,8 @@
   /* ---------- the rest ---------- */
 
   // The results card. It starts with what the Results page is; once their numbers arrive it shows their
-  // headline number instead (visits from search, or how often their Google profile was seen).
+  // 12-month trend (visits from search, or how often their Google profile was seen) and how the latest
+  // 3 months compare with a year earlier. Never one month's number on its own: the trend is the message.
   function resultsTeaser() {
     return el('section', { class: 'card', style: 'flex-direction:row;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center' }, [
       el('div', { id: 'results-teaser', style: 'flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px' }, [
@@ -508,22 +509,38 @@
       el('a', { class: 'btn btn-quiet', href: H.href('/results/') }, 'See your results')
     ]);
   }
+  // A small trend line: 12 months, no axes. A picture of the direction; the Results page has the full graph and every number.
+  function trend(rows, key) {
+    var NS = 'http://www.w3.org/2000/svg', W = 260, Ht = 56, pad = 6, n = rows.length, pts = [];
+    var max = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })) || 1;
+    rows.forEach(function (r, i) {
+      if (r[key] !== null) { pts.push((pad + (n > 1 ? i * (W - 2 * pad) / (n - 1) : 0)).toFixed(1) + ' ' + (pad + (Ht - 2 * pad) * (1 - r[key] / max)).toFixed(1)); }
+    });
+    if (pts.length < 2) { return null; }
+    var s = document.createElementNS(NS, 'svg'), area = document.createElementNS(NS, 'path'), line = document.createElementNS(NS, 'path');
+    [['class', 'trend'], ['width', W], ['height', Ht], ['viewBox', '0 0 ' + W + ' ' + Ht], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    area.setAttribute('d', 'M' + pts.join(' L') + ' L' + pts[pts.length - 1].split(' ')[0] + ' ' + (Ht - pad) + ' L' + pts[0].split(' ')[0] + ' ' + (Ht - pad) + ' Z');
+    area.setAttribute('fill', '#007CC2'); area.setAttribute('fill-opacity', '0.1');
+    line.setAttribute('d', 'M' + pts.join(' L'));
+    [['fill', 'none'], ['stroke', '#007CC2'], ['stroke-width', 2], ['stroke-linejoin', 'round'], ['stroke-linecap', 'round']].forEach(function (a) { line.setAttribute(a[0], a[1]); });
+    s.appendChild(area); s.appendChild(line);
+    return s;
+  }
   // Loaded after the rest of Home, like the resource hub: with no numbers (or if the call fails) the card stays as it is.
   function fillResults(nums) {
     var box = document.getElementById('results-teaser');
     if (!box) { return; }
     var web = H.source(nums, 'website', ['organic', 'total'], 'organic');
     var gbp = web ? null : H.source(nums, 'google_profile', ['seen'], 'seen');
-    var rows = web || gbp, key = web ? 'organic' : 'seen';
-    if (!rows) { return; }
-    var latest = rows[H.lastWith(rows, key)];
-    var what = web ? (latest.organic === 1 ? 'visit' : 'visits') + ' from search in ' + latest.name
-                   : (latest.seen === 1 ? 'time' : 'times') + ' your Google profile was seen in ' + latest.name;
-    box.replaceChildren(
+    var all = web || gbp, key = web ? 'organic' : 'seen';
+    if (!all) { return; }
+    var rows = all.slice(-12), first = rows[0], last = rows[rows.length - 1];
+    box.replaceChildren.apply(box, [
       el('h2', null, 'Your results'),
-      el('p', { class: 'stat' }, [el('span', { class: 'stat-num' }, H.fmt(latest[key])), el('span', { class: 'stat-when' }, what)]),
-      el('p', { class: 'muted' }, H.compareText(H.compare(rows, key), web ? 'visits from search' : 'views'))
-    );
+      el('p', { class: 'label' }, (web ? 'Visits from search' : 'Times your Google profile was seen') + ', ' + first.full + ' to ' + last.full),
+      trend(rows, key),   // nothing is drawn until there are two months to join
+      el('p', { class: 'muted' }, H.compareText(H.compare(all, key), web ? 'visits from search' : 'views'))
+    ].filter(Boolean));
   }
 
   function takenCareOf(b) {

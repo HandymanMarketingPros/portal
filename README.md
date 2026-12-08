@@ -28,7 +28,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 
 | Page | Address | File | Status |
 | --- | --- | --- | --- |
-| Home | `/` | `index.html` | Live: needed first, project posts, links, billing, their headline number and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
+| Home | `/` | `index.html` | Live: needed first, project posts, links, billing, their results trend and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
 | Results | `/results/` | `results/index.html` | Live: monthly website and Google profile numbers for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. Reviews say "Coming soon". |
@@ -167,13 +167,15 @@ $50 a month, since those are the clients who get that report.
 
 ### The numbers on Results
 
-The Results page shows a client's own numbers, from `portal_results(code)` in the HMP Brain:
+The Results page shows a client's own numbers, from `portal_results(code)` in the HMP Brain. **Everything is a
+12-month graph. No month is ever shown as a number on its own**, because the message is the long-term trend,
+not any single month. The only numbers in words are the latest 3 months against the same 3 a year earlier.
 
 | Section | What it shows | Where it comes from |
 |---|---|---|
-| People who found you by searching | Visits from Google and other search engines (no ads): last month, the last 12 months as a chart, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
-| All visits to your website | Every visit, beside the chart, with why it is not the headline | Google Analytics, all channels |
-| Your Google profile | Times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
+| People who found you by searching | Visits from Google and other search engines (no ads): the last 12 months as the main graph, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
+| All visits to your website | Every visit, as a smaller grey graph beside the main one, with why it is not the headline | Google Analytics, all channels |
+| Your Google profile | A 12-month graph each for times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
 
 - The numbers are pulled once a month into `metrics_monthly` by two n8n workflows (Client Metrics, for Google
   profiles and for GA4), on the 5th. The page always shows the newest month those pulls have delivered.
@@ -186,11 +188,11 @@ The Results page shows a client's own numbers, from `portal_results(code)` in th
 - **Comparisons** are the latest 3 months against the same 3 months a year earlier, in plain words, good
   news or bad. Under a full year of numbers there is no comparison. From almost nothing, the page says
   "Up from 6" with no percentage.
-- The directions tile only appears for a business that has had a request for directions.
-- Charts are drawn by the page as plain SVG (no chart library). Every chart has a "See the numbers" table,
-  and the main chart can be read month by month with the arrow keys.
+- The directions graph only appears for a business that has had a request for directions.
+- Graphs are drawn by the page as plain SVG (no chart library). Hovering, tapping or the arrow keys read out
+  any month, and each section has a "See the numbers" table with every month.
 - If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
-- **Home's "Your results" card** shows the same headline: last month's visits from search (or, with no website
+- **Home's "Your results" card** shows a small 12-month trend line of visits from search (or, with no website
   numbers, how often their Google profile was seen) and the comparison line. It loads after the rest of
   Home; with no numbers, or if that call fails, the card keeps its general wording.
 - The reading of the numbers (which months count, the comparison wording) lives once, in `assets/portal.js`,

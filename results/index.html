@@ -11,13 +11,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=5c695e8305">
+<link rel="stylesheet" href="/assets/portal.css?v=99eeff0497">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
 
   Two calls: view=home (who they are, their posts) and view=results (their monthly numbers).
   With numbers: visits from search as the headline chart, all visits beside it, then their Google profile.
+  Everything is shown as a 12-month graph, never as one month's number on its own: the message is the long-term
+  trend, not any single month.
   Without numbers (new site, nothing connected, or the numbers call failed) the page is the "first months"
   one: what to expect and what speeds it up. Reviews are not built yet and say "Coming soon".
 
@@ -51,24 +53,27 @@
     return n;
   }
   // Round axis steps: 0 / 50 / 100 / 150 / 200, never fractions of a visit.
-  function axis(max) {
-    var raw = Math.max(max, 1) / 4, pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / pow;
+  function axis(max, parts) {
+    var raw = Math.max(max, 1) / parts, pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / pow;
     var step = Math.max(1, Math.ceil((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow));
     return { step: step, top: Math.max(step, Math.ceil(max / step) * step) };
   }
 
-  // The main chart: one line over 12 months, with the latest month labelled. Hover, touch or the arrow keys
-  // read out any month; the same numbers are in the table under the chart.
-  function lineChart(rows, key, unit, title) {
+  // One line over 12 months. Hover, touch or the arrow keys read out any month; the same numbers are in the
+  // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour.
+  function lineChart(rows, key, unit, title, opt) {
+    opt = opt || {};
+    var color = opt.color || BLUE;
     var box = el('div', { class: 'chart', tabindex: '0', role: 'group',
       'aria-label': title + ', month by month. Use the left and right arrow keys to hear each month. The same numbers are in the table below.' });
     var tip = el('div', { class: 'tip', role: 'status', hidden: '' });
     var active = -1, geo = null;
 
     function draw() {
-      var W = Math.max(280, Math.floor(box.clientWidth) || 720), narrow = W < 480, Ht = narrow ? 210 : 260;
-      var m = { l: 46, r: 22, t: 30, b: 44 }, n = rows.length;
-      var ax = axis(Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })));
+      var W = Math.max(220, Math.floor(box.clientWidth) || (opt.small ? 320 : 720)), narrow = W < 480;
+      var Ht = opt.small ? 180 : narrow ? 210 : 260;
+      var m = { l: 46, r: 16, t: 16, b: 44 }, n = rows.length;
+      var ax = axis(Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })), opt.small ? 2 : 4);
       var x = function (i) { return m.l + (n > 1 ? i * (W - m.l - m.r) / (n - 1) : 0); };
       var y = function (v) { return m.t + (Ht - m.t - m.b) * (1 - v / ax.top); };
       var s = svg('svg', { width: W, height: Ht, viewBox: '0 0 ' + W + ' ' + Ht, 'aria-hidden': 'true', focusable: 'false' });
@@ -78,8 +83,8 @@
         s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? BASE : GRID, 'stroke-width': 1 }));
         s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, fmt(v)));
       }
-      // Month names under the line; every other one when they would crowd. The year sits under the first month of each year shown.
-      var every = n > 1 && (W - m.l - m.r) / (n - 1) < 38 ? 2 : 1, yearShown = null;
+      // Month names under the line; every second or third when they would crowd. The year sits under the first month of each year shown.
+      var every = n > 1 ? Math.max(1, Math.ceil(38 / ((W - m.l - m.r) / (n - 1)))) : 1, yearShown = null;
       rows.forEach(function (r, idx) {
         if ((n - 1 - idx) % every !== 0) { return; }
         s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 20, 'text-anchor': 'middle', fill: SOFT, 'font-size': 13 }, r.label));
@@ -95,14 +100,14 @@
         var d = pts.map(function (p, k) { return (k ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
         var end = pts[pts.length - 1];
         if (pts.length > 1) {
-          s.appendChild(svg('path', { d: d + ' L' + end.x.toFixed(1) + ' ' + y(0) + ' L' + pts[0].x.toFixed(1) + ' ' + y(0) + ' Z', fill: BLUE, 'fill-opacity': 0.1 }));
-          s.appendChild(svg('path', { d: d, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+          s.appendChild(svg('path', { d: d + ' L' + end.x.toFixed(1) + ' ' + y(0) + ' L' + pts[0].x.toFixed(1) + ' ' + y(0) + ' Z', fill: color, 'fill-opacity': 0.1 }));
+          s.appendChild(svg('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+        } else {
+          s.appendChild(svg('circle', { cx: end.x, cy: end.y, r: 5, fill: color, stroke: '#FFFFFF', 'stroke-width': 2 }));   // one month so far: a dot, since there is no line yet
         }
-        s.appendChild(svg('circle', { cx: end.x, cy: end.y, r: 5, fill: BLUE, stroke: '#FFFFFF', 'stroke-width': 2 }));
-        s.appendChild(svg('text', { x: end.x + 6, y: end.y - 12, 'text-anchor': 'end', fill: INK, 'font-size': 15, 'font-weight': 700 }, fmt(rows[end.i][key])));
       }
       var cross = svg('line', { y1: m.t, y2: y(0), stroke: INK, 'stroke-width': 1, visibility: 'hidden' });
-      var dot = svg('circle', { r: 5, fill: BLUE, stroke: '#FFFFFF', 'stroke-width': 2, visibility: 'hidden' });
+      var dot = svg('circle', { r: 5, fill: color, stroke: '#FFFFFF', 'stroke-width': 2, visibility: 'hidden' });
       s.appendChild(cross); s.appendChild(dot);
 
       while (box.firstChild) { box.removeChild(box.firstChild); }
@@ -165,27 +170,6 @@
     return box;
   }
 
-  // A small trend line for a number tile: 12 months in grey, the latest month marked in blue. Decoration only;
-  // the tile states the number and the table has every month.
-  function spark(rows, key) {
-    var W = 132, Ht = 36, pad = 6, n = rows.length;
-    var max = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })) || 1;
-    var pts = [];
-    rows.forEach(function (r, i) {
-      if (r[key] !== null) { pts.push({ x: pad + (n > 1 ? i * (W - 2 * pad) / (n - 1) : 0), y: pad + (Ht - 2 * pad) * (1 - r[key] / max) }); }
-    });
-    var s = svg('svg', { class: 'spark', width: W, height: Ht, viewBox: '0 0 ' + W + ' ' + Ht, 'aria-hidden': 'true', focusable: 'false' });
-    if (pts.length > 1) {
-      s.appendChild(svg('path', { d: pts.map(function (p, k) { return (k ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' '),
-        fill: 'none', stroke: GREY, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-    }
-    if (pts.length) {
-      var end = pts[pts.length - 1];
-      s.appendChild(svg('circle', { cx: end.x, cy: end.y, r: 4, fill: BLUE, stroke: '#FFFFFF', 'stroke-width': 2 }));
-    }
-    return s;
-  }
-
   // Every number a chart shows, as a table: for screen readers, and for anyone who wants the exact figures.
   function table(rows, cols, caption) {
     var shown = rows.filter(function (r) { return cols.some(function (c) { return r[c.key] !== null; }); });
@@ -205,30 +189,21 @@
 
   // ---------- the sections ----------
   function websiteSection(all, early) {
-    var rows = all.slice(-12), last = lastWith(rows, 'organic'), latest = rows[last];
+    var rows = all.slice(-12);
     var chartCard = el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'People who found you by searching'),
-        el('p', { class: 'muted' }, 'Visits to your website from Google and other search engines, not counting ads. This is the number that matters most over time.')
+        el('p', { class: 'muted' }, 'Visits to your website each month from Google and other search engines, not counting ads. This is the trend that matters most.')
       ])),
-      el('p', { class: 'fig' }, [
-        el('span', { class: 'fig-num' }, fmt(latest.organic)),
-        el('span', { class: 'fig-what' }, (latest.organic === 1 ? 'visit' : 'visits') + ' from search in ' + latest.name)
-      ]),
       el('p', { class: 'strong' }, compareText(compare(all, 'organic'), 'visits from search')),
       lineChart(rows, 'organic', 'visits from search', 'Visits from search'),
       early ? null : el('p', { class: 'note' }, 'SEO builds slowly. Judge the direction over many months, not any single month.'),
       table(rows, [{ key: 'organic', label: 'From search' }, { key: 'total', label: 'All visits' }], 'Website visits by month'),
       el('p', { class: 'small-text' }, 'We add each new month in the first week of the next one.')
     ]);
-    var lastAll = lastWith(rows, 'total');
     var allCard = el('section', { class: 'card small', style: 'gap:12px' }, [
       el('h2', null, 'All visits to your website'),
-      lastAll < 0 ? null : el('p', { class: 'stat' }, [
-        el('span', { class: 'stat-num' }, fmt(rows[lastAll].total)),
-        el('span', { class: 'stat-when' }, 'in ' + rows[lastAll].name)
-      ]),
-      lastAll < 0 ? null : spark(rows, 'total'),
+      lastWith(rows, 'total') < 0 ? null : lineChart(rows, 'total', 'visits in all', 'All visits to your website', { small: true, color: GREY }),
       el('p', { class: 'muted', style: 'font-size:15px' }, 'This counts everyone: ads, people who typed your address, links from other sites, and some automated traffic. It swings a lot from month to month, so we judge progress by visits from search.')
     ]);
     return el('div', { class: 'split' }, [chartCard, el('div', { class: 'col-2' }, allCard)]);
@@ -245,14 +220,12 @@
     return el('section', { class: 'card', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your Google profile'),
-        el('p', { class: 'muted' }, 'What happened on your Google Business Profile, the listing people see on Google Search and Maps.')
+        el('p', { class: 'muted' }, 'What happened each month on your Google Business Profile, the listing people see on Google Search and Maps.')
       ])),
-      el('ul', { class: 'tiles stats' }, tiles.map(function (t) {
-        var r = rows[lastWith(rows, t.key)];
+      el('ul', { class: 'tiles stats' + (tiles.length === 4 ? ' two' : '') }, tiles.map(function (t) {
         return el('li', null, [
           el('h3', null, t.label),
-          el('p', { class: 'stat' }, [el('span', { class: 'stat-num' }, fmt(r[t.key])), el('span', { class: 'stat-when' }, 'in ' + r.name)]),
-          spark(rows, t.key),
+          lineChart(rows, t.key, t.unit, t.label, { small: true }),
           el('p', null, compareText(compare(all, t.key), t.unit))
         ]);
       })),
