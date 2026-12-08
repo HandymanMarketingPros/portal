@@ -1,0 +1,193 @@
+{
+ "state": "ok",
+ "website": {
+  "available": true,
+  "months": [
+   {
+    "month": "2025-09",
+    "organic": 60,
+    "total": 210
+   },
+   {
+    "month": "2025-10",
+    "organic": 72,
+    "total": 260
+   },
+   {
+    "month": "2025-11",
+    "organic": 68,
+    "total": 240
+   },
+   {
+    "month": "2025-12",
+    "organic": 75,
+    "total": 255
+   },
+   {
+    "month": "2026-01",
+    "organic": 81,
+    "total": 300
+   },
+   {
+    "month": "2026-02",
+    "organic": 79,
+    "total": 270
+   },
+   {
+    "month": "2026-03",
+    "organic": 96,
+    "total": 330
+   },
+   {
+    "month": "2026-04",
+    "organic": 104,
+    "total": 360
+   },
+   {
+    "month": "2026-05",
+    "organic": 99,
+    "total": 340
+   },
+   {
+    "month": "2026-06",
+    "organic": 118,
+    "total": 420
+   },
+   {
+    "month": "2026-07",
+    "organic": 131,
+    "total": 610
+   },
+   {
+    "month": "2026-08",
+    "organic": 126,
+    "total": 580
+   },
+   {
+    "month": "2026-09",
+    "organic": 140,
+    "total": 900
+   },
+   {
+    "month": "2026-10",
+    "organic": 152,
+    "total": 960
+   },
+   {
+    "month": "2026-11",
+    "organic": 148,
+    "total": 910
+   }
+  ]
+ },
+ "google_profile": {
+  "available": true,
+  "months": [
+   {
+    "month": "2025-09",
+    "seen": 400,
+    "calls": 8,
+    "website_clicks": 20,
+    "directions": 0
+   },
+   {
+    "month": "2025-10",
+    "seen": 430,
+    "calls": 9,
+    "website_clicks": 22,
+    "directions": 0
+   },
+   {
+    "month": "2025-11",
+    "seen": 410,
+    "calls": 7,
+    "website_clicks": 19,
+    "directions": 0
+   },
+   {
+    "month": "2025-12",
+    "seen": 440,
+    "calls": 10,
+    "website_clicks": 24,
+    "directions": 0
+   },
+   {
+    "month": "2026-01",
+    "seen": 460,
+    "calls": 12,
+    "website_clicks": 27,
+    "directions": 0
+   },
+   {
+    "month": "2026-02",
+    "seen": 450,
+    "calls": 9,
+    "website_clicks": 25,
+    "directions": 0
+   },
+   {
+    "month": "2026-03",
+    "seen": 520,
+    "calls": 14,
+    "website_clicks": 30,
+    "directions": 0
+   },
+   {
+    "month": "2026-04",
+    "seen": 560,
+    "calls": 15,
+    "website_clicks": 33,
+    "directions": 0
+   },
+   {
+    "month": "2026-05",
+    "seen": 540,
+    "calls": 13,
+    "website_clicks": 31,
+    "directions": 0
+   },
+   {
+    "month": "2026-06",
+    "seen": 600,
+    "calls": 18,
+    "website_clicks": 36,
+    "directions": 0
+   },
+   {
+    "month": "2026-07",
+    "seen": 640,
+    "calls": 20,
+    "website_clicks": 40,
+    "directions": 0
+   },
+   {
+    "month": "2026-08",
+    "seen": 660,
+    "calls": 17,
+    "website_clicks": 38,
+    "directions": 0
+   },
+   {
+    "month": "2026-09",
+    "seen": 700,
+    "calls": 21,
+    "website_clicks": 42,
+    "directions": 0
+   },
+   {
+    "month": "2026-10",
+    "seen": 720,
+    "calls": 19,
+    "website_clicks": 44,
+    "directions": 0
+   },
+   {
+    "month": "2026-11",
+    "seen": 690,
+    "calls": 22,
+    "website_clicks": 41,
+    "directions": 0
+   }
+  ]
+ }
+}

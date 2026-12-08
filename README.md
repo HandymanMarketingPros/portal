@@ -28,10 +28,10 @@ To unlock a client by hand (for example, they onboarded by phone):
 
 | Page | Address | File | Status |
 | --- | --- | --- | --- |
-| Home | `/` | `index.html` | Live: needed first, project posts, links, billing and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
+| Home | `/` | `index.html` | Live: needed first, project posts, links, billing, their headline number and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
-| Results | `/results/` | `results/index.html` | Live as the "first months" page (what to expect, what speeds it up). The monthly numbers say "Coming soon". |
+| Results | `/results/` | `results/index.html` | Live: monthly website and Google profile numbers for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. Reviews say "Coming soon". |
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
@@ -165,6 +165,38 @@ under "Then, make it even better".
 The Results page tells a client their numbers are in the monthly report only when they pay more than
 $50 a month, since those are the clients who get that report.
 
+### The numbers on Results
+
+The Results page shows a client's own numbers, from `portal_results(code)` in the HMP Brain:
+
+| Section | What it shows | Where it comes from |
+|---|---|---|
+| People who found you by searching | Visits from Google and other search engines (no ads): last month, the last 12 months as a chart, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
+| All visits to your website | Every visit, beside the chart, with why it is not the headline | Google Analytics, all channels |
+| Your Google profile | Times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
+
+- The numbers are pulled once a month into `metrics_monthly` by two n8n workflows (Client Metrics, for Google
+  profiles and for GA4), on the 5th. The page always shows the newest month those pulls have delivered.
+- **Who sees numbers:** clients paying more than $50 a month, the same rule as the emailed monthly report.
+  To change it, edit the one line in `portal_results`.
+- **A section only shows when it is connected:** the client has a GA4 property (`ga4_properties.client_id`)
+  or a Google profile we can read (`gbp_locations.client_id`) with a number in one of the last 3 months.
+  Otherwise that section keeps its "Coming soon" row. A client whose tracking stopped is never shown a run
+  of zeros.
+- **Comparisons** are the latest 3 months against the same 3 months a year earlier, in plain words, good
+  news or bad. Under a full year of numbers there is no comparison. From almost nothing, the page says
+  "Up from 6" with no percentage.
+- The directions tile only appears for a business that has had a request for directions.
+- Charts are drawn by the page as plain SVG (no chart library). Every chart has a "See the numbers" table,
+  and the main chart can be read month by month with the arrow keys.
+- If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
+- **Home's "Your results" card** shows the same headline: last month's visits from search (or, with no website
+  numbers, how often their Google profile was seen) and the comparison line. It loads after the rest of
+  Home; with no numbers, or if that call fails, the card keeps its general wording.
+- The reading of the numbers (which months count, the comparison wording) lives once, in `assets/portal.js`,
+  and both pages use it.
+- To see what a client would get without their link: `select portal_results_numbers(<client id>);`
+
 ### Setup pages for existing clients
 
 The Your business page can run as a "setup" page for an existing client. It is a row in
@@ -257,7 +289,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 ## Where the data comes from (Supabase functions)
 
-- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>` for Project posts.
+- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>` for Project posts.
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their

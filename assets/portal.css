@@ -210,3 +210,30 @@ h2.out{font-size:22px}
   h2,h2.big{font-size:22px}
   .when{flex-basis:100%}
 }
+
+/* results: the headline number, charts, number tiles and the table under each chart */
+.fig{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.fig-num{font:800 52px/1 Poppins,Arial,sans-serif;color:#012939}
+.fig-what{font-size:18px;font-weight:500;color:#012939}
+.chart{position:relative;align-self:stretch;min-width:0;border-radius:8px;touch-action:pan-y;cursor:crosshair}
+.chart svg{display:block;max-width:100%}
+.chart .tick{font-variant-numeric:tabular-nums}
+.tip{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-100%);background:#012939;color:#FFFFFF;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.35;white-space:nowrap;text-align:center}
+.tip strong{display:block;font:700 16px/1.3 Poppins,Arial,sans-serif}
+.stat{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.stat .stat-num{font:700 32px/1.1 Poppins,Arial,sans-serif;color:#012939}
+.stat .stat-when{color:#555555;font-size:15px}
+.tiles.stats li{gap:10px}
+.tiles.stats h3{font-size:16px}
+.spark{display:block}
+.nums{align-self:stretch}
+.nums>summary{cursor:pointer;color:#265D84;font-size:15px;font-weight:500;padding:6px 0;width:fit-content}
+.nums table{width:100%;max-width:640px;margin-top:8px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.nums th,.nums td{padding:8px 0 8px 12px;border-bottom:1px solid #E0E4E8;text-align:right;font-weight:400}
+.nums th:first-child{padding-left:0;text-align:left;white-space:nowrap}
+.nums thead th{font-weight:600;vertical-align:bottom}
+@media (max-width:480px){
+  .fig-num{font-size:44px}
+  .nums table{font-size:14px}
+  .nums th,.nums td{padding-left:8px}
+}

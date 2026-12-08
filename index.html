@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=6cf518720c">
+<link rel="stylesheet" href="/assets/portal.css?v=5c695e8305">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -27,7 +27,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=27bb320b6a"></script>
+<script src="/assets/portal.js?v=dfba71a060"></script>
 <script>
 (function () {
   'use strict';
@@ -497,14 +497,33 @@
 
   /* ---------- the rest ---------- */
 
+  // The results card. It starts with what the Results page is; once their numbers arrive it shows their
+  // headline number instead (visits from search, or how often their Google profile was seen).
   function resultsTeaser() {
     return el('section', { class: 'card', style: 'flex-direction:row;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center' }, [
-      el('div', { style: 'flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px' }, [
+      el('div', { id: 'results-teaser', style: 'flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px' }, [
         el('h2', null, 'Your results'),
         el('p', { class: 'muted' }, 'Each month we show how your online presence is building: website visitors from Google, activity on your Google profile, and reviews. Plain English, good news or bad.')
       ]),
       el('a', { class: 'btn btn-quiet', href: H.href('/results/') }, 'See your results')
     ]);
+  }
+  // Loaded after the rest of Home, like the resource hub: with no numbers (or if the call fails) the card stays as it is.
+  function fillResults(nums) {
+    var box = document.getElementById('results-teaser');
+    if (!box) { return; }
+    var web = H.source(nums, 'website', ['organic', 'total'], 'organic');
+    var gbp = web ? null : H.source(nums, 'google_profile', ['seen'], 'seen');
+    var rows = web || gbp, key = web ? 'organic' : 'seen';
+    if (!rows) { return; }
+    var latest = rows[H.lastWith(rows, key)];
+    var what = web ? (latest.organic === 1 ? 'visit' : 'visits') + ' from search in ' + latest.name
+                   : (latest.seen === 1 ? 'time' : 'times') + ' your Google profile was seen in ' + latest.name;
+    box.replaceChildren(
+      el('h2', null, 'Your results'),
+      el('p', { class: 'stat' }, [el('span', { class: 'stat-num' }, H.fmt(latest[key])), el('span', { class: 'stat-when' }, what)]),
+      el('p', { class: 'muted' }, H.compareText(H.compare(rows, key), web ? 'visits from search' : 'views'))
+    );
   }
 
   function takenCareOf(b) {
@@ -722,6 +741,7 @@
       if (!r[0] || r[0].locked) { load(); return; }
       render(r[0], r[1]);
       get('resources').then(fillHub, function () { fillHub(null); });
+      get('results').then(fillResults, function () { /* the card keeps its general wording */ });
     }).catch(fail);
   }
 
@@ -734,6 +754,7 @@
       if (r[0].locked) { H.locked('home'); return; }
       render(r[0], r[1]);
       get('resources').then(fillHub, function () { fillHub(null); });
+      get('results').then(fillResults, function () { /* the card keeps its general wording */ });
     }).catch(fail);
   }
 

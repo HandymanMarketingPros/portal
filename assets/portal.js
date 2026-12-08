@@ -1,4 +1,4 @@
-/* HMP client portal: shared helpers for the Home and Results pages.
+/* HMP client portal: shared helpers for the Home and Results pages (menu, links, dates, and reading the monthly numbers).
    A client's link carries their 64-character code as ?k=...; every menu link keeps it. */
 (function () {
   'use strict';
@@ -130,9 +130,66 @@
     return d ? (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24 * 30.44) : null;
   }
 
+  /* ---------- monthly numbers (Results, and the results card on Home) ---------- */
+  var LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  // Only a plain number of zero or more counts; anything else from the server is "no number".
+  function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
+  // One source's months as rows, oldest first, at most the last 15 months.
+  function rowsOf(src, keys) {
+    var out = [];
+    ((src && Array.isArray(src.months)) ? src.months : []).forEach(function (mo) {
+      var m = /^(\d{4})-(\d{2})$/.exec(mo && mo.month || '');
+      if (!m || +m[2] < 1 || +m[2] > 12) { return; }
+      var row = { y: +m[1], m: +m[2] - 1 };
+      row.label = MONTHS[row.m]; row.name = LONG[row.m]; row.full = MONTHS[row.m] + ' ' + row.y;
+      keys.forEach(function (k) { row[k] = num(mo[k]); });
+      out.push(row);
+    });
+    return out.slice(-15);
+  }
+  function lastWith(rows, key) {
+    for (var i = rows.length - 1; i >= 0; i--) { if (rows[i][key] !== null) { return i; } }
+    return -1;
+  }
+  // A source ("website" or "google_profile") from the numbers call, as rows. Null unless the server says it is
+  // connected and the last 12 months hold at least one number for the given key.
+  function source(nums, name, keys, key) {
+    var src = nums && nums.state === 'ok' ? nums[name] : null;
+    if (!src || src.available !== true) { return null; }
+    var rows = rowsOf(src, keys);
+    return lastWith(rows.slice(-12), key) >= 0 ? rows : null;
+  }
+  // The latest 3 months against the same 3 months a year earlier. Null unless all six months have a number.
+  function compare(rows, key) {
+    var last = lastWith(rows, key), cur = 0, prev = 0, i;
+    if (last < 14) { return null; }
+    for (i = 0; i < 3; i++) {
+      if (rows[last - i][key] === null || rows[last - 12 - i][key] === null) { return null; }
+      cur += rows[last - i][key]; prev += rows[last - 12 - i][key];
+    }
+    return { cur: cur, prev: prev, from: rows[last - 2], to: rows[last] };
+  }
+  // Plain English, good news or bad.
+  function compareText(c, unit) {
+    if (!c) { return 'We’ll compare with last year once there’s a full year of numbers.'; }
+    var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + unit + '. ';
+    var then = 'the same months last year (' + fmt(c.prev) + ')';
+    if (c.prev === 0 && c.cur === 0) { return lead.trim(); }
+    // From almost nothing (a profile or site that was new a year ago), a percentage or "42 times" is noise: just say from what.
+    if (c.prev < 20 || c.cur >= c.prev * 5) {
+      return lead + (c.cur > c.prev ? 'Up from ' + fmt(c.prev) : c.cur < c.prev ? 'Down from ' + fmt(c.prev) : 'The same as') + ' in the same months last year.';
+    }
+    var pct = Math.round((c.cur - c.prev) / c.prev * 100);
+    if (c.cur >= c.prev * 2) { return lead + 'That’s ' + String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + ' times ' + then + '.'; }
+    if (Math.abs(pct) < 5) { return lead + 'About the same as ' + then + '.'; }
+    return lead + (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% from ' + then + '.';
+  }
+
   window.HMP = {
     code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
     soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go, timed: timed,
-    day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT
+    day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT,
+    fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText
   };
 })();

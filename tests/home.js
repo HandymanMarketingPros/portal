@@ -37,7 +37,7 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
 
   let p = await open('/index.html', '/', '?k=' + code, two(joe({ state: 'todo' }), postsData));
   ok(!p.err, 'home: no script error' + (p.err ? ': ' + p.err.stack : ''));
-  ok(p.calls.length === 3 && p.calls.every(u => u.endsWith('k=' + code)) && p.calls.filter(u => u.includes('view=home')).length === 1 && p.calls.filter(u => u.includes('view=resources')).length === 1, 'home: asks for the summary, the posts and the resources');
+  ok(p.calls.length === 4 && p.calls.every(u => u.endsWith('k=' + code)) && p.calls.filter(u => u.includes('view=home')).length === 1 && p.calls.filter(u => u.includes('view=resources')).length === 1 && p.calls.filter(u => u.includes('view=results')).length === 1, 'home: asks for the summary, the posts, the resources and the numbers');
   ok(p.d.querySelector('.hero h1').textContent === 'Hi Joe, here’s your marketing in one place.' && p.d.querySelector('.private').textContent === 'Private page for Sample Home <b>Services</b>', 'home: hero and private label, name shown as text');
   const nav = Array.from(p.d.querySelectorAll('nav a'));
   ok(nav.map(a => a.textContent).join('|') === 'Home|Your business|Project posts|Results' && nav.every(a => a.getAttribute('href').endsWith('?k=' + code)) && p.d.querySelector('nav [aria-current="page"]').textContent === 'Home', 'home: menu with the code on every link');
@@ -214,6 +214,110 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
   ok(!p.err && p.text().includes('Until then, your numbers are in the monthly report we email you.'), 'results: clients who get the monthly report are pointed to it');
   p = await open('/results/index.html', '/results/', '', () => res({}));
   ok(p.text().includes('This link isn’t working'), 'results: needs a code');
+
+  // ---- Results with numbers: visits from search lead, all visits sit beside them, then the Google profile.
+  { const nums = JSON.parse(fs.readFileSync(repo + '/tests/data/results.json', 'utf8'));
+    const copy = () => JSON.parse(JSON.stringify(nums));
+    const sam = { first_name: 'Sam', business_name: 'Dynamic <b>Co</b>', client_since: longAgo, monthly_report: true, business: { state: 'none' }, posts: { available: false }, links: {} };
+    const both = (home, results, status) => (u) => u.includes('view=home') ? res(home) : res(results, status || 200);
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, copy()));
+    ok(!p.err && p.calls.length === 2 && p.calls.every(u => u.endsWith('k=' + code)) && p.calls.filter(u => u.includes('view=results')).length === 1 && p.calls.filter(u => u.includes('view=home')).length === 1, 'results: asks for the page and the numbers, each once' + (p.err ? ' ' + p.err.stack : ''));
+    ok(p.d.querySelectorAll('h1').length === 1 && p.d.querySelector('h1').textContent === 'Your numbers, month by month.' && !p.text().includes('We’re building this page now') && !p.text().includes('monthly report we email you'), 'results: with numbers, the page leads with them');
+    ok(p.d.querySelector('.fig-num').textContent === '148' && p.d.querySelector('.fig-what').textContent === 'visits from search in November' && p.text().includes('Sep to Nov: 440 visits from search. That’s 2.2 times the same months last year (200).'), 'results: the headline is visits from search, compared with the same months last year: ' + p.d.querySelector('.fig').textContent);
+    const chart = p.d.querySelector('.chart');
+    ok(chart && chart.getAttribute('tabindex') === '0' && chart.getAttribute('role') === 'group' && chart.getAttribute('aria-label').startsWith('Visits from search, month by month.') && chart.querySelector('svg[aria-hidden="true"] path[stroke="#007CC2"]') && chart.querySelectorAll('svg circle').length === 2, 'results: one chart, one line, described for screen readers');
+    const labels = Array.from(chart.querySelectorAll('svg text')).map(x => x.textContent);
+    ok(['0', '50', '100', '150', '200', 'Dec', '2025', 'Jan', '2026', 'Nov', '148'].every(x => labels.includes(x)) && labels.includes('Sep') && labels.filter(x => x === '2026').length === 1, 'results: round axis steps, 12 months, the year under the first month of each year, the latest month labelled');
+    const tables = Array.from(p.d.querySelectorAll('details.nums table'));
+    ok(tables.length === 2 && tables[0].querySelectorAll('tbody tr').length === 12 && tables[0].querySelector('thead').textContent === 'MonthFrom searchAll visits' && tables[0].querySelector('tbody tr:last-child').textContent === 'Nov 2026148910' && tables[0].querySelector('tbody tr').textContent === 'Dec 202575255', 'results: every number in the chart is also in a table: ' + tables[0].querySelector('tbody tr:last-child').textContent);
+    ok(p.text().includes('All visits to your website') && p.d.querySelector('.col-2 .stat-num').textContent === '910' && p.text().includes('so we judge progress by visits from search'), 'results: all visits sit beside, with why they are not the headline');
+    const tiles = Array.from(p.d.querySelectorAll('.tiles.stats li'));
+    ok(tiles.map(li => li.querySelector('h3').textContent + '=' + li.querySelector('.stat-num').textContent).join('|') === 'Times your profile was seen=690|Calls started from your profile=22|Clicks to your website=41' && tiles.every(li => li.querySelector('svg.spark[aria-hidden="true"]')), 'results: Google profile tiles, and no directions tile for a business nobody drives to');
+    ok(tiles[0].textContent.includes('Sep to Nov: 2,110 views. Up 70% from the same months last year (1,240).') && tables[1].querySelector('thead').textContent === 'MonthTimes seenCalls startedWebsite clicks' && tables[1].querySelector('tbody tr:last-child').textContent === 'Nov 20266902241', 'results: profile numbers compared and tabled');
+    ok(p.d.querySelectorAll('.what-rows li').length === 1 && p.d.querySelector('.what-rows').textContent.startsWith('Your reviews') && p.text().includes('Still to come') && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: only what is not built yet still says coming soon');
+    ok(p.d.querySelector('.private').textContent === 'Private page for Dynamic <b>Co</b>' && !p.d.querySelector('#app b'), 'results: names shown as text');
+
+    // Home's results card: the general wording until their numbers arrive, then their own headline number.
+    { const homeWith = (results, status) => (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=results') ? (results === 'offline' ? Promise.reject(new Error('offline')) : res(results, status || 200)) : res(postsData);
+      const card = (pg) => pg.d.getElementById('results-teaser').parentNode;
+      let q = await open('/index.html', '/', '?k=' + code, homeWith(copy()));
+      ok(!q.err && card(q).querySelector('h2').textContent === 'Your results' && card(q).querySelector('.stat').textContent === '148visits from search in November' && card(q).textContent.includes('Sep to Nov: 440 visits from search. That’s 2.2 times the same months last year (200).') && card(q).querySelector('a.btn').getAttribute('href') === '/results/?k=' + code && !card(q).textContent.includes('Each month we show'), 'home: the results card shows their visits from search: ' + card(q).querySelector('.stat').textContent + (q.err ? ' ' + q.err.stack : ''));
+      let m = copy(); m.website.available = false;
+      q = await open('/index.html', '/', '?k=' + code, homeWith(m));
+      ok(!q.err && card(q).querySelector('.stat').textContent === '690times your Google profile was seen in November' && card(q).textContent.includes('Sep to Nov: 2,110 views. Up 70% from the same months last year (1,240).'), 'home: with no website numbers the card shows their Google profile');
+      for (const [label, r, status] of [['no numbers for this client', { state: 'none' }], ['nothing connected', { state: 'ok', website: { available: false, months: [] }, google_profile: { available: false, months: [] } }], ['a server error', {}, 500], ['a dropped connection', 'offline']]) {
+        q = await open('/index.html', '/', '?k=' + code, homeWith(r, status));
+        ok(!q.err && !card(q).querySelector('.stat') && card(q).textContent.includes('Each month we show how your online presence is building') && card(q).querySelector('a.btn').textContent === 'See your results' && q.text().includes('Resource hub'), 'home: ' + label + ' leaves the results card as it was');
+      }
+      m = copy(); m.website.months[14].organic = '<img src=x onerror=alert(1)>';
+      q = await open('/index.html', '/', '?k=' + code, homeWith(m));
+      ok(!q.err && !q.d.querySelector('#app img') && card(q).querySelector('.stat').textContent === '152visits from search in October', 'home: the results card only ever shows plain numbers');
+    }
+
+    // reading a month: the arrow keys move through the chart, and leaving it clears the readout
+    const key = (k) => chart.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+    chart.dispatchEvent(new p.w.Event('focus'));
+    const tip = () => chart.querySelector('.tip');
+    ok(!tip().hasAttribute('hidden') && tip().textContent === '148 visits from searchNovember 2026' && tip().getAttribute('role') === 'status', 'results: focusing the chart reads the latest month: ' + tip().textContent);
+    key('ArrowLeft'); const oct = tip().textContent; key('Home'); const first = tip().textContent; key('ArrowLeft'); key('End'); key('ArrowRight');
+    ok(oct === '152 visits from searchOctober 2026' && first === '75 visits from searchDecember 2025' && tip().textContent === '148 visits from searchNovember 2026', 'results: arrow keys step month by month and stop at the ends');
+    chart.dispatchEvent(new p.w.Event('blur'));
+    ok(tip().hasAttribute('hidden'), 'results: leaving the chart hides the readout');
+
+    // bad news is said as plainly as good news
+    let n = copy(); n.website.months.slice(-3).forEach(m => { m.organic = 40; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(p.text().includes('Sep to Nov: 120 visits from search. Down 40% from the same months last year (200).'), 'results: a drop is reported as a drop');
+    n = copy(); n.website.months.slice(-3).forEach((m, i) => { m.organic = [66, 70, 68][i]; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(p.text().includes('Sep to Nov: 204 visits from search. About the same as the same months last year (200).'), 'results: a small change is called about the same');
+    n = copy(); n.google_profile.months.slice(0, 3).forEach((m, i) => { m.seen = [0, 0, 49][i]; m.calls = [0, 0, 1][i]; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(p.text().includes('Sep to Nov: 2,110 views. Up from 49 in the same months last year.') && p.text().includes('Sep to Nov: 62 calls. Up from 1 in the same months last year.') && !/\d times the same months last year \(49\)|%[^.]*\(49\)/.test(p.text()), 'results: growth from almost nothing gets no percentage or multiple');
+
+    // less than a full year of numbers: no comparison is invented
+    n = copy(); n.website.months.slice(0, 6).forEach(m => { m.organic = null; m.total = null; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(!p.err && p.d.querySelector('.fig-num').textContent === '148' && p.d.querySelector('.fig').nextElementSibling.textContent === 'We’ll compare with last year once there’s a full year of numbers.' && p.d.querySelectorAll('details.nums table')[0].querySelectorAll('tbody tr').length === 9, 'results: under a year of numbers, no comparison is made up and empty months are not listed');
+
+    // one source connected, the other not: the connected one shows, the other keeps its place in "Still to come"
+    n = copy(); n.website.available = false;
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(!p.err && !p.d.querySelector('.chart') && !p.d.querySelector('.fig-num') && p.d.querySelectorAll('.tiles.stats li').length === 3 && p.d.querySelectorAll('.what-rows li').length === 2 && p.d.querySelector('h1').textContent === 'Your numbers, month by month.', 'results: website numbers not connected, Google profile still shown');
+    n = copy(); n.google_profile.months.forEach((m, i) => { m.directions = i; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(p.d.querySelectorAll('.tiles.stats li').length === 4 && p.d.querySelectorAll('.tiles.stats li')[3].querySelector('h3').textContent === 'Requests for directions', 'results: a business people drive to gets its directions tile');
+
+    // a new client with early numbers keeps the "marathon" framing
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(Object.assign({}, sam, { client_since: recent }), copy()));
+    ok(p.d.querySelector('h1').textContent === 'Your foundation is going in.' && p.text().includes('So the numbers below are early days.') && !p.text().includes('no numbers to judge yet') && p.d.querySelector('.fig-num'), 'results: a new client sees early numbers with the marathon framing');
+
+    // nothing to show: the page is the same as before the numbers existed
+    for (const [label, r] of [['not for this client', { state: 'none' }], ['nothing connected', { state: 'ok', website: { available: false, months: [] }, google_profile: { available: false, months: [] } }], ['an unexpected answer', { hello: 1 }]]) {
+      p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, r));
+      ok(!p.err && p.d.querySelector('h1').textContent === 'Your numbers are on their way here.' && !p.d.querySelector('.chart') && !p.d.querySelector('.tiles.stats') && p.d.querySelectorAll('.what-rows li').length === 3 && p.text().includes('Until then, your numbers are in the monthly report we email you.') && !p.text().includes('couldn’t load your numbers'), 'results: ' + label + ' leaves the page as it was');
+    }
+
+    // the numbers call fails: the rest of the page still works, and says so
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, {}, 500));
+    const again = Array.from(p.d.querySelectorAll('button')).find(b => b.textContent === 'Try again');
+    ok(!p.err && p.text().includes('We couldn’t load your numbers just now.') && again && p.d.querySelector('h1').textContent === 'Your numbers are on their way here.' && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: if the numbers cannot be loaded the page still shows, with a retry');
+    const before = p.calls.length; again.click(); await tick();
+    ok(p.calls.length === before + 2, 'results: the retry asks again');
+    p = await open('/results/index.html', '/results/', '?k=' + code, (u) => u.includes('view=home') ? res(sam) : Promise.reject(new Error('offline')));
+    ok(!p.err && p.text().includes('We couldn’t load your numbers just now.'), 'results: a dropped connection on the numbers call is handled the same way');
+
+    // what the server sends is only ever used as numbers and month names
+    n = copy();
+    n.website.months[14] = { month: '2026-11', organic: '<img src=x onerror=alert(1)>', total: '999' };
+    n.website.months[13].organic = -5; n.website.months[12].organic = 1e400;
+    n.website.months.push({ month: '<b>2026-13</b>', organic: 7, total: 7 }, { month: '2026-13', organic: 7, total: 7 }, null);
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(!p.err && !p.d.querySelector('#app img') && !p.d.querySelector('#app b') && p.d.querySelector('.fig-num').textContent === '126' && p.d.querySelector('.fig-what').textContent === 'visits from search in August' && !p.text().includes('999') && !p.text().includes('2026-13'), 'results: anything that is not a plain number or month is ignored, never shown: ' + p.d.querySelector('.fig').textContent + (p.err ? ' ' + p.err.stack : ''));
+    n = copy(); n.website.months.forEach(m => { m.organic = 0; m.total = 0; });
+    p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
+    ok(!p.err && p.d.querySelector('.fig-num').textContent === '0' && p.text().includes('Sep to Nov: 0 visits from search.') && p.d.querySelector('.chart svg'), 'results: a run of zeros draws without error');
+  }
 
   // the old onboarding address forwards to the new one, keeping the code
   const old = fs.readFileSync(repo + '/onboarding/index.html', 'utf8');
