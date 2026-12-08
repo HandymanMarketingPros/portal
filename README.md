@@ -157,7 +157,7 @@ under "Then, make it even better".
   out and says "Not included in your current plan".
 
 - **Their marketing hub.** A client with email marketing set up has a hub at `marketing.<their domain>`.
-  When it is there, "Ask for a review" gains a "Send a review request" button (`/review-request`) and a
+  When it is there, "Ask for a review" gains a "Add to the review request automation" button (`/review-request`) and a
   "Your monthly newsletter" tile appears (`/`). Nobody types this in: the `portal-hub-check` function asks
   each higher-plan client's hub once a day and notes the answer in `portal_marketing_hubs`. The links show
   while the hub has answered in the last 4 days.
@@ -199,7 +199,7 @@ not any single month. The only numbers in words are the latest 3 months against 
   the running total stays a line. Both are drawn by `lineChart`; `bars: true` picks bars.
 - **A word on the last three months.** `portal_results_reviews` also returns `last_13_weeks`, the number of
   reviews written in the last 91 days. With none, the reviews card shows a nudge with their review link
-  ("Copy link", and "Send a review request" with a marketing hub). With 13 or more (one a week), it says
+  ("Copy link", and "Add to the review request automation" with a marketing hub). With 13 or more (one a week), it says
   "Keep up the great work." Anything between says nothing.
 - **Replies.** Each review says "You replied", or offers "Reply now" (to `https://business.google.com/reviews`,
   where a signed-in owner answers reviews; `REPLY_URL` at the top of the page's script). `portal_reviews` sends

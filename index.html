@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=dda43908c0">
+<link rel="stylesheet" href="/assets/portal.css?v=dcb088e218">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -459,7 +459,7 @@
             : 'Text or email this link to a happy customer. It opens your Google review box.'),
           review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
           el('div', { class: 'tile-actions end' }, [
-            reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Send a review request') : null,
+            reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Add to the review request automation') : null,
             review ? copyButton(review) : (reviewForm ? null : el('span', { class: 'pill soon' }, 'Coming soon'))
           ])
         ]),
