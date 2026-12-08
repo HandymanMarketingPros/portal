@@ -3,7 +3,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:#F5F7FA;color:#012939;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
-h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2,h3,h4,p,ul,blockquote{margin:0;padding:0}
 ul{list-style:none}
 h1,h2,h3{font-family:Poppins,Arial,sans-serif}
 a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
@@ -219,28 +219,46 @@ h2.out{font-size:22px}
 .tip strong{display:block;font:700 16px/1.3 Poppins,Arial,sans-serif}
 .tiles.stats{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
 .tiles.stats.two{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))}
-.tiles.stats li{gap:10px}
+/* graphs that share a card sit side by side with no boxes of their own */
+.tiles.stats{gap:36px 48px}
+.tiles.stats li{gap:10px;border:0;border-radius:0;padding:0}
 .tiles.stats h3{font-size:16px}
 .trend{display:block;max-width:100%;height:auto;margin:2px 0}
-/* results: what customers say, and the list of every review */
-.rev-more{align-self:stretch;display:flex;flex-direction:column;gap:28px}
+/* results: what customers say, and the list of every review. Each is a card of its own. */
+.rev-more{display:flex;flex-direction:column;gap:32px}
 .rev-more:empty{display:none}
-.said{background:#F5F7FA;border-radius:8px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
-.said h3,.rev h3{font:700 19px/1.3 Poppins,Arial,sans-serif}
-.said h4{font:600 16px/1.3 Poppins,Arial,sans-serif;margin:4px 0 -4px}
-.said-sum{font-size:17px;max-width:780px}
-.said-list{display:grid;gap:14px}
-.said-list li{display:flex;flex-direction:column;gap:2px}
-.said-list .top,.rev-list .top{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
-.said-list strong{font:600 16px/1.4 Poppins,Arial,sans-serif}
-.quote{color:#555555;font-size:15px;max-width:780px;overflow-wrap:anywhere}
-.quote .who{margin-left:8px;color:#012939;font-weight:500;white-space:nowrap}
-.rev{display:flex;flex-direction:column;gap:8px}
-.rev-list li{padding:16px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-direction:column;gap:6px}
-.rev-list p{max-width:780px;overflow-wrap:anywhere}
-.rev-list strong{font-weight:500}
-.stars{color:#012939;letter-spacing:1px}
-.rev .hub-foot{padding-top:8px}
+.said{gap:8px}
+.said-head{display:flex;flex-direction:column;gap:10px}
+.said-sum{font-size:20px;line-height:1.5;max-width:62ch}
+.said-list{display:flex;flex-direction:column}
+.said-head+.said-list{margin-top:20px}
+/* a theme: its name and how often it is said on the left, a customer's words on the right */
+.point{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:12px 48px;align-items:start;padding:24px 0;border-top:1px solid #E0E4E8}
+.point-what{display:flex;flex-direction:column;gap:8px}
+.point h3,.point h4{font:600 18px/1.3 Poppins,Arial,sans-serif}
+.meter{display:block;height:6px;max-width:220px;border-radius:3px;background:#DCEAF4;overflow:hidden}
+.meter span{display:block;height:6px;border-radius:3px;background:#007CC2}
+.improve .meter{background:#E6E9EC}
+.improve .meter span{background:#8A959E}
+.point blockquote{padding-left:18px;border-left:3px solid #F7C71E;display:flex;flex-direction:column;gap:6px}
+.point blockquote p{font-size:18px;line-height:1.5;max-width:60ch;overflow-wrap:anywhere}
+.point .who{font-size:14px;font-weight:500;color:#555555}
+.said-sub{display:flex;flex-direction:column;gap:4px;padding-top:28px;border-top:1px solid #E0E4E8}
+.said-sub>h3{font:700 19px/1.3 Poppins,Arial,sans-serif}
+.said-sub .said-list{margin-top:16px}
+.said>.small-text{padding-top:20px;border-top:1px solid #E0E4E8}
+.rev{gap:8px}
+.rev-list li{padding:20px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.rev-list .top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.rev-list strong{font:600 16px/1.4 Poppins,Arial,sans-serif}
+.rev-list p{max-width:70ch;overflow-wrap:anywhere}
+.stars{color:#012939;letter-spacing:2px;font-size:15px}
+.rev .hub-foot{padding-top:16px}
+@media (max-width:640px){
+  .point{grid-template-columns:1fr;padding:20px 0}
+  .said-sum{font-size:18px}
+  .point blockquote p{font-size:17px}
+}
 .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
 .nums{align-self:stretch}
 .nums>summary{cursor:pointer;color:#265D84;font-size:15px;font-weight:500;padding:6px 0;width:fit-content}

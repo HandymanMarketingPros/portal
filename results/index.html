@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=75fbe4e625">
+<link rel="stylesheet" href="/assets/portal.css?v=cf19274eb2">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -277,8 +277,7 @@
             : null
         ]) : null
       ]),
-      table(rows, [{ key: 'new', label: 'New reviews' }, { key: 'total', label: 'Reviews in all' }], 'Google reviews by month'),
-      el('div', { id: 'reviews-more', class: 'rev-more' })   // filled by fillReviews once the reviews arrive
+      table(rows, [{ key: 'new', label: 'New reviews' }, { key: 'total', label: 'Reviews in all' }], 'Google reviews by month')
     ]);
   }
 
@@ -295,43 +294,66 @@
       return { label: words(t.label, 80), count: whole(t.count), quote: words(t.quote, 300), reviewer: words(t.reviewer, 80) };
     }).filter(Boolean);
   }
-  function pointList(list) {
-    return el('ul', { class: 'said-list' }, list.map(function (t) {
-      return el('li', null, [
-        el('div', { class: 'top' }, [el('strong', null, t.label), el('span', { class: 'small-text' }, 'in ' + (t.count >= 5 ? 'about ' : '') + fmt(t.count) + (t.count === 1 ? ' review' : ' reviews'))]),
-        t.quote ? el('p', { class: 'quote' }, ['\u201C' + t.quote + '\u201D', t.reviewer ? el('span', { class: 'who' }, t.reviewer) : null]) : null
+  // One row per theme: what customers say and how often (a bar, longest for the most-said), beside one
+  // customer's own words and name. `tag` is the heading level for the theme's name.
+  function pointList(list, tag, cls) {
+    var most = Math.max.apply(null, list.map(function (t) { return t.count; }));
+    return el('ul', { class: 'said-list' + (cls ? ' ' + cls : '') }, list.map(function (t) {
+      return el('li', { class: 'point' }, [
+        el('div', { class: 'point-what' }, [
+          el(tag, null, t.label),
+          el('span', { class: 'meter', 'aria-hidden': 'true' }, el('span', { style: 'width:' + Math.max(6, Math.round(t.count / most * 100)) + '%' })),
+          el('span', { class: 'small-text' }, (t.count >= 5 ? 'About ' : '') + fmt(t.count) + (t.count === 1 ? ' review says this' : ' reviews say this'))
+        ]),
+        t.quote ? el('blockquote', null, [
+          el('p', null, '“' + t.quote + '”'),
+          t.reviewer ? el('span', { class: 'who' }, t.reviewer) : null
+        ]) : null
       ]);
     }));
   }
-  function saidBlock(said) {
+  function saidCard(said) {
     if (!said || typeof said !== 'object') { return null; }
     var summary = words(said.summary, 600), themes = points(said.themes), improve = points(said.improve);
     if (!summary || !themes.length) { return null; }
     var read = whole(said.reviews_read), when = longDay(said.as_of);
-    return el('div', { class: 'said' }, [
-      el('h3', null, 'What people are saying about you'),
-      el('p', { class: 'said-sum' }, summary),
-      pointList(themes),
-      improve.length ? el('h4', null, 'Worth a look') : null,
-      improve.length ? pointList(improve) : null,
-      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your reviews' : '') + (when ? ' on ' + when : '') + '. The quotes are your customers\u2019 own words.')
+    return el('section', { class: 'card said' }, [
+      el('div', { class: 'said-head' }, [
+        el('h2', { style: 'font-size:22px' }, 'What people are saying about you'),
+        el('p', { class: 'said-sum' }, summary)
+      ]),
+      pointList(themes, 'h3'),
+      improve.length ? el('div', { class: 'said-sub' }, [
+        el('h3', null, 'Worth a look'),
+        el('p', { class: 'muted' }, 'Things more than one customer brought up.'),
+        pointList(improve, 'h4', 'improve')
+      ]) : null,
+      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your reviews' : '') + (when ? ' on ' + when : '') + '. The quotes are your customers’ own words.')
     ]);
   }
-  // Every review, newest first: five to start, ten more at a time.
+  // Every review, newest first: five to start, ten more at a time. A long review shows its opening lines
+  // with "Read more".
   function reviewList(list) {
     var shown = 5;
     var ul = el('ul', { class: 'rev-list' }), foot = el('div', { class: 'hub-foot' });
+    function body(v) {
+      if (!v.text) { return [el('p', { class: 'muted' }, 'A rating with no words.')]; }
+      if (v.text.length <= 360) { return [el('p', null, v.text)]; }
+      var cut = v.text.slice(0, 300), para = el('p', null, cut.slice(0, Math.max(cut.lastIndexOf(' '), 200)) + '…');
+      var more = el('button', { type: 'button', class: 'hub-browse' }, 'Read more');
+      more.addEventListener('click', function () { para.textContent = v.text; more.parentNode.removeChild(more); });
+      return [para, more];
+    }
     function item(v) {
       return el('li', null, [
         el('div', { class: 'top' }, [
-          v.stars ? el('span', { class: 'stars', 'aria-hidden': 'true' }, new Array(v.stars + 1).join('\u2605') + new Array(6 - v.stars).join('\u2606')) : null,
-          v.stars ? el('span', { class: 'sr' }, v.stars + ' out of 5 stars') : null,
           el('strong', null, v.name || 'A Google user'),
-          v.date ? el('span', { class: 'small-text' }, v.date) : null
-        ]),
-        v.text ? el('p', null, v.text) : el('p', { class: 'muted' }, 'A rating with no words.'),
-        v.replied ? el('span', { class: 'small-text' }, 'You replied') : null
-      ]);
+          v.stars ? el('span', { class: 'stars', 'aria-hidden': 'true' }, new Array(v.stars + 1).join('★') + new Array(6 - v.stars).join('☆')) : null,
+          v.stars ? el('span', { class: 'sr' }, v.stars + ' out of 5 stars') : null,
+          v.date ? el('span', { class: 'small-text' }, v.date) : null,
+          v.replied ? el('span', { class: 'pill' }, 'You replied') : null
+        ])
+      ].concat(body(v)));
     }
     function draw() {
       ul.replaceChildren.apply(ul, list.slice(0, shown).map(item));
@@ -343,8 +365,11 @@
       foot.replaceChildren.apply(foot, [el('span', { class: 'small-text' }, 'Showing ' + fmt(Math.min(shown, list.length)) + ' of ' + fmt(list.length)), more].filter(Boolean));
     }
     draw();
-    return el('div', { class: 'rev' }, [
-      el('div', null, [el('h3', null, 'All your reviews'), el('p', { class: 'small-text' }, 'Every review on your Google Business Profile, newest first.')]),
+    return el('section', { class: 'card rev' }, [
+      el('div', { class: 'said-head' }, [
+        el('h2', { style: 'font-size:22px' }, 'All your reviews'),
+        el('p', { class: 'muted' }, 'Every review on your Google Business Profile, newest first.')
+      ]),
       ul, foot
     ]);
   }
@@ -359,7 +384,7 @@
       var stars = whole(v.stars);
       return { name: words(v.name, 80), text: words(v.text, 1500), date: longDay(v.date), stars: stars >= 1 && stars <= 5 ? stars : null, replied: v.replied === true };
     }).filter(function (v) { return v && (v.text || v.stars); });
-    box.replaceChildren.apply(box, [saidBlock(d.said), list.length ? reviewList(list) : null].filter(Boolean));
+    box.replaceChildren.apply(box, [saidCard(d.said), list.length ? reviewList(list) : null].filter(Boolean));
   }
 
   function render(d, nums) {
@@ -475,6 +500,7 @@
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null }) : null,
+      hasRev ? el('div', { id: 'reviews-more', class: 'rev-more' }) : null,   // two cards, filled by fillReviews once the reviews arrive
       speed, coming, H.footer(name)
     ]), true, name);
 

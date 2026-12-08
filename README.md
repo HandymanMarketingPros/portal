@@ -198,8 +198,9 @@ not any single month. The only numbers in words are the latest 3 months against 
 - **Every review counts once.** The same review can be saved twice (once from the Google Business Profile API,
   once from Google Places). `client_google_reviews(client_id)` returns one row per review, and everything the
   portal shows or counts about reviews reads from it.
-- **All your reviews** (under the review graphs) lists every review, newest first: stars, who wrote it, when,
-  their words, and "You replied" where there is a reply. Five show to start, then ten more at a time. It comes
+- **All your reviews** (a card of its own, after the summary) lists every review, newest first: who wrote it,
+  stars, when, "You replied" where there is a reply, and their words. Five show to start, then ten more at a
+  time. A long review shows its opening lines with "Read more". It comes
   from `portal_reviews(code)` through `view=reviews`, asked for after the page is up; if that call fails the
   graphs stay and a line says so.
 - **What people are saying about you** is written by the `portal-review-themes` function (Claude) and saved in
@@ -207,7 +208,8 @@ not any single month. The only numbers in words are the latest 3 months against 
   reviews say each, and up to two problems that at least two reviews raise. Each theme has one quote and the
   reviewer's name. A quote is only kept if it is found word for word in one of that client's reviews, and the
   name is taken from that review, so nothing a customer did not write is ever shown as a quote.
-  "In about 39 reviews" is the summary's own reading of how many reviews say a thing, so it is given as "about".
+  "About 39 reviews say this" is the summary's own reading of how many reviews say a thing, so it is given as
+  "about". The bar beside each theme shows the same count against the most-said theme.
   - Write or refresh one client's summary now: call the function with `{"client_id": <id>}`.
   - `select * from review_themes_due(50);` lists who is next. A client is due with no summary yet, after 5 new
     reviews with words, or after 60 days if there has been one. Failed attempts retry 6 hours apart, three
