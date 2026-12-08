@@ -246,6 +246,23 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(p.d.querySelectorAll('.what-rows li').length === 1 && p.d.querySelector('.what-rows').textContent.startsWith('Your reviews') && p.text().includes('Still to come') && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: only what is not built yet still says coming soon');
     ok(p.d.querySelector('.private').textContent === 'Private page for Dynamic <b>Co</b>' && !p.d.querySelector('#app b'), 'results: names shown as text');
 
+    // The Reviews tile on Results carries the same review link as Home.
+    { const withLinks = (links) => both(Object.assign({}, sam, { links }), copy());
+      const tile = (pg) => Array.from(pg.d.querySelectorAll('.tiles.cards li')).find(li => li.querySelector('h3').textContent === 'Reviews');
+      let q = await open('/results/index.html', '/results/', '?k=' + code, withLinks({ review: 'https://g.page/r/TESTREVIEWLINK/review' }));
+      const link = tile(q).querySelector('a.link-text'), btn = tile(q).querySelector('button');
+      ok(!q.err && link && link.getAttribute('href') === 'https://g.page/r/TESTREVIEWLINK/review' && link.textContent === 'g.page/r/TESTREVIEWLINK/review' && link.getAttribute('rel') === 'noopener noreferrer' && btn && btn.textContent === 'Copy link' && !tile(q).textContent.includes('coming soon'), 'results: the Reviews tile shows their review link with a copy button' + (q.err ? ' ' + q.err.stack : ''));
+      let copied = null; Object.defineProperty(q.w.navigator, 'clipboard', { value: { writeText: (v) => { copied = v; return Promise.resolve(); } }, configurable: true });
+      btn.click(); await tick();
+      ok(copied === 'https://g.page/r/TESTREVIEWLINK/review' && btn.textContent === 'Copied', 'results: Copy link copies the review link');
+      q = await open('/results/index.html', '/results/', '?k=' + code, withLinks({ review: 'https://g.page/r/TESTREVIEWLINK/review', review_request: 'https://marketing.samplehandyman.com/review-request' }));
+      ok(Array.from(tile(q).querySelectorAll('.tile-actions > *')).map(e => e.textContent).join('|') === 'Send a review request|Copy link' && tile(q).querySelector('.tile-actions a').getAttribute('href') === 'https://marketing.samplehandyman.com/review-request', 'results: a client with a marketing hub can also send the request from here');
+      for (const bad of [{}, { review: 'javascript:alert(1)' }, { review: 'http://g.page/r/x' }, { review: 7 }]) {
+        q = await open('/results/index.html', '/results/', '?k=' + code, withLinks(bad));
+        ok(!q.err && !tile(q).querySelector('a, button') && tile(q).textContent.includes('Your review link is coming soon'), 'results: no review link, or one that is not plain https, still says coming soon (' + JSON.stringify(bad) + ')');
+      }
+    }
+
     // Home's results card: the general wording until their numbers arrive, then their 12-month trend and the comparison.
     { const homeWith = (results, status) => (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=results') ? (results === 'offline' ? Promise.reject(new Error('offline')) : res(results, status || 200)) : res(postsData);
       const card = (pg) => pg.d.getElementById('results-teaser').parentNode;

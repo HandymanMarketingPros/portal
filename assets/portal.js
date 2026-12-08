@@ -130,6 +130,25 @@
     return d ? (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24 * 30.44) : null;
   }
 
+  // A link is only ever shown or opened when it is a plain https address.
+  function https(v) { v = typeof v === 'string' ? v.trim() : ''; return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : ''; }
+  // A "Copy link" button (the client's review link, on Home and Results).
+  function copyButton(value) {
+    var btn = el('button', { class: 'btn btn-quiet', type: 'button' }, 'Copy link');
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy link'; }, 2500); };
+      var byHand = function () {
+        // Older browsers: select the text in a throwaway box and copy that.
+        var t = el('textarea', { readonly: 'readonly', style: 'position:fixed;top:0;left:0;opacity:0' });
+        t.value = value; document.body.appendChild(t); t.select();
+        try { if (document.execCommand('copy')) { done(); } } catch (e) { /* the link is on the page to copy by hand */ }
+        document.body.removeChild(t);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(value).then(done, byHand); } else { byHand(); }
+    });
+    return btn;
+  }
+
   /* ---------- monthly numbers (Results, and the results card on Home) ---------- */
   var LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -190,6 +209,7 @@
     code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
     soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go, timed: timed,
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT,
-    fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText
+    fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText,
+    https: https, copyButton: copyButton
   };
 })();

@@ -27,7 +27,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=dfba71a060"></script>
+<script src="/assets/portal.js?v=f25780041e"></script>
 <script>
 (function () {
   'use strict';
@@ -432,21 +432,7 @@
 
   /* ---------- your links ---------- */
 
-  function copyButton(value) {
-    var btn = el('button', { class: 'btn btn-quiet', type: 'button' }, 'Copy link');
-    btn.addEventListener('click', function () {
-      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy link'; }, 2500); };
-      var byHand = function () {
-        // Older browsers: select the text in a throwaway box and copy that.
-        var t = el('textarea', { readonly: 'readonly', style: 'position:fixed;top:0;left:0;opacity:0' });
-        t.value = value; document.body.appendChild(t); t.select();
-        try { if (document.execCommand('copy')) { done(); } } catch (e) { /* the link is on the page to copy by hand */ }
-        document.body.removeChild(t);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(value).then(done, byHand); } else { byHand(); }
-    });
-    return btn;
-  }
+  var copyButton = H.copyButton;   // shared with Results, in portal.js
 
   function linksCard(posts, d) {
     var form = H.projectFormUrl(posts), links = d.links || {};

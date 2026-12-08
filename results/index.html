@@ -31,7 +31,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=dfba71a060"></script>
+<script src="/assets/portal.js?v=f25780041e"></script>
 <script>
 (function () {
   'use strict';
@@ -241,6 +241,7 @@
     // New clients are told what to expect; nobody who has been with us a while is told their site is new.
     var early = months !== null ? months < 6 : b.state !== 'none';
     var form = H.projectFormUrl(posts);
+    var links = d.links || {}, review = H.https(links.review), reviewForm = H.https(links.review_request);
 
     // Their numbers, when we have them. A source counts only if the server says it is connected and it has a number.
     var web = H.source(nums, 'website', ['organic', 'total'], 'organic');
@@ -285,8 +286,15 @@
         ]),
         el('li', null, [
           el('h3', null, 'Reviews'),
-          el('p', null, 'Get reviews on your Google profile and reply to them. Ask at the end of every job.'),
-          el('span', { class: 'pill soon end' }, 'Your review link is coming soon')
+          el('p', null, 'Get reviews on your Google profile and reply to them. Ask at the end of every job.' + (review ? ' Text or email this link to a happy customer.' : '')),
+          review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
+          // The same review link (and, with a marketing hub, the same "send it for me" page) as on Home.
+          review || reviewForm
+            ? el('div', { class: 'tile-actions end' }, [
+                reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Send a review request') : null,
+                review ? H.copyButton(review) : null
+              ])
+            : el('span', { class: 'pill soon end' }, 'Your review link is coming soon')
         ]),
         el('li', null, [
           el('h3', null, 'Photos'),
