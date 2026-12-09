@@ -1,0 +1,62 @@
+{
+ "state": "ok",
+ "total": 12,
+ "leads": [
+  {
+   "date": "2026-12-08",
+   "name": "Nora Feldman",
+   "hot": true,
+   "after_hours": true,
+   "summary": "The caller asked for a quote to replace a rotted back door and frame and wants a callback tomorrow morning."
+  },
+  {
+   "date": "2026-12-07",
+   "name": "Gus Hartley",
+   "summary": "The caller needs two ceiling fans installed in a new build and asked about price."
+  },
+  {
+   "date": "2026-12-05",
+   "summary": "The caller asked whether you patch drywall after a plumbing repair and left a number.",
+   "after_hours": true
+  },
+  {
+   "date": "2026-12-04",
+   "name": "Imani Brooks",
+   "hot": true,
+   "summary": "The caller wants a leaking kitchen faucet replaced this week and already has the new faucet."
+  },
+  {
+   "date": "2026-12-02",
+   "name": "Walt Okafor",
+   "summary": "The caller asked for help hanging a heavy mirror and three shelves."
+  },
+  {
+   "date": "2026-11-30",
+   "name": "Bea Lindqvist",
+   "summary": "The caller needs a fence gate rehung before the weekend."
+  },
+  {
+   "date": "2026-11-28",
+   "name": "Theo Marsh"
+  }
+ ],
+ "asking": {
+  "summary": "Your callers mostly want doors repaired or replaced and drywall patched, with a steady run of ceiling fan installs. Many ask for a callback the same day.",
+  "themes": [
+   {
+    "label": "Door repair",
+    "count": 9
+   },
+   {
+    "label": "Drywall patching",
+    "count": 6
+   },
+   {
+    "label": "Ceiling fan install",
+    "count": 1
+   }
+  ],
+  "calls_read": 40,
+  "as_of": "2026-12-09"
+ }
+}

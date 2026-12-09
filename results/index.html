@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=dcb088e218">
+<link rel="stylesheet" href="/assets/portal.css?v=67118784d1">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -43,7 +43,7 @@
   var fmt = H.fmt, lastWith = H.lastWith, compare = H.compare, compareText = H.compareText;   // shared with Home, in portal.js
   var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
   var SVG = 'http://www.w3.org/2000/svg';
-  var BLUE = '#007CC2', DEEP = '#01496F', GREY = '#8A959E', INK = '#012939', SOFT = '#555555', GRID = '#E0E4E8', BASE = '#C2CAD1';
+  var BLUE = '#007CC2', DEEP = '#01496F', GREY = '#8A959E', TEAL = '#0E9F7E', AMBER = '#C97A10', SLATE = '#7D8892', INK = '#012939', SOFT = '#555555', GRID = '#E0E4E8', BASE = '#C2CAD1';
   // Where an owner answers reviews on Google (they sign in with the account that manages their profile).
   var REPLY_URL = 'https://business.google.com/reviews';
   var charts = [];
@@ -66,6 +66,40 @@
     return { step: step, top: Math.max(step, Math.ceil(max / step) * step) };
   }
 
+  // Pointer, touch and arrow keys for a chart. The pointer only has to be nearest a month, not on the mark.
+  // st.geo is the chart as drawn (null before the first draw); st.active is the month being read out.
+  function wire(box, rows, key, st, show) {
+    function nearest(e) {
+      var left = box.getBoundingClientRect().left;
+      var i = Math.round((e.clientX - left - st.geo.left) / st.geo.step);
+      i = Math.min(Math.max(i, 0), rows.length - 1);
+      if (rows[i][key] !== null) { return i; }
+      for (var k = 1; k < rows.length; k++) {   // the closest month that has a number
+        if (rows[i + k] && rows[i + k][key] !== null) { return i + k; }
+        if (rows[i - k] && rows[i - k][key] !== null) { return i - k; }
+      }
+      return -1;
+    }
+    function step(by) {
+      var i = st.active < 0 ? lastWith(rows, key) : st.active + by;
+      while (rows[i] && rows[i][key] === null) { i += by; }
+      if (rows[i]) { show(i); }
+    }
+    box.addEventListener('pointermove', function (e) { if (st.geo) { show(nearest(e)); } });
+    box.addEventListener('pointerdown', function (e) { if (st.geo) { show(nearest(e)); } });
+    box.addEventListener('pointerleave', function () { if (document.activeElement !== box) { show(-1); } });
+    box.addEventListener('focus', function () { if (st.active < 0) { show(lastWith(rows, key)); } });
+    box.addEventListener('blur', function () { show(-1); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { step(-1); } else if (e.key === 'ArrowRight') { step(1); }
+      else if (e.key === 'Home') { st.active = -1; show(rows.findIndex(function (r) { return r[key] !== null; })); }
+      else if (e.key === 'End') { show(lastWith(rows, key)); }
+      else if (e.key === 'Escape') { show(-1); return; }
+      else { return; }
+      e.preventDefault();
+    });
+  }
+
   // One line over 12 months. Hover, touch or the arrow keys read out any month; the same numbers are in the
   // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour;
   // opt.one is the unit when the number is exactly 1 ("1 call"); opt.years labels a long run by year, not by month.
@@ -77,7 +111,7 @@
     var box = el('div', { class: 'chart', tabindex: '0', role: 'group',
       'aria-label': title + ', month by month. Use the left and right arrow keys to hear each month. The same numbers are in the table below.' });
     var tip = el('div', { class: 'tip', role: 'status', hidden: '' });
-    var active = -1, geo = null;
+    var st = { active: -1, geo: null };
 
     function draw() {
       var W = Math.max(220, Math.floor(box.clientWidth) || (opt.small ? 320 : 720)), narrow = W < 480;
@@ -144,19 +178,20 @@
 
       while (box.firstChild) { box.removeChild(box.firstChild); }
       box.appendChild(s); box.appendChild(tip);
-      geo = { W: W, x: x, y: y, cross: cross, dot: dot, bars: bars, marks: marks, left: bars ? m.l + band / 2 : m.l, step: bars ? band : n > 1 ? (W - m.l - m.r) / (n - 1) : 1 };
-      show(active);
+      st.geo = { W: W, x: x, y: y, cross: cross, dot: dot, bars: bars, marks: marks, left: bars ? m.l + band / 2 : m.l, step: bars ? band : n > 1 ? (W - m.l - m.r) / (n - 1) : 1 };
+      show(st.active);
     }
 
     function show(i) {
-      active = i;
+      st.active = i;
+      var geo = st.geo;
       if (!geo) { return; }
       var r = rows[i];
       // the month being read out: its bar darkens, or a marker sits on the line
       geo.marks.forEach(function (b, k) { if (b) { b.setAttribute('fill', r && r[key] !== null && k === i ? DEEP : color); } });
       if (!r || r[key] === null) {
         geo.cross.setAttribute('visibility', 'hidden'); geo.dot.setAttribute('visibility', 'hidden');
-        tip.setAttribute('hidden', ''); active = -1; return;
+        tip.setAttribute('hidden', ''); st.active = -1; return;
       }
       var px = geo.x(i), py = geo.y(r[key]);
       if (!geo.bars) {
@@ -171,47 +206,106 @@
       tip.style.left = Math.min(Math.max(px, half + 4), geo.W - half - 4) + 'px';
       tip.style.top = Math.max(py - 14, tip.offsetHeight || 0) + 'px';
     }
-    // The pointer only has to be nearest a month, not on the line.
-    function nearest(e) {
-      var left = box.getBoundingClientRect().left;
-      var i = Math.round((e.clientX - left - geo.left) / geo.step);
-      i = Math.min(Math.max(i, 0), rows.length - 1);
-      if (rows[i][key] !== null) { return i; }
-      for (var k = 1; k < rows.length; k++) {   // the closest month that has a number
-        if (rows[i + k] && rows[i + k][key] !== null) { return i + k; }
-        if (rows[i - k] && rows[i - k][key] !== null) { return i - k; }
-      }
-      return -1;
-    }
-    function step(by) {
-      var i = active < 0 ? lastWith(rows, key) : active + by;
-      while (rows[i] && rows[i][key] === null) { i += by; }
-      if (rows[i]) { show(i); }
-    }
-    box.addEventListener('pointermove', function (e) { if (geo) { show(nearest(e)); } });
-    box.addEventListener('pointerdown', function (e) { if (geo) { show(nearest(e)); } });
-    box.addEventListener('pointerleave', function () { if (document.activeElement !== box) { show(-1); } });
-    box.addEventListener('focus', function () { if (active < 0) { show(lastWith(rows, key)); } });
-    box.addEventListener('blur', function () { show(-1); });
-    box.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') { step(-1); } else if (e.key === 'ArrowRight') { step(1); }
-      else if (e.key === 'Home') { active = -1; show(rows.findIndex(function (r) { return r[key] !== null; })); }
-      else if (e.key === 'End') { show(lastWith(rows, key)); }
-      else if (e.key === 'Escape') { show(-1); return; }
-      else { return; }
-      e.preventDefault();
-    });
+    wire(box, rows, key, st, show);
 
     charts.push({ box: box, draw: draw });
     return box;
   }
 
+  // One bar a month, split by kind: each kind is a band of its own colour, the first on the baseline.
+  // segs is [{ key, label, color }]. The legend above names the colours; hover, touch or the arrow keys read
+  // out a month kind by kind; the same numbers are in the table under the chart.
+  function stackChart(rows, segs, unit, title, opt) {
+    opt = opt || {};
+    rows.forEach(function (r) {
+      var sum = 0, any = false;
+      segs.forEach(function (g) { if (r[g.key] !== null) { sum += r[g.key]; any = true; } });
+      r._sum = any ? sum : null;
+    });
+    var box = el('div', { class: 'chart', tabindex: '0', role: 'group',
+      'aria-label': title + ', month by month. Use the left and right arrow keys to hear each month. The same numbers are in the table below.' });
+    var tip = el('div', { class: 'tip', role: 'status', hidden: '' });
+    var st = { active: -1, geo: null };
+
+    function draw() {
+      var W = Math.max(220, Math.floor(box.clientWidth) || 320), Ht = 180;
+      var m = { l: 46, r: 16, t: 16, b: 44 }, n = rows.length;
+      var ax = axis(Math.max.apply(null, rows.map(function (r) { return r._sum || 0; })), 2);
+      var band = (W - m.l - m.r) / Math.max(n, 1);
+      var x = function (i) { return m.l + (i + 0.5) * band; };
+      var y = function (v) { return m.t + (Ht - m.t - m.b) * (1 - v / ax.top); };
+      var s = svg('svg', { width: W, height: Ht, viewBox: '0 0 ' + W + ' ' + Ht, 'aria-hidden': 'true', focusable: 'false' });
+      for (var v = 0; v <= ax.top; v += ax.step) {
+        s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? BASE : GRID, 'stroke-width': 1 }));
+        s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, fmt(v)));
+      }
+      var every = Math.max(1, Math.ceil(38 / band)), yearShown = null;
+      rows.forEach(function (r, idx) {
+        if ((n - 1 - idx) % every !== 0) { return; }
+        s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 20, 'text-anchor': 'middle', fill: SOFT, 'font-size': 13 }, r.label));
+        if (r.y !== yearShown) {
+          s.appendChild(svg('text', { x: x(idx), y: Ht - m.b + 37, 'text-anchor': 'middle', fill: SOFT, 'font-size': 12 }, String(r.y)));
+          yearShown = r.y;
+        }
+      });
+      var bw = Math.max(2, Math.min(band - 2, band * 0.72, 40)), groups = [];
+      rows.forEach(function (r, idx) {
+        var g = svg('g', { class: 'stack' }), at = 0;
+        segs.forEach(function (sg) {
+          var val = r._sum === null ? 0 : (r[sg.key] || 0);
+          if (val <= 0) { return; }
+          var low = y(at), high = y(at + val), h = low - high;
+          var gapTop = at + val < r._sum && h > 3 ? 2 : 0;   // 2px of white between one band and the next
+          g.appendChild(svg('rect', { class: 'band', x: (x(idx) - bw / 2).toFixed(1), y: (high + gapTop).toFixed(1), width: bw.toFixed(1), height: Math.max(1, h - gapTop).toFixed(1), rx: 2, fill: sg.color }));
+          at += val;
+        });
+        s.appendChild(g); groups.push(g);
+      });
+      while (box.firstChild) { box.removeChild(box.firstChild); }
+      box.appendChild(s); box.appendChild(tip);
+      st.geo = { W: W, x: x, y: y, groups: groups, left: m.l + band / 2, step: band };
+      show(st.active);
+    }
+
+    function show(i) {
+      st.active = i;
+      var geo = st.geo;
+      if (!geo) { return; }
+      var r = rows[i], on = !!r && r._sum !== null;
+      // the month being read out stays solid; the others step back
+      geo.groups.forEach(function (g, k) { g.setAttribute('opacity', on && k !== i ? '0.45' : '1'); });
+      if (!on) { tip.setAttribute('hidden', ''); st.active = -1; return; }
+      while (tip.firstChild) { tip.removeChild(tip.firstChild); }
+      tip.appendChild(el('strong', null, fmt(r._sum) + ' ' + (r._sum === 1 && opt.one ? opt.one : unit)));
+      tip.appendChild(el('span', null, r.name + ' ' + r.y));
+      segs.forEach(function (sg) {
+        if (r[sg.key] > 0) { tip.appendChild(el('span', { class: 'tip-row' }, [el('i', { style: 'background:' + sg.color }), sg.label + ': ' + fmt(r[sg.key])])); }
+      });
+      tip.removeAttribute('hidden');
+      var half = (tip.offsetWidth || 190) / 2, px = geo.x(i);
+      tip.style.left = Math.min(Math.max(px, half + 4), geo.W - half - 4) + 'px';
+      tip.style.top = Math.max(geo.y(r._sum) - 10, tip.offsetHeight || 0) + 'px';
+    }
+    wire(box, rows, '_sum', st, show);
+    charts.push({ box: box, draw: draw });
+    return el('div', { class: 'stacked' }, [
+      el('ul', { class: 'legend' }, segs.map(function (sg) { return el('li', null, [el('i', { style: 'background:' + sg.color }), sg.label]); })),
+      box
+    ]);
+  }
+
   // Every number a chart shows, as a table: for screen readers, and for anyone who wants the exact figures.
   function table(rows, cols, caption) {
     var shown = rows.filter(function (r) { return cols.some(function (c) { return r[c.key] !== null; }); });
+    // A table with many columns scrolls sideways inside its own box on a narrow screen; the box can take the
+    // keyboard so it can be scrolled without a mouse.
+    var wide = cols.length > 5;
     return el('details', { class: 'nums' }, [
       el('summary', null, 'See the numbers'),
-      el('table', null, [
+      el(wide ? 'div' : 'table', wide ? { class: 'nums-scroll', tabindex: '0', role: 'region', 'aria-label': caption } : null, wide ? el('table', null, tableParts()) : tableParts())
+    ]);
+    function tableParts() {
+      return [
         el('caption', { class: 'sr' }, caption),
         el('thead', null, el('tr', null, [el('th', { scope: 'col' }, 'Month')].concat(cols.map(function (c) { return el('th', { scope: 'col' }, c.label); })))),
         el('tbody', null, shown.map(function (r) {
@@ -219,8 +313,8 @@
             return el('td', null, r[c.key] === null ? 'No number' : fmt(r[c.key]));
           })));
         }))
-      ])
-    ]);
+      ];
+    }
   }
 
   // ---------- the sections ----------
@@ -326,6 +420,52 @@
     ]);
   }
 
+  // The AI Receptionist: leads each month, every call by kind, and the calls that came outside business hours.
+  // `all` holds only the months since their first call (a year at most).
+  function receptionistSection(all) {
+    var rows = all.slice(-12), first = rows[0], whole12 = all.length > 12;
+    var sum = function (key) { return rows.reduce(function (t, r) { return t + (r[key] || 0); }, 0); };
+    var leads = sum('leads'), calls = sum('calls'), real = calls - sum('screened'), after = sum('after_hours');
+    var span = whole12 ? 'In the last 12 months' : 'Since ' + first.name + ' ' + first.y;
+    var segs = [
+      { key: 'lead_calls', label: 'About a job', color: BLUE },
+      { key: 'existing', label: 'Existing customers', color: TEAL },
+      { key: 'other', label: 'Other callers', color: AMBER },
+      { key: 'screened', label: 'Spam and hang-ups', color: SLATE }
+    ];
+    return el('section', { class: 'card', id: 'receptionist', style: 'gap:18px' }, [
+      el('div', { class: 'sec-head' }, el('div', null, [
+        el('h2', { style: 'font-size:22px' }, 'Your AI Receptionist'),
+        el('p', { class: 'muted' }, 'Every call your receptionist answered, and the leads it took down for you.')
+      ])),
+      el('p', { class: 'strong' }, span + ': ' + fmt(leads) + (leads === 1 ? ' lead' : ' leads') + ' from ' + fmt(calls) + (calls === 1 ? ' call answered.' : ' calls answered.')),
+      el('div', { class: 'rec-main' }, [
+        el('h3', null, 'Leads captured each month'),
+        lineChart(rows, 'leads', 'leads', 'Leads captured each month', { one: 'lead', bars: true }),
+        el('p', { class: 'small-text' }, 'A lead is someone who called about a job. A person who calls more than once in a month counts once.')
+      ]),
+      el('ul', { class: 'tiles stats two' }, [
+        el('li', null, [
+          el('h3', null, 'Calls answered, by kind'),
+          stackChart(rows, segs, 'calls answered', 'Calls answered, by kind', { one: 'call answered' })
+        ]),
+        el('li', null, [
+          el('h3', null, 'Answered outside business hours'),
+          lineChart(rows, 'after_hours', 'calls outside business hours', 'Calls answered outside business hours', { small: true, one: 'call outside business hours', bars: true }),
+          el('p', null, real > 0
+            ? span + ': ' + fmt(after) + ' of ' + fmt(real) + ' real callers rang outside Monday to Friday, 9am to 5pm. Spam and hang-ups are not counted.'
+            : 'Real callers who rang outside Monday to Friday, 9am to 5pm.')
+        ])
+      ]),
+      table(rows, [
+        { key: 'leads', label: 'Leads' }, { key: 'calls', label: 'Calls answered' }, { key: 'lead_calls', label: 'About a job' },
+        { key: 'existing', label: 'Existing customers' }, { key: 'other', label: 'Other callers' },
+        { key: 'screened', label: 'Spam and hang-ups' }, { key: 'after_hours', label: 'Outside business hours' }
+      ], 'AI Receptionist calls by month'),
+      el('p', { class: 'small-text' }, 'Each call is sorted automatically from what was said. Times are your local time.')
+    ]);
+  }
+
   // ---------- what customers say, and every review ----------
   function words(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
   function whole(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.round(v) : null; }
@@ -376,19 +516,20 @@
       el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your reviews' : '') + (when ? ' on ' + when : '') + '. The quotes are your customers’ own words.')
     ]);
   }
+  // A long piece of text shows its opening lines with "Read more".
+  function clipped(text) {
+    if (text.length <= 360) { return [el('p', null, text)]; }
+    var cut = text.slice(0, 300), para = el('p', null, cut.slice(0, Math.max(cut.lastIndexOf(' '), 200)) + '…');
+    var more = el('button', { type: 'button', class: 'hub-browse' }, 'Read more');
+    more.addEventListener('click', function () { para.textContent = text; more.parentNode.removeChild(more); });
+    return [para, more];
+  }
   // Every review, newest first: five to start, ten more at a time. A long review shows its opening lines
   // with "Read more".
   function reviewList(list) {
     var shown = 5;
     var ul = el('ul', { class: 'rev-list' }), foot = el('div', { class: 'hub-foot' });
-    function body(v) {
-      if (!v.text) { return [el('p', { class: 'muted' }, 'A rating with no words.')]; }
-      if (v.text.length <= 360) { return [el('p', null, v.text)]; }
-      var cut = v.text.slice(0, 300), para = el('p', null, cut.slice(0, Math.max(cut.lastIndexOf(' '), 200)) + '…');
-      var more = el('button', { type: 'button', class: 'hub-browse' }, 'Read more');
-      more.addEventListener('click', function () { para.textContent = v.text; more.parentNode.removeChild(more); });
-      return [para, more];
-    }
+    function body(v) { return v.text ? clipped(v.text) : [el('p', { class: 'muted' }, 'A rating with no words.')]; }
     function item(v) {
       return el('li', null, [
         el('div', { class: 'top' }, [
@@ -436,6 +577,78 @@
     box.replaceChildren.apply(box, [saidCard(d.said), list.length ? reviewList(list) : null].filter(Boolean));
   }
 
+  // ---------- what callers ask for, and the recent leads ----------
+  // The kinds of job people call about, most common first, each with a bar for how often. No quotes: what we
+  // hold is a summary of each call, not the caller's own words.
+  function askingCard(asking) {
+    if (!asking || typeof asking !== 'object') { return null; }
+    var summary = words(asking.summary, 600);
+    var themes = (Array.isArray(asking.themes) ? asking.themes : []).map(function (t) {
+      return t && typeof t === 'object' && words(t.label, 60) && whole(t.count) ? { label: words(t.label, 60), count: whole(t.count) } : null;
+    }).filter(Boolean);
+    if (!summary || !themes.length) { return null; }
+    var most = Math.max.apply(null, themes.map(function (t) { return t.count; }));
+    var read = whole(asking.calls_read), when = longDay(asking.as_of);
+    return el('section', { class: 'card said' }, [
+      el('div', { class: 'said-head' }, [
+        el('h2', { style: 'font-size:22px' }, 'What callers are asking for'),
+        el('p', { class: 'said-sum' }, summary)
+      ]),
+      el('ul', { class: 'ask-list' }, themes.map(function (t) {
+        return el('li', null, [
+          el('h3', null, t.label),
+          el('span', { class: 'meter', 'aria-hidden': 'true' }, el('span', { style: 'width:' + Math.max(6, Math.round(t.count / most * 100)) + '%' })),
+          el('span', { class: 'small-text' }, (t.count >= 5 ? 'About ' : '') + fmt(t.count) + (t.count === 1 ? ' call' : ' calls'))
+        ]);
+      })),
+      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your calls' : '') + (when ? ' on ' + when : '') + '. A call about two jobs counts for both.')
+    ]);
+  }
+  // Calls about a job, newest first: five to start, ten more at a time.
+  function leadList(list, total) {
+    var shown = 5;
+    var ul = el('ul', { class: 'rev-list' }), foot = el('div', { class: 'hub-foot' });
+    function item(v) {
+      return el('li', null, [
+        el('div', { class: 'top' }, [
+          el('strong', null, v.name || 'A caller'),
+          v.date ? el('span', { class: 'small-text' }, v.date) : null,
+          v.hot ? el('span', { class: 'pill hot' }, 'Hot lead') : null,
+          v.after ? el('span', { class: 'pill' }, 'Outside business hours') : null
+        ])
+      ].concat(v.text ? clipped(v.text) : [el('p', { class: 'muted' }, 'No summary for this call.')]));
+    }
+    function draw() {
+      ul.replaceChildren.apply(ul, list.slice(0, shown).map(item));
+      var more = null;
+      if (list.length > shown) {
+        more = el('button', { type: 'button', class: 'btn btn-quiet' }, 'Show more leads');
+        more.addEventListener('click', function () { shown += 10; draw(); });
+      }
+      foot.replaceChildren.apply(foot, [el('span', { class: 'small-text' }, 'Showing ' + fmt(Math.min(shown, list.length)) + ' of ' + fmt(Math.max(total || 0, list.length))), more].filter(Boolean));
+    }
+    draw();
+    return el('section', { class: 'card rev' }, [
+      el('div', { class: 'said-head' }, [
+        el('h2', { style: 'font-size:22px' }, 'Recent leads'),
+        el('p', { class: 'muted' }, 'Calls about a job, newest first, with what the caller asked for. Names are as the caller gave them.')
+      ]),
+      ul, foot
+    ]);
+  }
+  // d is the answer to view=calls; null means the call failed.
+  function fillCalls(d) {
+    var box = document.getElementById('calls-more');
+    if (!box) { return; }
+    if (d === null) { box.replaceChildren(el('p', { class: 'note' }, 'We couldn’t load your recent leads just now. Refresh the page to try again.')); return; }
+    if (!d || d.state !== 'ok') { return; }
+    var list = (Array.isArray(d.leads) ? d.leads : []).map(function (v) {
+      if (!v || typeof v !== 'object') { return null; }
+      return { name: words(v.name, 80), text: words(v.summary, 600), date: longDay(v.date), hot: v.hot === true, after: v.after_hours === true };
+    }).filter(function (v) { return v && (v.text || v.name); });
+    box.replaceChildren.apply(box, [askingCard(d.asking), list.length ? leadList(list, whole(d.total)) : null].filter(Boolean));
+  }
+
   function render(d, nums) {
     var name = d.business_name || '', b = d.business || { state: 'none' };
     var posts = d.posts && d.posts.available ? d.posts : null;
@@ -452,7 +665,10 @@
     var rev = H.source(nums, 'reviews', ['new'], 'new');
     var revInfo = rev ? nums.reviews : {}, count = revInfo.count, rating = revInfo.rating;
     var revHist = rev ? H.rowsOf({ months: revInfo.history }, ['total'], 60) : [];
-    var hasWeb = !!web, hasGbp = !!gbp, hasRev = !!rev, any = hasWeb || hasGbp || hasRev;
+    // The receptionist's months start with their first call: no empty year in front of a service that began in the autumn.
+    var rec = H.source(nums, 'receptionist', ['calls', 'leads', 'lead_calls', 'existing', 'other', 'screened', 'after_hours'], 'calls');
+    if (rec) { rec = rec.slice(rec.findIndex(function (r) { return r.calls !== null; })); }
+    var hasWeb = !!web, hasGbp = !!gbp, hasRev = !!rev, hasRec = !!rec, any = hasWeb || hasGbp || hasRev || hasRec;
     charts = [];
 
     var story = early
@@ -551,12 +767,17 @@
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,
         recent: whole(revInfo.last_13_weeks), review: review, reviewForm: reviewForm }) : null,
       hasRev ? el('div', { id: 'reviews-more', class: 'rev-more' }) : null,   // two cards, filled by fillReviews once the reviews arrive
+      hasRec ? receptionistSection(rec) : null,
+      hasRec ? el('div', { id: 'calls-more', class: 'rev-more' }) : null,     // two cards, filled by fillCalls once the leads arrive
       speed, coming, H.footer(name)
     ]), true, name);
 
     // The review list and "what people are saying" load after the page is up, like the resource hub on Home.
     if (hasRev) {
       get('reviews').then(function (res) { return res.ok ? res.json() : null; }).then(fillReviews, function () { fillReviews(null); });
+    }
+    if (hasRec) {
+      get('calls').then(function (res) { return res.ok ? res.json() : null; }).then(fillCalls, function () { fillCalls(null); });
     }
 
     // Charts are sized to the space they are given, and again whenever that changes (a phone turned sideways).

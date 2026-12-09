@@ -32,7 +32,8 @@ const PAGES = [
   { name: 'Your business (reviewing drafted FAQs)', url: '/business/?k=' + CODE + '#review', business: profile },
   { name: 'Project posts', url: '/posts/?k=' + CODE, home: home },
   { name: 'Results (no numbers yet)', url: '/results/?k=' + CODE, home: home, results: { state: 'none' } },
-  { name: 'Results (with numbers)', url: '/results/?k=' + CODE, home: home }
+  { name: 'Results (with numbers)', url: '/results/?k=' + CODE, home: home },
+  { name: 'Results (with a receptionist)', url: '/results/?k=' + CODE, home: home, results: Object.assign({}, results, { receptionist: data('receptionist') }) }
 ];
 const SIZES = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 375, height: 740, isMobile: true, hasTouch: true }];
 
@@ -61,7 +62,7 @@ const server = http.createServer((req, res) => {
         const u = rq.url();
         const ok = (d) => rq.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(d) });
         if (u.includes('/functions/v1/onboarding')) { return rq.method() === 'GET' ? ok(pg.business || business) : ok({ ok: true }); }
-        if (u.includes('/functions/v1/portal')) { return u.includes('view=home') ? ok(pg.home || home) : u.includes('view=resources') ? ok(resources) : u.includes('view=results') ? ok(pg.results || results) : u.includes('view=reviews') ? ok(reviews) : ok(pg.posts || posts); }
+        if (u.includes('/functions/v1/portal')) { return u.includes('view=home') ? ok(pg.home || home) : u.includes('view=resources') ? ok(resources) : u.includes('view=results') ? ok(pg.results || results) : u.includes('view=reviews') ? ok(reviews) : u.includes('view=calls') ? ok(data('calls')) : ok(pg.posts || posts); }
         if (u.startsWith('http://localhost:' + PORT)) { return rq.continue(); }
         return rq.abort();   // fonts and anything else off this machine
       });

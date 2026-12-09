@@ -300,6 +300,68 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
       }
     }
 
+    // The AI Receptionist: leads a month, every call by kind, the calls outside business hours, what callers ask
+    // for, and the recent leads. Only for clients who have a receptionist; their months start with their first call.
+    { const recData = JSON.parse(fs.readFileSync(repo + '/tests/data/receptionist.json', 'utf8'));
+      const callData = JSON.parse(fs.readFileSync(repo + '/tests/data/calls.json', 'utf8'));
+      const ccopy = () => JSON.parse(JSON.stringify(callData));
+      const withRec = (change) => { const v = copy(); v.receptionist = JSON.parse(JSON.stringify(recData)); if (change) { change(v.receptionist); } return v; };
+      const four = (results, calls, status) => (u) => u.includes('view=home') ? res(sam) : u.includes('view=calls') ? (calls === 'offline' ? Promise.reject(new Error('offline')) : res(calls, status || 200)) : u.includes('view=reviews') ? res({ state: 'none' }) : res(results);
+      let q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), ccopy()));
+      const sec = () => q.d.getElementById('receptionist'), cmore = () => q.d.getElementById('calls-more');
+      ok(!q.err && q.calls.length === 4 && q.calls.filter(u => u.includes('view=calls&')).length === 1 && sec() && sec().previousElementSibling.id === 'reviews-more' && sec().nextElementSibling === cmore(), 'results: a client with a receptionist gets that section after their reviews, and their leads are asked for once' + (q.err ? ' ' + q.err.stack : ''));
+      ok(sec().querySelector('h2').textContent === 'Your AI Receptionist' && sec().querySelector('p.strong').textContent === 'Since July 2026: 82 leads from 265 calls answered.', 'results: the receptionist section opens with leads and calls since their first month: ' + sec().querySelector('p.strong').textContent);
+      const rc = () => Array.from(sec().querySelectorAll('.chart'));
+      ok(rc().map(c => c.getAttribute('aria-label').split(',')[0]).join('|') === 'Leads captured each month|Calls answered|Calls answered outside business hours' && rc()[0].querySelectorAll('path.bar').length === 5 && rc()[2].querySelectorAll('path.bar').length === 5 && Array.from(rc()[0].querySelectorAll('svg text')).filter(t => /^[A-Z][a-z]{2}$/.test(t.textContent)).map(t => t.textContent).join(' ') === 'Jul Aug Sep Oct Nov', 'results: leads and after-hours calls are bars, for the months since their first call only');
+      const stack = rc()[1];
+      ok(stack.querySelectorAll('g.stack').length === 5 && stack.querySelectorAll('rect.band').length === 20 && Array.from(stack.querySelectorAll('g.stack')[4].querySelectorAll('rect.band')).map(b => b.getAttribute('fill')).join(' ') === '#007CC2 #0E9F7E #C97A10 #7D8892', 'results: calls answered is one bar a month split by kind, jobs on the baseline');
+      ok(Array.from(sec().querySelectorAll('.legend li')).map(l => l.textContent).join('|') === 'About a job|Existing customers|Other callers|Spam and hang-ups' && sec().querySelectorAll('.legend i[style]').length === 4, 'results: a legend names each kind of call');
+      stack.dispatchEvent(new q.w.Event('focus'));
+      ok(stack.querySelector('.tip').textContent === '66 calls answeredNovember 2026About a job: 24Existing customers: 7Other callers: 11Spam and hang-ups: 24' && stack.querySelectorAll('g.stack')[3].getAttribute('opacity') === '0.45' && stack.querySelectorAll('g.stack')[4].getAttribute('opacity') === '1', 'results: the stacked bars read out a month kind by kind: ' + stack.querySelector('.tip').textContent);
+      stack.dispatchEvent(new q.w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      ok(stack.querySelector('.tip').textContent.startsWith('70 calls answeredOctober 2026'), 'results: and the arrow keys move through them');
+      stack.dispatchEvent(new q.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      ok(stack.querySelector('.tip').hasAttribute('hidden') && Array.from(stack.querySelectorAll('g.stack')).every(g => g.getAttribute('opacity') === '1'), 'results: Escape puts the stacked bars back');
+      ok(sec().textContent.includes('Since July 2026: 38 of 167 real callers rang outside Monday to Friday, 9am to 5pm. Spam and hang-ups are not counted.') && sec().textContent.includes('A person who calls more than once in a month counts once.'), 'results: the after-hours graph says what it counts, and leads say how they are counted');
+      const head = Array.from(sec().querySelectorAll('.nums thead th')).map(t => t.textContent).join('|'), body = Array.from(sec().querySelectorAll('.nums tbody tr')).map(t => t.textContent);
+      ok(head === 'Month|Leads|Calls answered|About a job|Existing customers|Other callers|Spam and hang-ups|Outside business hours' && body.length === 5 && body[0] === 'Jul 2026520624' + '83' && body[4] === 'Nov 2026216624711248', 'results: every receptionist number is in the table: ' + body[0] + ' / ' + body[4]);
+
+      const ask = () => cmore().querySelector('section.card.said'), rows = () => Array.from(cmore().querySelectorAll('.rev-list > li'));
+      ok(ask().querySelector('h2').textContent === 'What callers are asking for' && ask().querySelector('.said-sum').textContent.startsWith('Your callers mostly want doors repaired') && Array.from(ask().querySelectorAll('.ask-list > li')).map(l => l.textContent).join('|') === 'Door repairAbout 9 calls|Drywall patchingAbout 6 calls|Ceiling fan install1 call' && Array.from(ask().querySelectorAll('.meter span')).map(s => s.getAttribute('style')).join('|') === 'width:100%|width:67%|width:11%' && ask().textContent.includes('Summarized automatically from 40 of your calls on Dec 9, 2026. A call about two jobs counts for both.') && !ask().querySelector('blockquote'), 'results: what callers ask for lists the kinds of job with how often, and no quotes');
+      ok(cmore().querySelector('section.card.rev h2').textContent === 'Recent leads' && rows().length === 5 && cmore().querySelector('.hub-foot').textContent === 'Showing 5 of 12Show more leads', 'results: recent leads start with the five newest');
+      ok(rows()[0].querySelector('.top').textContent === 'Nora FeldmanDec 8, 2026Hot leadOutside business hours' && rows()[0].querySelector('.pill.hot') && rows()[0].querySelector('p').textContent.startsWith('The caller asked for a quote') && rows()[1].querySelector('.top').textContent === 'Gus HartleyDec 7, 2026' && rows()[2].querySelector('.top').textContent === 'A callerDec 5, 2026Outside business hours', 'results: a lead shows who called, when, whether it is hot or came outside business hours, and what they asked for');
+      ok(!cmore().textContent.match(/\d{3}[-. ]\d{3}[-. ]\d{4}/) && !cmore().querySelector('a'), 'results: no phone numbers and no links in the lead list');
+      cmore().querySelector('.hub-foot button').click();
+      ok(rows().length === 7 && rows()[6].querySelector('p').textContent === 'No summary for this call.' && cmore().querySelector('.hub-foot').textContent === 'Showing 7 of 12', 'results: Show more leads adds the rest we were sent');
+      { const v = ccopy(), essay = 'The caller wants the whole porch rebuilt. ' + 'They described each board, rail and step in turn and asked about timing. '.repeat(7) + 'They would like a visit next week.';
+        v.leads[0].summary = essay;
+        const z = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), v));
+        const first = z.d.querySelector('#calls-more .rev-list > li'), para = first.querySelector('p'), btn = first.querySelector('button');
+        ok(btn && btn.textContent === 'Read more' && para.textContent.endsWith('…') && para.textContent.length < 310, 'results: a long call summary shows its opening lines');
+        btn.click();
+        ok(para.textContent === essay.slice(0, 600).trim() && !first.querySelector('button'), 'results: Read more shows the rest of the summary'); }
+      { const v = ccopy(); v.asking = null; v.leads = [{ name: '<script>alert(1)</script>', summary: '<img src=x onerror=alert(1)>', date: 'yesterday', hot: 'yes', after_hours: 1 }, null, 7, {}];
+        q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), v));
+        ok(!q.err && !cmore().querySelector('.said') && rows().length === 1 && rows()[0].querySelector('.top').textContent === '<script>alert(1)</script>' && rows()[0].querySelector('p').textContent === '<img src=x onerror=alert(1)>' && !q.d.querySelector('#app img, #app script') && !rows()[0].querySelector('.pill'), 'results: caller names and summaries are shown as text, and odd values are ignored');
+        v.asking = { summary: 'Mostly doors.', themes: [{ label: '<b>Doors</b>', count: 3 }, { label: 'No count' }, { label: 4, count: 2 }, null] };
+        q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), v));
+        ok(!q.err && cmore().querySelectorAll('.ask-list > li').length === 1 && cmore().querySelector('.ask-list h3').textContent === '<b>Doors</b>' && !q.d.querySelector('#app b'), 'results: kinds of job are shown as text, and ones without a count are dropped'); }
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), 'offline'));
+      ok(!q.err && sec() && cmore().textContent === 'We couldn’t load your recent leads just now. Refresh the page to try again.', 'results: if the leads cannot be loaded the graphs stay and a line says so');
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), {}, 500));
+      ok(!q.err && sec() && cmore().textContent.startsWith('We couldn’t load your recent leads'), 'results: the same when the leads call errors');
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(), { state: 'none' }));
+      ok(!q.err && sec() && cmore().children.length === 0, 'results: with no leads to show, nothing is added under the graphs');
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(rc2 => { rc2.available = false; }), ccopy()));
+      ok(!q.err && !sec() && !cmore() && !q.calls.some(u => u.includes('view=calls')), 'results: a client without a receptionist has no section, and their leads are not asked for');
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(rc2 => { rc2.months.forEach(mo => { Object.keys(mo).forEach(k => { if (k !== 'month') { mo[k] = null; } }); }); }), ccopy()));
+      ok(!q.err && !sec(), 'results: a receptionist with no calls on record yet has no section');
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(rc2 => { rc2.months.forEach((mo, i) => { if (mo.calls === null) { mo.calls = 10; mo.leads = 2; mo.lead_calls = 2; mo.existing = 1; mo.other = 1; mo.screened = 6; mo.after_hours = 1; } }); }), ccopy()));
+      ok(!q.err && sec().querySelector('p.strong').textContent.startsWith('In the last 12 months: ') && sec().querySelectorAll('.nums tbody tr').length === 12 && rc()[0].querySelectorAll('path.bar').length === 12, 'results: after a year, the section covers the last 12 months: ' + sec().querySelector('p.strong').textContent);
+      q = await open('/results/index.html', '/results/', '?k=' + code, four(withRec(rc2 => { rc2.months.forEach(mo => { if (mo.month !== '2026-11') { Object.keys(mo).forEach(k => { if (k !== 'month') { mo[k] = null; } }); } else { mo.calls = 1; mo.leads = 1; mo.lead_calls = 1; mo.existing = 0; mo.other = 0; mo.screened = 0; mo.after_hours = 0; } }); }), ccopy()));
+      ok(!q.err && sec().querySelector('p.strong').textContent === 'Since November 2026: 1 lead from 1 call answered.' && rc()[0].querySelectorAll('path.bar').length === 1 && rc()[1].querySelectorAll('rect.band').length === 1 && rc()[2].querySelectorAll('path.bar').length === 0, 'results: a first month with one call reads properly: ' + sec().querySelector('p.strong').textContent);
+    }
+
     // What people are saying, and every review: loaded after the page, shown as text, names and all.
     { const sample = JSON.parse(fs.readFileSync(repo + '/tests/data/reviews.json', 'utf8'));
       const rcopy = () => JSON.parse(JSON.stringify(sample));

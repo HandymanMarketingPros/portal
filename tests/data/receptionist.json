@@ -1,0 +1,155 @@
+{
+ "available": true,
+ "months": [
+  {
+   "month": "2025-09",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2025-10",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2025-11",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2025-12",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-01",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-02",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-03",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-04",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-05",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-06",
+   "calls": null,
+   "leads": null,
+   "lead_calls": null,
+   "existing": null,
+   "other": null,
+   "screened": null,
+   "after_hours": null
+  },
+  {
+   "month": "2026-07",
+   "calls": 20,
+   "leads": 5,
+   "lead_calls": 6,
+   "existing": 2,
+   "other": 4,
+   "screened": 8,
+   "after_hours": 3
+  },
+  {
+   "month": "2026-08",
+   "calls": 48,
+   "leads": 14,
+   "lead_calls": 16,
+   "existing": 4,
+   "other": 9,
+   "screened": 19,
+   "after_hours": 7
+  },
+  {
+   "month": "2026-09",
+   "calls": 61,
+   "leads": 19,
+   "lead_calls": 22,
+   "existing": 5,
+   "other": 12,
+   "screened": 22,
+   "after_hours": 9
+  },
+  {
+   "month": "2026-10",
+   "calls": 70,
+   "leads": 23,
+   "lead_calls": 25,
+   "existing": 6,
+   "other": 14,
+   "screened": 25,
+   "after_hours": 11
+  },
+  {
+   "month": "2026-11",
+   "calls": 66,
+   "leads": 21,
+   "lead_calls": 24,
+   "existing": 7,
+   "other": 11,
+   "screened": 24,
+   "after_hours": 8
+  }
+ ]
+}

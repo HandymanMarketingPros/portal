@@ -177,6 +177,7 @@ not any single month. The only numbers in words are the latest 3 months against 
 | All visits to your website | Every visit, as a smaller grey graph beside the main one, with why it is not the headline | Google Analytics, all channels |
 | Your Google profile | A 12-month graph each for times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
 | Your Google reviews | New reviews each month (12 months), their total number of reviews over up to 5 years, their rating and count on Google today, what people are saying about them, and every review | The reviews the weekly review sweep saves (`client_events`, `review_received`) and `clients.gbp_rating` / `gbp_review_count` |
+| Your AI Receptionist | Leads captured each month, calls answered by kind (about a job, existing customers, other callers, spam and hang-ups), calls answered outside business hours, what callers are asking for, and the recent leads | The receptionist's calls in `call_transcripts`, for clients who have had a call in the last three complete months |
 
 - The numbers are pulled once a month into `metrics_monthly` by two n8n workflows (Client Metrics, for Google
   profiles and for GA4), on the 5th. The page always shows the newest month those pulls have delivered.
@@ -215,6 +216,36 @@ not any single month. The only numbers in words are the latest 3 months against 
   time. A long review shows its opening lines with "Read more". It comes
   from `portal_reviews(code)` through `view=reviews`, asked for after the page is up; if that call fails the
   graphs stay and a line says so.
+- **The AI Receptionist** numbers come from `portal_results_receptionist(client_id)`, and everything the portal
+  shows or counts about calls reads from `client_receptionist_calls(client_id)`: one row per call, with its
+  kind, whether it is a hot lead, its summary, and whether it came outside business hours.
+  - A call's kind comes from the type the receptionist's workflow gives it: Lead and Hot Lead are "about a
+    job", Existing Customer is "existing customers", Hang-Up and Likely Spam are "spam and hang-ups", and
+    everything else is "other callers". Rows with no transcript and no summary are not calls and are left out.
+  - HMP's own test calls are left out: a contact with an HMP email, a call that names HMP, and any other call
+    from one of those phone numbers.
+  - "Leads" counts people: a caller who rings three times in a month is one lead. The four kinds add up to
+    the calls answered.
+  - **Business hours are Monday to Friday, 9am to 5pm, for everyone for now**, in the client's own time zone.
+    We hold no time zone per client, so `client_time_zone(client_id)` reads the state from `clients.city`
+    ("Springfield, IL, USA") and falls back to Central. "Outside business hours" counts real callers only, not spam
+    or hang-ups. To give clients their own hours later, change the last line of `client_receptionist_calls`.
+  - Months are complete months in the client's time zone, starting with their first call, so the graphs are
+    short until the service has run a while. The section shows once there is a call in one of the last three
+    complete months.
+  - Calls answered by kind is a stacked bar graph (`stackChart`) with a legend; the other two are bars.
+- **Recent leads** and **What callers are asking for** come from `portal_calls(code)` through `view=calls`, asked
+  for after the page is up. A lead shows the caller's name, the date, "Hot lead", "Outside business hours" and
+  the call summary. **No phone numbers and no transcripts are sent to the page.** The summaries can still
+  hold what a caller said about themselves (an address, for one), so this part is for the client's eyes only,
+  like the rest of their portal link.
+- **What callers are asking for** is written by the `portal-call-themes` function (Claude) and saved in
+  `client_call_themes`: a one or two sentence summary and up to six kinds of work with how many calls ask for
+  each. It reads the summaries of real calls (leads and existing customers), never spam or hang-ups. There are
+  no quotes, because what we hold is a summary of each call, not the caller's words.
+  - `select * from call_themes_due(50);` lists who is next: 10 real calls and no summary yet, 25 more real
+    calls since the last one, or 30 days with any new one. **Nothing runs it on a schedule yet**: it has been
+    run by hand for the clients who have a receptionist today.
 - **What people are saying about you** is written by the `portal-review-themes` function (Claude) and saved in
   `client_review_themes`: a one or two sentence summary, up to five things customers praise with how many
   reviews say each, and up to two problems that at least two reviews raise. Each theme has one quote and the
@@ -329,8 +360,9 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 ## Where the data comes from (Supabase functions)
 
-- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>&view=reviews` for the review list and what customers say, `?k=<code>` for Project posts.
+- `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>&view=reviews` for the review list and what customers say, `?k=<code>&view=calls` for the AI Receptionist leads and what callers ask for, `?k=<code>` for Project posts.
 - `portal-review-themes`: writes "What people are saying about you" from a client's reviews (not called by any page).
+- `portal-call-themes`: writes "What callers are asking for" from a client's AI Receptionist calls (not called by any page).
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their

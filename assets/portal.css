@@ -268,12 +268,29 @@ h2.out{font-size:22px}
   .said-sum{font-size:18px}
   .point blockquote p{font-size:17px}
 }
+/* results: the AI Receptionist. A stacked chart has a legend above it and a line per kind in its readout. */
+.rec-main{display:flex;flex-direction:column;gap:10px}
+.rec-main h3{font-size:16px}
+.stacked{display:flex;flex-direction:column;gap:10px;align-self:stretch;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#555555}
+.stacked .legend li{display:flex;flex-direction:row;align-items:center;gap:6px;padding:0;border:0}
+.legend i,.tip-row i{flex:none;width:10px;height:10px;border-radius:2px}
+.tip .tip-row{display:flex;align-items:center;gap:6px;text-align:left}
+.tip .tip-row:first-of-type{margin-top:4px}
+.tip-row i{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+/* what callers ask for: the kinds of job, two to a row */
+.ask-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:24px 48px;padding:24px 0;border-top:1px solid #E0E4E8;margin-top:20px}
+.ask-list li{display:flex;flex-direction:column;gap:8px}
+.ask-list h3{font:600 18px/1.3 Poppins,Arial,sans-serif}
+.pill.hot{background:#FFF4C7}
 .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
 .nums{align-self:stretch}
 .nums>summary{cursor:pointer;color:#265D84;font-size:15px;font-weight:500;padding:6px 0;width:fit-content}
 .nums table{width:100%;max-width:640px;margin-top:8px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 .nums th,.nums td{padding:8px 0 8px 12px;border-bottom:1px solid #E0E4E8;text-align:right;font-weight:400}
 .nums th:first-child{padding-left:0;text-align:left;white-space:nowrap}
+.nums-scroll{overflow-x:auto;max-width:100%;border-radius:4px}
+.nums-scroll table{min-width:600px;max-width:760px}
 .nums thead th{font-weight:600;vertical-align:bottom}
 @media (max-width:480px){
   .nums table{font-size:14px}
