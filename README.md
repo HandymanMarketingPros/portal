@@ -204,13 +204,17 @@ not any single month. The only numbers in words are the latest 3 months against 
   "Keep up the great work." Anything between says nothing.
 - **Replies.** Each review says "You replied", or offers "Reply now" (to `https://business.google.com/reviews`,
   where a signed-in owner answers reviews; `REPLY_URL` at the top of the page's script). `portal_reviews` sends
-  `replied` as true or false only for a review that Google's full list confirms, and leaves it out otherwise,
-  in which case the page says nothing. Replies are read in the Monday sweep, so a reply written today shows
+  `replied` as true for a review with a reply, false for one from the last 12 months that Google's full list
+  confirms has none, and leaves it out otherwise (older reviews, and ones we cannot check), in which case the
+  page says nothing. Replies are read in the Monday sweep, so a reply written today shows
   from the next Monday. `ingest_gbp_api_reviews` compares every review with what Google returns each week and
   updates the reply, words, name and stars when any differ, including reviews first saved through Places.
-- **Every review counts once.** The same review can be saved twice (once from the Google Business Profile API,
-  once from Google Places). `client_google_reviews(client_id)` returns one row per review, and everything the
-  portal shows or counts about reviews reads from it.
+- **Every review counts once, and only while it is on Google.** The same review can be saved twice (once from
+  the Google Business Profile API, once from Google Places). `client_google_reviews(client_id)` returns one row
+  per review, and everything the portal shows or counts about reviews reads from it. A review that Google no
+  longer lists (deleted by the reviewer, or removed by Google) is marked `gone_at` by the Monday sweep and left
+  out; nothing is deleted, and the mark comes off if the review returns. The sweep only marks when it was
+  handed the whole list (as many reviews as Google says the profile has).
 - **All your reviews** (a card of its own, after the summary) lists every review, newest first: who wrote it,
   stars, when, "You replied" or "Reply now", and their words. Five show to start, then ten more at a
   time. A long review shows its opening lines with "Read more". It comes
@@ -243,9 +247,10 @@ not any single month. The only numbers in words are the latest 3 months against 
   `client_call_themes`: a one or two sentence summary and up to six kinds of work with how many calls ask for
   each. It reads the summaries of real calls (leads and existing customers), never spam or hang-ups. There are
   no quotes, because what we hold is a summary of each call, not the caller's words.
-  - `select * from call_themes_due(50);` lists who is next: 10 real calls and no summary yet, 25 more real
-    calls since the last one, or 30 days with any new one. **Nothing runs it on a schedule yet**: it has been
-    run by hand for the clients who have a receptionist today.
+  - **It refreshes once a month.** The `portal-call-themes` cron job calls it every hour on the 1st to the 3rd;
+    each run takes the clients that are due and does nothing when nobody is. `select * from call_themes_due(50);`
+    lists who is next: 10 real calls and no summary yet, or a summary written before this month began with a
+    different number of real calls since.
 - **What people are saying about you** is written by the `portal-review-themes` function (Claude) and saved in
   `client_review_themes`: a one or two sentence summary, up to five things customers praise with how many
   reviews say each, and up to two problems that at least two reviews raise. Each theme has one quote and the
@@ -254,16 +259,20 @@ not any single month. The only numbers in words are the latest 3 months against 
   "About 39 reviews say this" is the summary's own reading of how many reviews say a thing, so it is given as
   "about". The bar beside each theme shows the same count against the most-said theme.
   - Write or refresh one client's summary now: call the function with `{"client_id": <id>}`.
-  - `select * from review_themes_due(50);` lists who is next. A client is due with no summary yet, after 5 new
-    reviews with words, or after 60 days if there has been one. Failed attempts retry 6 hours apart, three
-    times, then wait 30 days.
+  - `select * from review_themes_due(50);` lists who is next. A client is due with no summary yet, or when
+    theirs was written before this month began and the number of reviews with words has changed. Failed
+    attempts retry 6 hours apart, three times, then wait 30 days.
+  - **On hold until the portal goes live.** No cron job calls it yet, so only the test client has a summary.
+    When it is switched on it should run like `portal-call-themes`: hourly on the 1st to the 3rd of the month.
   - Until a client's summary exists, their page shows the review list without it.
 - Graphs are drawn by the page as plain SVG (no chart library). Hovering, tapping or the arrow keys read out
   any month, and each section has a "See the numbers" table with every month.
 - If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
-- **Home's "Your results" card** shows a small 12-month trend line of visits from search (or, with no website
-  numbers, how often their Google profile was seen) and the comparison line. It loads after the rest of
-  Home; with no numbers, or if that call fails, the card keeps its general wording.
+- **Home's "Your results" card** shows a small trend for each thing the client has numbers for: visits from
+  search over 12 months with the comparison line (or, with no website numbers, how often their Google profile
+  was seen); their Google reviews over the years with their rating and count today; and, with an AI
+  Receptionist, their leads a month since their first call. It loads after the rest of Home; with no numbers,
+  or if that call fails, the card keeps its general wording.
 - The reading of the numbers (which months count, the comparison wording) lives once, in `assets/portal.js`,
   and both pages use it.
 - To see what a client would get without their link: `select portal_results_numbers(<client id>);`

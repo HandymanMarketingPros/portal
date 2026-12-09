@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=9bb9f2d322">
+<link rel="stylesheet" href="/assets/portal.css?v=70c0ca7335">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -483,9 +483,10 @@
 
   /* ---------- the rest ---------- */
 
-  // The results card. It starts with what the Results page is; once their numbers arrive it shows their
-  // 12-month trend (visits from search, or how often their Google profile was seen) and how the latest
-  // 3 months compare with a year earlier. Never one month's number on its own: the trend is the message.
+  // The results card. It starts with what the Results page is; once their numbers arrive it shows a small
+  // trend for each thing they have: visits from search (or how often their Google profile was seen) with how
+  // the latest 3 months compare with a year earlier, their Google reviews over the years, and the leads their
+  // AI Receptionist has taken. Never one month's number on its own: the trend is the message.
   function resultsTeaser() {
     return el('section', { class: 'card', style: 'flex-direction:row;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center' }, [
       el('div', { id: 'results-teaser', style: 'flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:6px' }, [
@@ -495,16 +496,28 @@
       el('a', { class: 'btn btn-quiet', href: H.href('/results/') }, 'See your results')
     ]);
   }
-  // A small trend line: 12 months, no axes. A picture of the direction; the Results page has the full graph and every number.
-  function trend(rows, key) {
+  // A small trend: no axes. A picture of the direction; the Results page has the full graph and every number.
+  // A line by default (nothing is drawn until there are two months to join); `bars` draws a bar a month instead.
+  function trend(rows, key, bars) {
     var NS = 'http://www.w3.org/2000/svg', W = 260, Ht = 56, pad = 6, n = rows.length, pts = [];
     var max = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })) || 1;
+    var s = document.createElementNS(NS, 'svg');
+    [['class', 'trend'], ['width', W], ['height', Ht], ['viewBox', '0 0 ' + W + ' ' + Ht], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    if (bars) {
+      var band = (W - 2 * pad) / Math.max(n, 1), bw = Math.max(2, Math.min(band - 2, band * 0.7, 22)), drawn = 0;
+      rows.forEach(function (r, i) {
+        if (r[key] === null || r[key] <= 0) { return; }
+        var h = Math.max(2, (Ht - 2 * pad) * r[key] / max), bar = document.createElementNS(NS, 'rect');
+        [['x', (pad + (i + 0.5) * band - bw / 2).toFixed(1)], ['y', (Ht - pad - h).toFixed(1)], ['width', bw.toFixed(1)], ['height', h.toFixed(1)], ['rx', 2], ['fill', '#007CC2']].forEach(function (a) { bar.setAttribute(a[0], a[1]); });
+        s.appendChild(bar); drawn++;
+      });
+      return drawn ? s : null;
+    }
     rows.forEach(function (r, i) {
       if (r[key] !== null) { pts.push((pad + (n > 1 ? i * (W - 2 * pad) / (n - 1) : 0)).toFixed(1) + ' ' + (pad + (Ht - 2 * pad) * (1 - r[key] / max)).toFixed(1)); }
     });
     if (pts.length < 2) { return null; }
-    var s = document.createElementNS(NS, 'svg'), area = document.createElementNS(NS, 'path'), line = document.createElementNS(NS, 'path');
-    [['class', 'trend'], ['width', W], ['height', Ht], ['viewBox', '0 0 ' + W + ' ' + Ht], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    var area = document.createElementNS(NS, 'path'), line = document.createElementNS(NS, 'path');
     area.setAttribute('d', 'M' + pts.join(' L') + ' L' + pts[pts.length - 1].split(' ')[0] + ' ' + (Ht - pad) + ' L' + pts[0].split(' ')[0] + ' ' + (Ht - pad) + ' Z');
     area.setAttribute('fill', '#007CC2'); area.setAttribute('fill-opacity', '0.1');
     line.setAttribute('d', 'M' + pts.join(' L'));
@@ -516,17 +529,53 @@
   function fillResults(nums) {
     var box = document.getElementById('results-teaser');
     if (!box) { return; }
+    var items = [];
+
+    // Visits from search, or how often their Google profile was seen when the website is not connected.
     var web = H.source(nums, 'website', ['organic', 'total'], 'organic');
     var gbp = web ? null : H.source(nums, 'google_profile', ['seen'], 'seen');
     var all = web || gbp, key = web ? 'organic' : 'seen';
-    if (!all) { return; }
-    var rows = all.slice(-12), first = rows[0], last = rows[rows.length - 1];
-    box.replaceChildren.apply(box, [
-      el('h2', null, 'Your results'),
-      el('p', { class: 'label' }, (web ? 'Visits from search' : 'Times your Google profile was seen') + ', ' + first.full + ' to ' + last.full),
-      trend(rows, key),   // nothing is drawn until there are two months to join
-      el('p', { class: 'muted' }, H.compareText(H.compare(all, key), web ? 'visits from search' : 'views'))
-    ].filter(Boolean));
+    if (all) {
+      var rows = all.slice(-12);
+      items.push(el('li', null, [
+        el('p', { class: 'label' }, (web ? 'Visits from search' : 'Times your Google profile was seen') + ', ' + rows[0].full + ' to ' + rows[rows.length - 1].full),
+        trend(rows, key),
+        el('p', { class: 'muted' }, H.compareText(H.compare(all, key), web ? 'visits from search' : 'views'))
+      ]));
+    }
+
+    // Their Google reviews: the total over the years, and where they stand on Google today.
+    var rev = H.source(nums, 'reviews', ['new'], 'new');
+    if (rev) {
+      var info = nums.reviews, hist = H.rowsOf({ months: info.history }, ['total'], 60);
+      var count = typeof info.count === 'number' && isFinite(info.count) && info.count > 0 ? Math.round(info.count) : null;
+      var rating = typeof info.rating === 'number' && info.rating >= 1 && info.rating <= 5 ? info.rating : null;
+      var line = hist.length > 1 && H.lastWith(hist, 'total') === hist.length - 1 ? trend(hist, 'total') : null;
+      if (line || (count && rating)) {
+        items.push(el('li', null, [
+          el('p', { class: 'label' }, 'Your Google reviews' + (line ? ', ' + hist[0].full + ' to ' + hist[hist.length - 1].full : '')),
+          line,
+          count && rating ? el('p', { class: 'muted' }, rating.toFixed(1) + ' stars from ' + H.fmt(count) + (count === 1 ? ' review' : ' reviews') + ' on Google today.') : null
+        ]));
+      }
+    }
+
+    // Their AI Receptionist: leads a month since their first call (a year at most).
+    var rec = H.source(nums, 'receptionist', ['calls', 'leads'], 'calls');
+    if (rec) {
+      rec = rec.slice(rec.findIndex(function (r) { return r.calls !== null; }));
+      var whole12 = rec.length > 12, recent = rec.slice(-12);
+      var sum = function (k) { return recent.reduce(function (t, r) { return t + (r[k] || 0); }, 0); };
+      var leads = sum('leads'), calls = sum('calls');
+      items.push(el('li', null, [
+        el('p', { class: 'label' }, 'Leads from your AI Receptionist, ' + recent[0].full + (recent.length > 1 ? ' to ' + recent[recent.length - 1].full : '')),
+        trend(recent, 'leads', true),
+        el('p', { class: 'muted' }, (whole12 ? 'In the last 12 months' : 'Since ' + recent[0].name + ' ' + recent[0].y) + ': ' + H.fmt(leads) + (leads === 1 ? ' lead' : ' leads') + ' from ' + H.fmt(calls) + (calls === 1 ? ' call answered.' : ' calls answered.'))
+      ]));
+    }
+
+    if (!items.length) { return; }
+    box.replaceChildren(el('h2', null, 'Your results'), el('ul', { class: 'teasers' }, items));
   }
 
   function takenCareOf(b) {

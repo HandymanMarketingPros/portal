@@ -233,6 +233,10 @@ h2.out{font-size:22px}
 .verdict.same{background:#EEF1F4;color:#3D4852}
 .verdict.same::before{width:10px;height:2px;border-radius:1px;background:currentColor}
 .trend{display:block;max-width:100%;height:auto;margin:2px 0}
+/* home: one small trend for each thing they have numbers for */
+.teasers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:20px 36px;margin-top:6px}
+.teasers li{display:flex;flex-direction:column;gap:6px;min-width:0}
+.teasers .muted{font-size:15px}
 /* results: what customers say, and the list of every review. Each is a card of its own. */
 .rev-more{display:flex;flex-direction:column;gap:32px}
 .rev-more:empty{display:none}

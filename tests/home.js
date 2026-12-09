@@ -446,7 +446,24 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
       }
       m = copy(); m.website.months.forEach(x => { x.organic = '<img src=x onerror=alert(1)>'; }); m.website.months[14].organic = 5;
       q = await open('/index.html', '/', '?k=' + code, homeWith(m));
-      ok(!q.err && !q.d.querySelector('#app img') && !card(q).querySelector('svg') && !card(q).textContent.includes('null') && card(q).textContent.includes('We’ll compare with last year once there’s a full year of numbers.'), 'home: the results card only ever uses plain numbers, and draws no line from a single month');
+      ok(!q.err && !q.d.querySelector('#app img') && !card(q).querySelector('.teasers li').querySelector('svg') && !card(q).textContent.includes('null') && card(q).textContent.includes('We’ll compare with last year once there’s a full year of numbers.'), 'home: the results card only ever uses plain numbers, and draws no line from a single month');
+    }
+
+    // Home's results card also shows their Google reviews and, for clients who have one, their AI Receptionist.
+    { const homeWith = (results) => (u) => u.includes('view=home') ? res(joe({ state: 'none' })) : u.includes('view=results') ? res(results) : res(postsData);
+      const items = (pg) => Array.from(pg.d.querySelectorAll('#results-teaser .teasers > li'));
+      const recData = JSON.parse(fs.readFileSync(repo + '/tests/data/receptionist.json', 'utf8'));
+      let q = await open('/index.html', '/', '?k=' + code, homeWith(copy()));
+      ok(!q.err && items(q).length === 2 && items(q)[1].querySelector('.label').textContent === 'Your Google reviews, Dec 2021 to Nov 2026' && items(q)[1].querySelector('svg.trend path[stroke="#007CC2"]') && items(q)[1].querySelector('.muted').textContent === '4.9 stars from 102 reviews on Google today.', 'home: the results card shows their reviews over the years and where they stand today: ' + items(q)[1].textContent + (q.err ? ' ' + q.err.stack : ''));
+      let m = copy(); m.receptionist = JSON.parse(JSON.stringify(recData));
+      q = await open('/index.html', '/', '?k=' + code, homeWith(m));
+      ok(!q.err && items(q).length === 3 && items(q)[2].querySelector('.label').textContent === 'Leads from your AI Receptionist, Jul 2026 to Nov 2026' && items(q)[2].querySelectorAll('svg.trend rect').length === 5 && items(q)[2].querySelector('.muted').textContent === 'Since July 2026: 82 leads from 265 calls answered.', 'home: a client with a receptionist sees their leads a month: ' + items(q)[2].textContent);
+      m = copy(); m.website.available = false; m.google_profile.available = false; m.reviews.history = []; m.reviews.rating = '<b>5</b>';
+      q = await open('/index.html', '/', '?k=' + code, homeWith(m));
+      ok(!q.err && !q.d.querySelector('#results-teaser .teasers') && q.d.getElementById('results-teaser').textContent.includes('Each month we show') && !q.d.querySelector('#app b'), 'home: reviews with nothing to draw and no rating leave the card as it was');
+      m = copy(); m.website.available = false; m.google_profile.available = false; m.reviews.available = false; m.receptionist = JSON.parse(JSON.stringify(recData));
+      q = await open('/index.html', '/', '?k=' + code, homeWith(m));
+      ok(!q.err && items(q).length === 1 && items(q)[0].querySelector('.label').textContent.startsWith('Leads from your AI Receptionist'), 'home: a receptionist on its own still fills the card');
     }
 
     // reading a month: the arrow keys move through the graph, and leaving it clears the readout
