@@ -362,6 +362,54 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
       ok(!q.err && sec().querySelector('p.strong').textContent === 'Since November 2026: 1 lead from 1 call answered.' && rc()[0].querySelectorAll('path.bar').length === 1 && rc()[1].querySelectorAll('rect.band').length === 1 && rc()[2].querySelectorAll('path.bar').length === 0, 'results: a first month with one call reads properly: ' + sec().querySelector('p.strong').textContent);
     }
 
+    // Google ads: Local Services Ads (leads, what Google charged, cost of a lead, calls answered) and digital billboard
+    // ads (times seen, people, website visits, what Google charged). Only for clients who ran that kind of ad lately.
+    { const adsData = JSON.parse(fs.readFileSync(repo + '/tests/data/ads.json', 'utf8'));
+      const withAds = (change) => { const v = copy(), a = JSON.parse(JSON.stringify(adsData)); v.lsa = a.lsa; v.retargeting = a.retargeting; if (change) { change(v); } return v; };
+      const quiet = (results) => (u) => u.includes('view=home') ? res(sam) : u.includes('view=reviews') ? res({ state: 'none' }) : res(results);
+      let q = await open('/results/index.html', '/results/', '?k=' + code, quiet(withAds()));
+      const lsa = () => q.d.getElementById('lsa'), bill = () => q.d.getElementById('billboard');
+      const names = (sec) => Array.from(sec.querySelectorAll('.chart')).map(c => c.getAttribute('aria-label').split(',')[0]).join('|');
+      ok(!q.err && lsa() && bill() && lsa().nextElementSibling === bill() && lsa().previousElementSibling.id === 'reviews-more' && q.calls.length === 3, 'results: a client who runs ads gets both ads sections after their other numbers, with no extra call' + (q.err ? ' ' + q.err.stack : ''));
+      ok(lsa().querySelector('h2').textContent === 'Your Local Services Ads' && lsa().querySelector('p.strong').textContent === 'Since June 2026: 87 leads. Google charged for 73 of them: $2,250 in all, about $31 each.', 'results: Local Services Ads open with leads, what Google charged and the cost of a lead: ' + lsa().querySelector('p.strong').textContent);
+      ok(names(lsa()) === 'Leads from your Local Services Ads|What Google charged each month for your Local Services Ads|What a lead cost each month|Calls from your Local Services Ads', 'results: a graph for leads, what Google charged, the cost of a lead and calls: ' + names(lsa()));
+      const lc = () => Array.from(lsa().querySelectorAll('.chart'));
+      ok(lc()[0].querySelectorAll('g.stack').length === 6 && Array.from(lc()[0].querySelectorAll('g.stack')[5].querySelectorAll('rect.band')).map(b => b.getAttribute('fill')).join(' ') === '#007CC2 #0E9F7E #C97A10 #7D8892' && Array.from(lsa().querySelectorAll('.legend')[0].children).map(l => l.textContent).join('|') === 'Phone calls|Messages|Bookings|Not charged', 'results: leads are one bar a month split by kind, with a legend');
+      lc()[0].dispatchEvent(new q.w.Event('focus'));
+      ok(lc()[0].querySelector('.tip').textContent === '15 leadsNovember 2026Phone calls: 9Messages: 3Bookings: 1Not charged: 2', 'results: the leads graph reads out a month kind by kind: ' + lc()[0].querySelector('.tip').textContent);
+      lc()[1].dispatchEvent(new q.w.Event('focus'));
+      ok(lc()[1].querySelectorAll('path.bar').length === 6 && lc()[1].querySelector('.tip').textContent === '$403 charged by GoogleNovember 2026' && Array.from(lc()[1].querySelectorAll('text.tick')).every(t => t.textContent.startsWith('$')), 'results: what Google charged is in dollars, on the graph and when read out: ' + lc()[1].querySelector('.tip').textContent);
+      lc()[2].dispatchEvent(new q.w.Event('focus'));
+      ok(lc()[2].querySelector('.tip').textContent === '$31 a leadNovember 2026' && lc()[2].querySelector('path[fill="none"]'), 'results: the cost of a lead is a line in dollars: ' + lc()[2].querySelector('.tip').textContent);
+      lc()[3].dispatchEvent(new q.w.Event('focus'));
+      ok(lc()[3].querySelectorAll('g.stack').length === 6 && lc()[3].querySelector('.tip').textContent === '12 callsNovember 2026Answered: 11Missed or under 30 seconds: 1' && lsa().textContent.includes('Since August 2026: you answered 39 of 47 calls. A caller who gets no answer often tries the next business on the list.'), 'results: calls from the ads show answered against missed: ' + lc()[3].querySelector('.tip').textContent);
+      lc()[0].dispatchEvent(new q.w.Event('focus'));
+      ok(lc()[0].querySelector('.tip').textContent.startsWith('15 leads'), 'results: two stacked graphs in one section keep their own totals');
+      { const head = Array.from(lsa().querySelectorAll('.nums thead th')).map(t => t.textContent).join('|'), body = Array.from(lsa().querySelectorAll('.nums tbody tr')).map(t => Array.from(t.children).map(c => c.textContent).join('|'));
+        ok(head === 'Month|Leads|Phone calls|Messages|Bookings|Not charged|Charged by Google|Cost of a lead|Calls|Calls answered' && body.length === 6 && body[0] === 'Jun 2026|12|7|3|0|2|$300|$30|No number|No number' && body[5] === 'Nov 2026|15|9|3|1|2|$403|$31|12|11', 'results: every Local Services Ads number is in the table: ' + body[0] + ' / ' + body[5]); }
+      ok(lsa().textContent.includes('Google only charges for leads it counts as valid.') && lsa().textContent.includes('A call counts as answered when it lasted 30 seconds or more.') && !q.text().includes('Need leads right away?'), 'results: the section says how leads and calls are counted, and the "need leads" tip is dropped for a client already running these ads');
+
+      ok(bill().querySelector('h2').textContent === 'Your digital billboard ads' && bill().querySelector('p.strong').textContent === 'In the last 12 months: seen 342,000 times, with 4,620 visits to your website, for $582.', 'results: billboard ads open with times seen, website visits and what Google charged: ' + bill().querySelector('p.strong').textContent);
+      ok(names(bill()) === 'Times your billboard ads were seen|People who saw your billboard ads|Visits to your website from your billboard ads|What Google charged each month for your billboard ads' && bill().querySelector('ul.tiles.stats.two'), 'results: a graph for times seen, people, website visits and what Google charged: ' + names(bill()));
+      ok(Array.from(bill().querySelectorAll('.chart')[0].querySelectorAll('text.tick')).some(t => t.textContent === '40,000') && Number(bill().querySelectorAll('.chart')[0].querySelector('text.tick').getAttribute('x')) >= 43, 'results: a graph with five-figure numbers leaves room for its axis labels');
+      ok(bill().querySelector('.verdict.up').textContent === 'Up 57% from last year' && bill().textContent.includes('Sep to Nov: 99,000 times seen. Same months last year: 63,000.') && bill().textContent.includes('the same person can be counted in more than one month'), 'results: billboard ads are compared with the same months last year, and people are explained');
+      { const bc = Array.from(bill().querySelectorAll('.chart'));
+        bc[3].dispatchEvent(new q.w.Event('focus'));
+        const body = Array.from(bill().querySelectorAll('.nums tbody tr')).map(t => Array.from(t.children).map(c => c.textContent).join('|'));
+        ok(bc[3].querySelector('.tip').textContent === '$54 charged by GoogleNovember 2026' && bc[3].querySelectorAll('path.bar').length === 12 && body.length === 12 && body[11] === 'Nov 2026|34,000|12,200|440|$54', 'results: every billboard number is in the table, with spend in dollars: ' + body[11]); }
+
+      q = await open('/results/index.html', '/results/', '?k=' + code, quiet(withAds(v => { v.retargeting.available = false; v.lsa.currency = 'CAD'; v.lsa.months.forEach(mo => { mo.free = mo.free === null ? null : 0; mo.bookings = mo.bookings === null ? null : 0; mo.calls = null; mo.answered = null; }); })));
+      ok(!q.err && lsa() && !bill() && lsa().querySelector('p.strong').textContent === 'Since June 2026: 73 leads for CA$2,250, about CA$31 each.' && names(lsa()) === 'Leads from your Local Services Ads|What Google charged each month for your Local Services Ads|What a lead cost each month' && Array.from(lsa().querySelectorAll('.legend li')).map(l => l.textContent).join('|') === 'Phone calls|Messages' && lsa().querySelector('ul.tiles.stats.two') && !lsa().textContent.includes('30 seconds'), 'results: with no billboard ads, no uncharged leads and no call numbers, only what there is shows, in the account’s currency: ' + lsa().querySelector('p.strong').textContent);
+      q = await open('/results/index.html', '/results/', '?k=' + code, quiet(withAds(v => { v.lsa.available = false; })));
+      ok(!q.err && !lsa() && bill() && q.text().includes('Need leads right away?'), 'results: a client with only billboard ads gets only that section, and still sees the "need leads" tip');
+      q = await open('/results/index.html', '/results/', '?k=' + code, quiet(withAds(v => { v.lsa.months.forEach(mo => { Object.keys(mo).forEach(k => { if (k !== 'month') { mo[k] = null; } }); }); v.retargeting = 'soon'; })));
+      ok(!q.err && !lsa() && !bill(), 'results: ads with no numbers, or anything that is not numbers, show no section');
+      q = await open('/results/index.html', '/results/', '?k=' + code, quiet(withAds(v => { v.lsa.currency = '<b>$</b>'; v.lsa.months[14] = { month: '2026-11', leads: '<img src=x onerror=alert(1)>', phone: -4, messages: 'many', bookings: null, free: {}, cost: '<b>9</b>', calls: 3, answered: 9 }; })));
+      ok(!q.err && lsa() && !q.d.querySelector('#app img, #app b') && lsa().querySelector('p.strong').textContent.includes('$'), 'results: ads numbers are read as numbers only, and an odd currency falls back to a dollar sign');
+      q = await open('/results/index.html', '/results/', '?k=' + code, quiet(copy()));
+      ok(!q.err && !lsa() && !bill() && q.text().includes('Need leads right away?'), 'results: a client who runs no ads sees neither section');
+    }
+
     // What people are saying, and every review: loaded after the page, shown as text, names and all.
     { const sample = JSON.parse(fs.readFileSync(repo + '/tests/data/reviews.json', 'utf8'));
       const rcopy = () => JSON.parse(JSON.stringify(sample));

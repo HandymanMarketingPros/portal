@@ -31,7 +31,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 | Home | `/` | `index.html` | Live: needed first, project posts, links, billing, their results trend and the resource hub. A client with a row in `portal_checklists` gets their own check-marked list; for everyone else the checklist and "still need from you" list say "Coming soon". |
 | Your business | `/business/` | `business/index.html` | Live for clients who ordered after the new onboarding started. "Coming soon" for everyone else. |
 | Project posts | `/posts/` | `posts/index.html` | Live. |
-| Results | `/results/` | `results/index.html` | Live: website, Google profile and Google review graphs for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. |
+| Results | `/results/` | `results/index.html` | Live: website, Google profile, Google review, AI Receptionist, Local Services Ads and digital billboard ad graphs for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. |
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
@@ -178,9 +178,11 @@ not any single month. The only numbers in words are the latest 3 months against 
 | Your Google profile | A 12-month graph each for times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
 | Your Google reviews | New reviews each month (12 months), their total number of reviews over up to 5 years, their rating and count on Google today, what people are saying about them, and every review | The reviews the weekly review sweep saves (`client_events`, `review_received`) and `clients.gbp_rating` / `gbp_review_count` |
 | Your AI Receptionist | Leads captured each month, calls answered by kind (about a job, existing customers, other callers, spam and hang-ups), calls answered outside business hours, what callers are asking for, and the recent leads | The receptionist's calls in `call_transcripts`, for clients who have had a call in the last three complete months |
+| Your Local Services Ads | Leads each month by kind (phone calls, messages, bookings, not charged), what Google charged each month, what a lead cost, and calls answered against missed | Their Google Ads account(s), for clients whose Local Services Ads ran in one of the last three months |
+| Your digital billboard ads | Times the ads were seen, people who saw them, visits to the website from the ads, and what Google charged each month | The display (retargeting) campaigns in their Google Ads account(s), for clients whose ads ran in one of the last three months |
 
-- The numbers are pulled once a month into `metrics_monthly` by two n8n workflows (Client Metrics, for Google
-  profiles and for GA4), on the 5th. The page always shows the newest month those pulls have delivered.
+- The numbers are pulled once a month into `metrics_monthly` by three n8n workflows (Client Metrics, for Google
+  profiles, for GA4 and for Google Ads), on the 5th. The page always shows the newest month those pulls have delivered.
 - **Who sees numbers:** clients paying more than $50 a month, the same rule as the emailed monthly report.
   To change it, edit the one line in `portal_results`.
 - **A section only shows when it is connected:** the client has a GA4 property (`ga4_properties.client_id`)
@@ -238,6 +240,33 @@ not any single month. The only numbers in words are the latest 3 months against 
     short until the service has run a while. The section shows once there is a call in one of the last three
     complete months.
   - Calls answered by kind is a stacked bar graph (`stackChart`) with a legend; the other two are bars.
+- **The ads sections** come from `portal_results_ads(client_id)`, sent as `lsa` and `retargeting` in the same
+  numbers call. Nothing else is asked for, and a client who runs neither kind of ad sees neither section.
+  - **Which ad accounts are a client's** is the `ads_accounts` table: every account under the HMP Google Ads
+    manager account, with the `client_id` it belongs to. A client can have several (one for Local Services Ads,
+    one for display ads); their numbers are added together. The monthly pull fills `client_id` from the Customer
+    ID on the client's record (`clients.ga_customer_id`, which can hold more than one), else from an exact
+    business-name match. A link that exists is never overwritten.
+  - **`select * from ads_accounts_review;`** lists what a person needs to look at: an account matched to no
+    client, a Customer ID on a client that is not under our manager account, and a Customer ID that belongs to
+    another client's account. To link an account by hand:
+    `update ads_accounts set client_id = <client id>, matched_by = 'manual' where customer_id = '<10 digits>';`
+    To leave an account out for good (a duplicate, "Do Not Use"): `update ads_accounts set ignored = true ...`.
+    Accounts whose name says do not use, delete, duplicate or cancelled are ignored from the start.
+  - **Local Services Ads** means the old Local Services campaigns plus the "Performance Max with pay-per-lead
+    goals" campaigns Google began moving them into in August 2026. Both are saved as `lsa_*`, so a client's graph
+    carries straight through their move.
+  - **Leads** are Google's own lead records. The leads Google charged for are split into phone calls, messages and
+    bookings; the ones it did not charge for are the "Not charged" band. **What a lead cost** is that month's
+    spend divided by the leads charged for; a month with no charged lead has no cost per lead.
+  - **Calls answered** counts a customer's call as answered when it lasted 30 seconds or more, which matches
+    Google's "connected calls". Google keeps call lengths for about a year, so older months have no call numbers.
+  - **People who saw them** is Google's count of different people for that month alone. The same person can be
+    in several months, so months are never added together.
+  - **Spend is shown for both kinds of ad**, in the currency of the client's Google Ads account ($, or CA$ for a
+    Canadian account).
+  - A section shows while its ads ran in one of the last three months, and its graphs start with the first month
+    they ran. A client whose Local Services Ads are on the page is not shown the "Need leads right away?" tip.
 - **Recent leads** and **What callers are asking for** come from `portal_calls(code)` through `view=calls`, asked
   for after the page is up. A lead shows the caller's name, the date, "Hot lead", "Outside business hours" and
   the call summary. **No phone numbers and no transcripts are sent to the page.** The summaries can still

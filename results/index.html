@@ -21,6 +21,9 @@
   then their Google reviews: new each month, their total over the years, what customers say most (written by
   the portal-review-themes function, with quotes checked against the real reviews) and every review, newest first.
   The review list comes from a third call (view=reviews) made after the page is up; if it fails the graphs stay.
+  Clients who run Google ads get two more sections from the same numbers call: their Local Services Ads (leads,
+  what Google charged, cost per lead, calls answered) and their digital billboard ads (times seen, people reached,
+  visits to the website, what Google charged). Each shows only for a client who ran that kind of ad lately.
   Everything is shown as a 12-month graph, never as one month's number on its own: the message is the long-term
   trend, not any single month. Above each graph a badge gives the verdict (the latest 3 months against the same
   months last year: "Up 64% from last year"); under it are the two numbers behind that verdict.
@@ -49,6 +52,9 @@
   var REPLY_URL = 'https://business.google.com/reviews';
   var charts = [];
 
+  // The symbol for a client's ad spend. Their Google Ads account sets the currency; almost all are US dollars.
+  function moneySign(code) { return code === 'CAD' ? 'CA$' : code === 'USD' || typeof code !== 'string' || !/^[A-Z]{3}$/.test(code) ? '$' : code + ' '; }
+
   function hasAny(rows, key) { return rows.some(function (row) { return row[key] > 0; }); }
 
   // ---------- drawing ----------
@@ -66,6 +72,9 @@
     var step = Math.max(1, Math.ceil((f <= 1 ? 1 : big && f <= 1.5 ? 1.5 : f <= 2 ? 2 : big && f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow));
     return { step: step, top: Math.max(step, Math.ceil(max / step) * step) };
   }
+
+  // Room on the left for the widest axis label ("40,000", "$4,000"), never less than the usual 46.
+  function gutter(label) { return Math.max(46, 11 + 7 * label.length); }
 
   // Pointer, touch and arrow keys for a chart. The pointer only has to be nearest a month, not on the mark.
   // st.geo is the chart as drawn (null before the first draw); st.active is the month being read out.
@@ -105,10 +114,10 @@
   // table under the chart. opt.small is the compact size used in a grid of charts; opt.color is the line colour;
   // opt.one is the unit when the number is exactly 1 ("1 call"); opt.years labels a long run by year, not by month.
   // opt.bars draws a bar for each month instead of a line: for things counted one at a time, like new reviews,
-  // where a month stands on its own and a zero is a real zero.
+  // where a month stands on its own and a zero is a real zero. opt.money is a currency sign put before every number.
   function lineChart(rows, key, unit, title, opt) {
     opt = opt || {};
-    var color = opt.color || BLUE;
+    var color = opt.color || BLUE, sign = opt.money || '';
     var box = el('div', { class: 'chart', tabindex: '0', role: 'group',
       'aria-label': title + ', month by month. Use the left and right arrow keys to hear each month. The same numbers are in the table below.' });
     var tip = el('div', { class: 'tip', role: 'status', hidden: '' });
@@ -117,8 +126,8 @@
     function draw() {
       var W = Math.max(220, Math.floor(box.clientWidth) || (opt.small ? 320 : 720)), narrow = W < 480;
       var Ht = opt.small ? 180 : narrow ? 210 : 260;
-      var m = { l: 46, r: 16, t: 16, b: 44 }, n = rows.length;
       var ax = axis(Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })), opt.small ? 2 : 4);
+      var m = { l: gutter(sign + fmt(ax.top)), r: 16, t: 16, b: 44 }, n = rows.length;
       var bars = !!opt.bars, band = (W - m.l - m.r) / Math.max(n, 1);
       var x = bars ? function (i) { return m.l + (i + 0.5) * band; }
                    : function (i) { return m.l + (n > 1 ? i * (W - m.l - m.r) / (n - 1) : 0); };
@@ -128,7 +137,7 @@
 
       for (v = 0; v <= ax.top; v += ax.step) {
         s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? BASE : GRID, 'stroke-width': 1 }));
-        s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, fmt(v)));
+        s.appendChild(svg('text', { x: m.l - 10, y: y(v) + 4, 'text-anchor': 'end', fill: SOFT, 'font-size': 13, class: 'tick' }, sign + fmt(v)));
       }
       // Month names under the line; every second or third when they would crowd. The year sits under the first month of each year shown.
       var gap = bars ? band : n > 1 ? (W - m.l - m.r) / (n - 1) : 1, byYear = opt.years && n > 15;
@@ -200,7 +209,7 @@
         geo.dot.setAttribute('cx', px); geo.dot.setAttribute('cy', py); geo.dot.setAttribute('visibility', 'visible');
       }
       while (tip.firstChild) { tip.removeChild(tip.firstChild); }
-      tip.appendChild(el('strong', null, fmt(r[key]) + ' ' + (r[key] === 1 && opt.one ? opt.one : unit)));
+      tip.appendChild(el('strong', null, sign + fmt(r[key]) + ' ' + (r[key] === 1 && opt.one ? opt.one : unit)));
       tip.appendChild(el('span', null, r.name + ' ' + r.y));
       tip.removeAttribute('hidden');
       var half = (tip.offsetWidth || 150) / 2;
@@ -218,6 +227,8 @@
   // out a month kind by kind; the same numbers are in the table under the chart.
   function stackChart(rows, segs, unit, title, opt) {
     opt = opt || {};
+    // Its own copy of the rows: each stacked chart keeps its month totals on them, and a section can have two.
+    rows = rows.map(function (r) { var c = {}; Object.keys(r).forEach(function (k) { c[k] = r[k]; }); return c; });
     rows.forEach(function (r) {
       var sum = 0, any = false;
       segs.forEach(function (g) { if (r[g.key] !== null) { sum += r[g.key]; any = true; } });
@@ -230,8 +241,8 @@
 
     function draw() {
       var W = Math.max(220, Math.floor(box.clientWidth) || 320), Ht = 180;
-      var m = { l: 46, r: 16, t: 16, b: 44 }, n = rows.length;
       var ax = axis(Math.max.apply(null, rows.map(function (r) { return r._sum || 0; })), 2);
+      var m = { l: gutter(fmt(ax.top)), r: 16, t: 16, b: 44 }, n = rows.length;
       var band = (W - m.l - m.r) / Math.max(n, 1);
       var x = function (i) { return m.l + (i + 0.5) * band; };
       var y = function (v) { return m.t + (Ht - m.t - m.b) * (1 - v / ax.top); };
@@ -311,7 +322,7 @@
         el('thead', null, el('tr', null, [el('th', { scope: 'col' }, 'Month')].concat(cols.map(function (c) { return el('th', { scope: 'col' }, c.label); })))),
         el('tbody', null, shown.map(function (r) {
           return el('tr', null, [el('th', { scope: 'row' }, r.full)].concat(cols.map(function (c) {
-            return el('td', null, r[c.key] === null ? 'No number' : fmt(r[c.key]));
+            return el('td', null, r[c.key] === null ? 'No number' : (c.money || '') + fmt(r[c.key]));
           })));
         }))
       ];
@@ -475,6 +486,117 @@
         { key: 'screened', label: 'Spam and hang-ups' }, { key: 'after_hours', label: 'Outside business hours' }
       ], 'AI Receptionist calls by month'),
       el('p', { class: 'small-text' }, 'Each call is sorted automatically from what was said. Times are your local time.')
+    ]);
+  }
+
+  // Local Services Ads: the leads each month by kind, what Google charged, what a lead cost, and the calls answered.
+  // `all` holds only the months since the ads first ran (15 at most). info.sign is the currency sign.
+  function lsaSection(all, info) {
+    all.forEach(function (r) {
+      var paid = r.leads;
+      r.total = paid === null ? null : paid + (r.free || 0);
+      r.each = paid > 0 && r.cost !== null ? r.cost / paid : null;                       // no leads that month: no cost per lead
+      r.missed = r.calls !== null && r.answered !== null ? Math.max(r.calls - r.answered, 0) : null;
+    });
+    var rows = all.slice(-12), first = rows[0], whole12 = all.length > 12, sign = info.sign;
+    var sum = function (key) { return rows.reduce(function (t, r) { return t + (r[key] || 0); }, 0); };
+    var paid = sum('leads'), free = sum('free'), cost = sum('cost'), calls = sum('calls'), answered = sum('answered');
+    var span = whole12 ? 'In the last 12 months' : 'Since ' + first.name + ' ' + first.y;
+    var leadWord = function (n) { return fmt(n) + (n === 1 ? ' lead' : ' leads'); };
+    var each = paid > 0 ? ', about ' + sign + fmt(cost / paid) + ' each' : '';
+    var headline = free > 0
+      ? span + ': ' + leadWord(paid + free) + '. Google charged for ' + fmt(paid) + ' of them: ' + sign + fmt(cost) + ' in all' + each + '.'
+      : span + ': ' + leadWord(paid) + ' for ' + sign + fmt(cost) + each + '.';
+    var segs = [
+      { key: 'phone', label: 'Phone calls', color: BLUE },
+      { key: 'messages', label: 'Messages', color: TEAL },
+      { key: 'bookings', label: 'Bookings', color: AMBER },
+      { key: 'free', label: 'Not charged', color: SLATE }
+    ].filter(function (g) { return g.key === 'phone' || hasAny(rows, g.key); });
+    var hasCalls = lastWith(rows, 'calls') >= 0 && calls > 0;
+    // Call numbers can start later than the leads (Google keeps call lengths for about a year), so they carry their own "since".
+    var firstCall = rows[rows.findIndex(function (r) { return r.calls !== null; })];
+    var callSpan = firstCall === first ? span : 'Since ' + (firstCall ? firstCall.name + ' ' + firstCall.y : '');
+    var tiles = [
+      el('li', null, [
+        el('h3', null, 'What Google charged each month'),
+        lineChart(rows, 'cost', 'charged by Google', 'What Google charged each month for your Local Services Ads', { small: true, bars: true, money: sign })
+      ]),
+      lastWith(rows, 'each') >= 0 ? el('li', null, [
+        el('h3', null, 'What a lead cost'),
+        lineChart(rows, 'each', 'a lead', 'What a lead cost each month', { small: true, money: sign }),
+        el('p', null, 'What Google charged that month, divided by the leads it charged for.')
+      ]) : null,
+      hasCalls ? el('li', null, [
+        el('h3', null, 'Calls from your ads'),
+        stackChart(rows, [{ key: 'answered', label: 'Answered', color: TEAL }, { key: 'missed', label: 'Missed or under 30 seconds', color: AMBER }], 'calls', 'Calls from your Local Services Ads', { one: 'call' }),
+        el('p', null, callSpan + ': you answered ' + fmt(answered) + ' of ' + fmt(calls) + (calls === 1 ? ' call.' : ' calls.') + (answered < calls ? ' A caller who gets no answer often tries the next business on the list.' : ''))
+      ]) : null
+    ].filter(Boolean);
+    return el('section', { class: 'card', id: 'lsa', style: 'gap:18px' }, [
+      el('div', { class: 'sec-head' }, el('div', null, [
+        el('h2', { style: 'font-size:22px' }, 'Your Local Services Ads'),
+        el('p', { class: 'muted' }, 'Your ads at the very top of Google, where you pay for each lead, not each click.')
+      ])),
+      el('p', { class: 'strong' }, headline),
+      el('div', { class: 'rec-main' }, [
+        el('h3', null, 'Leads each month'),
+        badge(compare(all, 'total')),
+        stackChart(rows, segs, 'leads', 'Leads from your Local Services Ads', { one: 'lead' }),
+        el('p', { class: 'muted' }, compareLine(compare(all, 'total'), 'leads', 'lead'))
+      ]),
+      el('ul', { class: 'tiles stats' + (tiles.length === 2 ? ' two' : '') }, tiles),
+      table(rows, [
+        { key: 'total', label: 'Leads' }, { key: 'phone', label: 'Phone calls' }, { key: 'messages', label: 'Messages' },
+        { key: 'bookings', label: 'Bookings' }, { key: 'free', label: 'Not charged' },
+        { key: 'cost', label: 'Charged by Google', money: sign }, { key: 'each', label: 'Cost of a lead', money: sign }
+      ].concat(hasCalls ? [{ key: 'calls', label: 'Calls' }, { key: 'answered', label: 'Calls answered' }] : []), 'Local Services Ads by month'),
+      el('p', { class: 'small-text' }, 'These are Google’s own numbers for your ads. Google only charges for leads it counts as valid.' + (hasCalls ? ' A call counts as answered when it lasted 30 seconds or more.' : ''))
+    ]);
+  }
+
+  // Digital billboard ads (Google display ads, retargeting): how often they were seen, by how many people,
+  // the visits they sent to the website, and what Google charged. `all` starts with the first month they ran.
+  function billboardSection(all, info) {
+    var rows = all.slice(-12), first = rows[0], whole12 = all.length > 12, sign = info.sign;
+    var sum = function (key) { return rows.reduce(function (t, r) { return t + (r[key] || 0); }, 0); };
+    var seen = sum('seen'), clicks = sum('clicks'), cost = sum('cost');
+    var span = whole12 ? 'In the last 12 months' : 'Since ' + first.name + ' ' + first.y;
+    var tiles = [
+      el('li', null, [
+        el('h3', null, 'Times your ads were seen'),
+        badge(compare(all, 'seen')),
+        lineChart(rows, 'seen', 'times seen', 'Times your billboard ads were seen', { small: true, one: 'time seen' }),
+        el('p', null, compareLine(compare(all, 'seen'), 'times seen', 'time seen'))
+      ]),
+      lastWith(rows, 'reach') >= 0 ? el('li', null, [
+        el('h3', null, 'People who saw them'),
+        lineChart(rows, 'reach', 'people', 'People who saw your billboard ads', { small: true, one: 'person' }),
+        el('p', null, 'Each month is counted on its own, so the same person can be counted in more than one month.')
+      ]) : null,
+      el('li', null, [
+        el('h3', null, 'Visits to your website from the ads'),
+        badge(compare(all, 'clicks')),
+        lineChart(rows, 'clicks', 'visits', 'Visits to your website from your billboard ads', { small: true, one: 'visit' }),
+        el('p', null, compareLine(compare(all, 'clicks'), 'visits', 'visit'))
+      ]),
+      el('li', null, [
+        el('h3', null, 'What Google charged each month'),
+        lineChart(rows, 'cost', 'charged by Google', 'What Google charged each month for your billboard ads', { small: true, bars: true, money: sign })
+      ])
+    ].filter(Boolean);
+    return el('section', { class: 'card', id: 'billboard', style: 'gap:18px' }, [
+      el('div', { class: 'sec-head' }, el('div', null, [
+        el('h2', { style: 'font-size:22px' }, 'Your digital billboard ads'),
+        el('p', { class: 'muted' }, 'Picture ads for your business on other websites and apps. They keep your name in front of people in your area, including people who have already visited your website.')
+      ])),
+      el('p', { class: 'strong' }, span + ': seen ' + fmt(seen) + (seen === 1 ? ' time' : ' times') + ', with ' + fmt(clicks) + (clicks === 1 ? ' visit' : ' visits') + ' to your website, for ' + sign + fmt(cost) + '.'),
+      el('ul', { class: 'tiles stats' + (tiles.length === 4 ? ' two' : '') }, tiles),
+      table(rows, [
+        { key: 'seen', label: 'Times seen' }, { key: 'reach', label: 'People' }, { key: 'clicks', label: 'Website visits' },
+        { key: 'cost', label: 'Charged by Google', money: sign }
+      ], 'Digital billboard ads by month'),
+      el('p', { class: 'small-text' }, 'These are Google’s own numbers for your display ads.')
     ]);
   }
 
@@ -680,7 +802,13 @@
     // The receptionist's months start with their first call: no empty year in front of a service that began in the autumn.
     var rec = H.source(nums, 'receptionist', ['calls', 'leads', 'lead_calls', 'existing', 'other', 'screened', 'after_hours'], 'calls');
     if (rec) { rec = rec.slice(rec.findIndex(function (r) { return r.calls !== null; })); }
-    var hasWeb = !!web, hasGbp = !!gbp, hasRev = !!rev, hasRec = !!rec, any = hasWeb || hasGbp || hasRev || hasRec;
+    // Ads sections, for clients who ran that kind of ad in the last few months. Their months start when the ads did.
+    var lsa = H.source(nums, 'lsa', ['leads', 'phone', 'messages', 'bookings', 'free', 'cost', 'calls', 'answered'], 'leads');
+    if (lsa) { lsa = lsa.slice(lsa.findIndex(function (r) { return r.leads !== null; })); }
+    var bill = H.source(nums, 'retargeting', ['seen', 'reach', 'clicks', 'cost'], 'seen');
+    if (bill) { bill = bill.slice(bill.findIndex(function (r) { return r.seen !== null; })); }
+    var hasWeb = !!web, hasGbp = !!gbp, hasRev = !!rev, hasRec = !!rec, hasLsa = !!lsa, hasBill = !!bill;
+    var any = hasWeb || hasGbp || hasRev || hasRec || hasLsa || hasBill;
     charts = [];
 
     var story = early
@@ -751,11 +879,12 @@
         el('h2', null, 'Getting more spam calls?'),
         el('p', { class: 'muted', style: 'font-size:15px' }, 'That\u2019s normal after a launch. The easier you are for real customers to find, the easier you are for spammers to find too.')
       ]),
-      el('section', { class: 'card small' }, [
+      // Not said to a client whose Local Services Ads are already on this page.
+      hasLsa ? null : el('section', { class: 'card small' }, [
         el('h2', null, 'Need leads right away?'),
         el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads are the fast lane while your foundation builds. For handyman businesses we recommend Google Local Services Ads.')
       ])
-    ];
+    ].filter(Boolean);
     var coming = todo.length
       ? el('div', { class: 'split' }, [
           el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:16px' }, [
@@ -781,6 +910,8 @@
       hasRev ? el('div', { id: 'reviews-more', class: 'rev-more' }) : null,   // two cards, filled by fillReviews once the reviews arrive
       hasRec ? receptionistSection(rec) : null,
       hasRec ? el('div', { id: 'calls-more', class: 'rev-more' }) : null,     // two cards, filled by fillCalls once the leads arrive
+      hasLsa ? lsaSection(lsa, { sign: moneySign(nums.lsa.currency) }) : null,
+      hasBill ? billboardSection(bill, { sign: moneySign(nums.retargeting.currency) }) : null,
       speed, coming, H.footer(name)
     ]), true, name);
 

@@ -33,7 +33,8 @@ const PAGES = [
   { name: 'Project posts', url: '/posts/?k=' + CODE, home: home },
   { name: 'Results (no numbers yet)', url: '/results/?k=' + CODE, home: home, results: { state: 'none' } },
   { name: 'Results (with numbers)', url: '/results/?k=' + CODE, home: home },
-  { name: 'Results (with a receptionist)', url: '/results/?k=' + CODE, home: home, results: Object.assign({}, results, { receptionist: data('receptionist') }) }
+  { name: 'Results (with a receptionist)', url: '/results/?k=' + CODE, home: home, results: Object.assign({}, results, { receptionist: data('receptionist') }) },
+  { name: 'Results (with ads)', url: '/results/?k=' + CODE, home: home, results: Object.assign({}, results, data('ads')) }
 ];
 const SIZES = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 375, height: 740, isMobile: true, hasTouch: true }];
 

@@ -1,0 +1,284 @@
+{
+ "lsa": {
+  "available": true,
+  "currency": "USD",
+  "months": [
+   {
+    "month": "2025-09",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2025-10",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2025-11",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2025-12",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-01",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-02",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-03",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-04",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-05",
+    "leads": null,
+    "phone": null,
+    "messages": null,
+    "bookings": null,
+    "free": null,
+    "cost": null,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-06",
+    "leads": 10,
+    "phone": 7,
+    "messages": 3,
+    "bookings": 0,
+    "free": 2,
+    "cost": 300,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-07",
+    "leads": 12,
+    "phone": 8,
+    "messages": 3,
+    "bookings": 1,
+    "free": 1,
+    "cost": 372,
+    "calls": null,
+    "answered": null
+   },
+   {
+    "month": "2026-08",
+    "leads": 9,
+    "phone": 6,
+    "messages": 3,
+    "bookings": 0,
+    "free": 3,
+    "cost": 261,
+    "calls": 9,
+    "answered": 7
+   },
+   {
+    "month": "2026-09",
+    "leads": 14,
+    "phone": 9,
+    "messages": 4,
+    "bookings": 1,
+    "free": 2,
+    "cost": 434,
+    "calls": 12,
+    "answered": 9
+   },
+   {
+    "month": "2026-10",
+    "leads": 15,
+    "phone": 10,
+    "messages": 4,
+    "bookings": 1,
+    "free": 4,
+    "cost": 480,
+    "calls": 14,
+    "answered": 12
+   },
+   {
+    "month": "2026-11",
+    "leads": 13,
+    "phone": 9,
+    "messages": 3,
+    "bookings": 1,
+    "free": 2,
+    "cost": 403,
+    "calls": 12,
+    "answered": 11
+   }
+  ]
+ },
+ "retargeting": {
+  "available": true,
+  "currency": "USD",
+  "months": [
+   {
+    "month": "2025-09",
+    "seen": 20000,
+    "reach": null,
+    "clicks": 300,
+    "cost": 40
+   },
+   {
+    "month": "2025-10",
+    "seen": 21000,
+    "reach": null,
+    "clicks": 310,
+    "cost": 41
+   },
+   {
+    "month": "2025-11",
+    "seen": 22000,
+    "reach": 8600,
+    "clicks": 320,
+    "cost": 42
+   },
+   {
+    "month": "2025-12",
+    "seen": 23000,
+    "reach": 8900,
+    "clicks": 330,
+    "cost": 43
+   },
+   {
+    "month": "2026-01",
+    "seen": 24000,
+    "reach": 9200,
+    "clicks": 340,
+    "cost": 44
+   },
+   {
+    "month": "2026-02",
+    "seen": 25000,
+    "reach": 9500,
+    "clicks": 350,
+    "cost": 45
+   },
+   {
+    "month": "2026-03",
+    "seen": 26000,
+    "reach": 9800,
+    "clicks": 360,
+    "cost": 46
+   },
+   {
+    "month": "2026-04",
+    "seen": 27000,
+    "reach": 10100,
+    "clicks": 370,
+    "cost": 47
+   },
+   {
+    "month": "2026-05",
+    "seen": 28000,
+    "reach": 10400,
+    "clicks": 380,
+    "cost": 48
+   },
+   {
+    "month": "2026-06",
+    "seen": 29000,
+    "reach": 10700,
+    "clicks": 390,
+    "cost": 49
+   },
+   {
+    "month": "2026-07",
+    "seen": 30000,
+    "reach": 11000,
+    "clicks": 400,
+    "cost": 50
+   },
+   {
+    "month": "2026-08",
+    "seen": 31000,
+    "reach": 11300,
+    "clicks": 410,
+    "cost": 51
+   },
+   {
+    "month": "2026-09",
+    "seen": 32000,
+    "reach": 11600,
+    "clicks": 420,
+    "cost": 52
+   },
+   {
+    "month": "2026-10",
+    "seen": 33000,
+    "reach": 11900,
+    "clicks": 430,
+    "cost": 53
+   },
+   {
+    "month": "2026-11",
+    "seen": 34000,
+    "reach": 12200,
+    "clicks": 440,
+    "cost": 54
+   }
+  ]
+ }
+}
