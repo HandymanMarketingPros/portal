@@ -206,11 +206,33 @@
     return lead + (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% from ' + then + '.';
   }
 
+  // The same comparison in two parts, for a graph on the Results page: a short verdict to sit above the graph
+  // ("Up 64% from last year") and the two numbers behind it to sit below ("Sep to Nov: 659 views. Same months
+  // last year: 402."). The rules match compareText: no percentage from almost nothing, under 5% is "about the same".
+  // verdict is null when there is nothing to compare yet; dir is 'up', 'down' or 'same'.
+  function verdict(c) {
+    if (!c || (c.prev === 0 && c.cur === 0)) { return null; }
+    var dir = c.cur > c.prev ? 'up' : c.cur < c.prev ? 'down' : 'same';
+    if (c.prev < 20 || c.cur >= c.prev * 5) {
+      return { dir: dir, text: dir === 'same' ? 'Same as last year' : (dir === 'up' ? 'Up' : 'Down') + ' from ' + fmt(c.prev) + ' to ' + fmt(c.cur) };
+    }
+    var pct = Math.round((c.cur - c.prev) / c.prev * 100);
+    if (c.cur >= c.prev * 2) { return { dir: 'up', text: String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + ' times last year' }; }
+    if (Math.abs(pct) < 5) { return { dir: 'same', text: 'About the same as last year' }; }
+    return { dir: dir, text: (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% from last year' };
+  }
+  function compareLine(c, unit, one) {
+    if (!c) { return 'We\u2019ll compare with last year once there\u2019s a full year of numbers.'; }
+    var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + (c.cur === 1 && one ? one : unit) + '.';
+    return c.prev === 0 && c.cur === 0 ? lead : lead + ' Same months last year: ' + fmt(c.prev) + '.';
+  }
+
   window.HMP = {
     code: code, el: el, href: href, mail: mail, show: show, message: message, notFound: notFound,
     soon: soon, footer: footer, projectFormUrl: projectFormUrl, locked: locked, go: go, timed: timed,
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT,
     fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText,
+    verdict: verdict, compareLine: compareLine,
     https: https, copyButton: copyButton, rowsOf: rowsOf
   };
 })();

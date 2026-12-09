@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=67118784d1">
+<link rel="stylesheet" href="/assets/portal.css?v=9bb9f2d322">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -22,7 +22,8 @@
   the portal-review-themes function, with quotes checked against the real reviews) and every review, newest first.
   The review list comes from a third call (view=reviews) made after the page is up; if it fails the graphs stay.
   Everything is shown as a 12-month graph, never as one month's number on its own: the message is the long-term
-  trend, not any single month.
+  trend, not any single month. Above each graph a badge gives the verdict (the latest 3 months against the same
+  months last year: "Up 64% from last year"); under it are the two numbers behind that verdict.
   Without numbers (new site, nothing connected, or the numbers call failed) the page is the "first months"
   one: what to expect and what speeds it up.
 
@@ -34,13 +35,13 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=eb2e8a586d"></script>
+<script src="/assets/portal.js?v=5aa3d65622"></script>
 <script>
 (function () {
   'use strict';
 
   var H = window.HMP, el = H.el, soon = H.soon;
-  var fmt = H.fmt, lastWith = H.lastWith, compare = H.compare, compareText = H.compareText;   // shared with Home, in portal.js
+  var fmt = H.fmt, lastWith = H.lastWith, compare = H.compare, verdict = H.verdict, compareLine = H.compareLine;   // shared with Home, in portal.js
   var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
   var SVG = 'http://www.w3.org/2000/svg';
   var BLUE = '#007CC2', DEEP = '#01496F', GREY = '#8A959E', TEAL = '#0E9F7E', AMBER = '#C97A10', SLATE = '#7D8892', INK = '#012939', SOFT = '#555555', GRID = '#E0E4E8', BASE = '#C2CAD1';
@@ -317,6 +318,14 @@
     }
   }
 
+  // The verdict above a graph: which way the latest 3 months went against the same months last year, as a
+  // coloured badge with an arrow. The words carry the meaning; the colour and arrow only make it quick to spot.
+  // Nothing is shown until there is a full year to compare with.
+  function badge(c) {
+    var v = verdict(c);
+    return v ? el('p', { class: 'verdict ' + v.dir }, v.text) : null;
+  }
+
   // ---------- the sections ----------
   function websiteSection(all, early) {
     var rows = all.slice(-12);
@@ -325,8 +334,9 @@
         el('h2', { style: 'font-size:22px' }, 'People who found you by searching'),
         el('p', { class: 'muted' }, 'Visits to your website each month from Google and other search engines, not counting ads. This is the trend that matters most.')
       ])),
-      el('p', { class: 'strong' }, compareText(compare(all, 'organic'), 'visits from search', 'visit from search')),
+      badge(compare(all, 'organic')),
       lineChart(rows, 'organic', 'visits from search', 'Visits from search', { one: 'visit from search' }),
+      el('p', { class: 'muted' }, compareLine(compare(all, 'organic'), 'visits from search', 'visit from search')),
       early ? null : el('p', { class: 'note' }, 'SEO builds slowly. Judge the direction over many months, not any single month.'),
       table(rows, [{ key: 'organic', label: 'From search' }, { key: 'total', label: 'All visits' }], 'Website visits by month'),
       el('p', { class: 'small-text' }, 'We add each new month in the first week of the next one.')
@@ -355,8 +365,9 @@
       el('ul', { class: 'tiles stats' + (tiles.length === 4 ? ' two' : '') }, tiles.map(function (t) {
         return el('li', null, [
           el('h3', null, t.label),
+          badge(compare(all, t.key)),
           lineChart(rows, t.key, t.unit, t.label, { small: true, one: t.one }),
-          el('p', null, compareText(compare(all, t.key), t.unit, t.one))
+          el('p', null, compareLine(compare(all, t.key), t.unit, t.one))
         ]);
       })),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month')
@@ -405,8 +416,9 @@
       el('ul', { class: 'tiles stats two' }, [
         el('li', null, [
           el('h3', null, 'New reviews each month'),
+          badge(compare(all, 'new')),
           lineChart(rows, 'new', 'new reviews', 'New reviews each month', { small: true, one: 'new review', bars: true }),
-          el('p', null, compareText(compare(all, 'new'), 'new reviews', 'new review'))
+          el('p', null, compareLine(compare(all, 'new'), 'new reviews', 'new review'))
         ]),
         hist.length > 1 && last.total !== null ? el('li', null, [
           el('h3', null, 'All your reviews over time'),

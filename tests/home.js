@@ -232,7 +232,7 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     // No month is singled out as a big number: not in a headline, not in a tile, not on the line.
     const visible = () => p.text().replace(/See the numbers.*?(?=We add each new month|Three things)/g, '');
     ok(!p.d.querySelector('.fig-num, .stat-num, .stat') && !/\bin November\b/.test(p.text()) && !Array.from(p.d.querySelectorAll('.chart svg text')).some(x => ['148', '910', '690', '22', '41'].includes(x.textContent)) && !/\b(148|910|690)\b/.test(visible()), 'results: no single month is shown as a number on its own');
-    ok(p.text().includes('Sep to Nov: 440 visits from search. That’s 2.2 times the same months last year (200).') && main(p).previousElementSibling.textContent.startsWith('Sep to Nov: 440 visits from search.'), 'results: the latest 3 months are compared with the same months last year, above the graph');
+    ok(main(p).previousElementSibling.matches('p.verdict.up') && main(p).previousElementSibling.textContent === '2.2 times last year' && main(p).nextElementSibling.textContent === 'Sep to Nov: 440 visits from search. Same months last year: 200.' && !p.text().includes('(200)'), 'results: the verdict on the latest 3 months sits above the graph as a badge, and the two numbers behind it sit under the graph');
     const labels = Array.from(main(p).querySelectorAll('svg text')).map(x => x.textContent);
     ok(['0', '50', '100', '150', '200', 'Dec', '2025', 'Jan', '2026', 'Sep', 'Nov'].every(x => labels.includes(x)) && labels.filter(x => x === '2026').length === 1, 'results: round axis steps, 12 months, the year under the first month of each year');
     const small = Array.from(charts(p)[3].querySelectorAll('svg text')).map(x => x.textContent);
@@ -242,14 +242,14 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(p.text().includes('All visits to your website') && p.d.querySelector('.col-2 .chart') && p.text().includes('so we judge progress by visits from search'), 'results: all visits sit beside, with why they are not the headline');
     const tiles = Array.from(p.d.querySelectorAll('#google-profile .tiles.stats li'));
     ok(tiles.map(li => li.querySelector('h3').textContent).join('|') === 'Times your profile was seen|Calls started from your profile|Clicks to your website' && tiles.every(li => li.querySelector('.chart svg')) && !p.d.querySelector('#google-profile .tiles.stats.two'), 'results: a graph for each Google profile measure, and none for directions at a business nobody drives to');
-    ok(tiles[0].textContent.includes('Sep to Nov: 2,110 views. Up 70% from the same months last year (1,240).') && tables[1].querySelector('thead').textContent === 'MonthTimes seenCalls startedWebsite clicks' && tables[1].querySelector('tbody tr:last-child').textContent === 'Nov 20266902241', 'results: profile numbers compared and tabled');
+    ok(tiles.every(li => li.querySelector('h3 + p.verdict.up + .chart')) && tiles[0].querySelector('.verdict').textContent === 'Up 70% from last year' && tiles[0].lastElementChild.textContent === 'Sep to Nov: 2,110 views. Same months last year: 1,240.' && tables[1].querySelector('thead').textContent === 'MonthTimes seenCalls startedWebsite clicks' && tables[1].querySelector('tbody tr:last-child').textContent === 'Nov 20266902241', 'results: profile numbers compared and tabled');
     ok(!p.d.querySelector('.what-rows') && !p.text().includes('Still to come') && !/[Cc]oming soon/.test(p.d.querySelector('main').textContent.replace('Adding photos here is coming soon', '').replace('Your review link is coming soon', '')) && p.d.querySelectorAll('.tips .card').length === 2 && p.d.querySelectorAll('.tiles.cards li').length === 3, 'results: with everything connected nothing says coming soon, and the two tips stay');
     ok(p.d.querySelector('.private').textContent === 'Private page for Dynamic <b>Co</b>' && !p.d.querySelector('#app b'), 'results: names shown as text');
 
     // Google reviews: new ones each month, and the total over the years. Counts only: never a reviewer's name or words.
     { const rv = p.d.getElementById('reviews'), rc = Array.from(rv.querySelectorAll('.chart'));
       ok(rv.querySelector('h2').textContent === 'Your Google reviews' && rv.querySelector('p.strong').textContent === '4.9 stars from 102 reviews on Google today.' && rc.length === 2 && Array.from(rv.querySelectorAll('h3')).map(h => h.textContent).join('|') === 'New reviews each month|All your reviews over time', 'results: reviews get their own section with two graphs: ' + rv.querySelector('p.strong').textContent);
-      ok(rv.textContent.includes('Sep to Nov: 8 new reviews. Up from 4 in the same months last year.') && rv.textContent.includes('Nov 2025: 76 reviews. Nov 2026: 101.'), 'results: reviews are compared with a year ago in plain words');
+      ok(rv.querySelector('h3 + p.verdict.up').textContent === 'Up from 4 to 8' && rv.textContent.includes('Sep to Nov: 8 new reviews. Same months last year: 4.') && rv.textContent.includes('Nov 2025: 76 reviews. Nov 2026: 101.'), 'results: reviews are compared with a year ago in plain words');
       const years = Array.from(rc[1].querySelectorAll('svg text')).map(t => t.textContent);
       ok(['2022', '2024', '2026'].every(y => years.includes(y)) && !years.some(t => /^[A-Z][a-z]{2}$/.test(t)) && rc[1].querySelector('path[stroke="#007CC2"]'), 'results: the long-term reviews graph is labelled by year: ' + years.join(' '));
       ok(tables[2].querySelector('thead').textContent === 'MonthNew reviewsReviews in all' && tables[2].querySelector('tbody tr:last-child').textContent === 'Nov 20261101' && tables[2].querySelectorAll('tbody tr').length === 12, 'results: review numbers are tabled too: ' + tables[2].querySelector('tbody tr:last-child').textContent);
@@ -465,18 +465,19 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     // bad news is said as plainly as good news
     let n = copy(); n.website.months.slice(-3).forEach(m => { m.organic = 40; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(p.text().includes('Sep to Nov: 120 visits from search. Down 40% from the same months last year (200).'), 'results: a drop is reported as a drop');
+    ok(main(p).previousElementSibling.matches('p.verdict.down') && main(p).previousElementSibling.textContent === 'Down 40% from last year' && p.text().includes('Sep to Nov: 120 visits from search. Same months last year: 200.'), 'results: a drop is reported as a drop');
     n = copy(); n.website.months.slice(-3).forEach((m, i) => { m.organic = [66, 70, 68][i]; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(p.text().includes('Sep to Nov: 204 visits from search. About the same as the same months last year (200).'), 'results: a small change is called about the same');
+    ok(main(p).previousElementSibling.matches('p.verdict.same') && main(p).previousElementSibling.textContent === 'About the same as last year' && p.text().includes('Sep to Nov: 204 visits from search. Same months last year: 200.'), 'results: a small change is called about the same');
     n = copy(); n.google_profile.months.slice(0, 3).forEach((m, i) => { m.seen = [0, 0, 49][i]; m.calls = [0, 0, 1][i]; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(p.text().includes('Sep to Nov: 2,110 views. Up from 49 in the same months last year.') && p.text().includes('Sep to Nov: 62 calls. Up from 1 in the same months last year.') && !/\d times the same months last year \(49\)|%[^.]*\(49\)/.test(p.text()), 'results: growth from almost nothing gets no percentage or multiple');
+    { const said = Array.from(p.d.querySelectorAll('#google-profile .verdict')).map(b => b.textContent);
+      ok(said[0] === 'Up from 49 to 2,110' && said[1] === 'Up from 1 to 62' && !/%|times/.test(said[0] + said[1]) && p.text().includes('Sep to Nov: 2,110 views. Same months last year: 49.') && p.text().includes('Sep to Nov: 62 calls. Same months last year: 1.'), 'results: growth from almost nothing gets no percentage or multiple: ' + said.join(' | ')); }
 
     // less than a full year of numbers: no comparison is invented
     n = copy(); n.website.months.slice(0, 6).forEach(m => { m.organic = null; m.total = null; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(!p.err && main(p).previousElementSibling.textContent === 'We’ll compare with last year once there’s a full year of numbers.' && p.d.querySelectorAll('details.nums table')[0].querySelectorAll('tbody tr').length === 9, 'results: under a year of numbers, no comparison is made up and empty months are not listed');
+    ok(!p.err && !main(p).previousElementSibling.matches('.verdict') && main(p).nextElementSibling.textContent === 'We’ll compare with last year once there’s a full year of numbers.' && p.d.querySelectorAll('details.nums table')[0].querySelectorAll('tbody tr').length === 9, 'results: under a year of numbers, no comparison is made up and empty months are not listed');
 
     // one source connected, the other not: the connected one shows, the other keeps its place in "Still to come"
     n = copy(); n.website.available = false;
@@ -515,7 +516,7 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(!p.err && !p.d.querySelector('#app img') && !p.d.querySelector('#app b') && main(p).querySelector('.tip').textContent === '126 visits from searchAugust 2026' && !p.text().includes('999') && !p.text().includes('2026-13'), 'results: anything that is not a plain number or month is ignored, never shown: ' + main(p).querySelector('.tip').textContent + (p.err ? ' ' + p.err.stack : ''));
     n = copy(); n.website.months.forEach(m => { m.organic = 0; m.total = 0; });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
-    ok(!p.err && p.text().includes('Sep to Nov: 0 visits from search.') && main(p).querySelector('svg path'), 'results: a run of zeros draws without error');
+    ok(!p.err && main(p).nextElementSibling.textContent === 'Sep to Nov: 0 visits from search.' && !main(p).previousElementSibling.matches('.verdict') && main(p).querySelector('svg path'), 'results: a run of zeros draws without error, with no verdict to give');
     n = copy(); n.google_profile.months.forEach((m, i) => { if (i < 14) { m.seen = null; m.calls = null; m.website_clicks = null; m.directions = null; } });
     p = await open('/results/index.html', '/results/', '?k=' + code, both(sam, n));
     ok(!p.err && charts(p)[2].querySelectorAll('svg circle').length === 2 && !charts(p)[2].querySelector('svg path'), 'results: one month of numbers is drawn as a dot, not a line');

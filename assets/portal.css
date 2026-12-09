@@ -223,6 +223,15 @@ h2.out{font-size:22px}
 .tiles.stats{gap:36px 48px}
 .tiles.stats li{gap:10px;border:0;border-radius:0;padding:0}
 .tiles.stats h3{font-size:16px}
+/* results: the verdict badge above a graph. The arrow is drawn here; the words say the same thing. */
+.verdict{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border-radius:999px;padding:4px 14px 4px 12px;font-weight:500;font-size:15px;line-height:1.45}
+.verdict::before{content:"";flex:none}
+.verdict.up{background:#E2F3EC;color:#0A5C45}
+.verdict.up::before{border:5px solid transparent;border-top:0;border-bottom:7px solid currentColor}
+.verdict.down{background:#FCEBD9;color:#7A3E00}
+.verdict.down::before{border:5px solid transparent;border-bottom:0;border-top:7px solid currentColor}
+.verdict.same{background:#EEF1F4;color:#3D4852}
+.verdict.same::before{width:10px;height:2px;border-radius:1px;background:currentColor}
 .trend{display:block;max-width:100%;height:auto;margin:2px 0}
 /* results: what customers say, and the list of every review. Each is a card of its own. */
 .rev-more{display:flex;flex-direction:column;gap:32px}
