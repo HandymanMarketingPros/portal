@@ -34,11 +34,11 @@ const json = (o, status=200) => Promise.resolve({ status, ok: status>=200&&statu
   ok(!r.err, 'no script error' + (r.err ? ': ' + r.err : ''));
   ok(r.calls.length === 1 && r.calls[0].endsWith('?k=' + code), 'one request with the code');
   ok(r.text.includes('Sam, here are your project posts'), 'greeting');
-  ok(r.text.includes('Private page for Sample Handyman Solutions'), 'private page line');
+  ok(r.text.includes('Private portal for Sample Handyman Solutions'), 'private page line');
   ok(r.root.querySelectorAll('.tile').length === 3, '3 tiles when nothing is being written');
   ok(r.root.querySelectorAll('.card .rows')[0].children.length === 7, '7 upcoming rows');
   ok(r.text.includes('Sat, Dec 5') && r.text.includes('Tue, Jan 19'), 'upcoming dates read as the promised day');
-  ok(r.text.includes('You’re set through Jan 19'), 'covered-through note');
+  ok(r.text.includes('You have project posts lined up through Jan 19'), 'covered-through note');
   ok(!r.text.includes('queue is empty'), 'no empty-queue warning');
   ok(r.root.querySelectorAll('.card .rows')[1].children.length === 8, 'published preview of 8');
   ok(r.text.includes('Show all 23'), 'show-all button');
@@ -51,15 +51,15 @@ const json = (o, status=200) => Promise.resolve({ status, ok: status>=200&&statu
   ok(!!r.w.document.querySelector('meta[name=robots][content*=noindex]') && !!r.w.document.querySelector('meta[name=referrer]'), 'noindex and no-referrer set');
 
   r = await run('two left', { search: '?k=' + code, respond: () => json({ ...base, upcoming: base.upcoming.slice(0,2), last_scheduled: '2026-12-12', counts: {sent:25,writing:0,published:23,scheduled:2} }) });
-  ok(r.text.includes('After these 2, your queue is empty') && r.text.includes('Send your next projects by Dec 19'), 'two-left warning with send-by date');
+  ok(r.text.includes('These are your last 2 upcoming project posts') && r.text.includes('Send your next projects by Dec 19'), 'two-left warning with send-by date');
 
   r = await run('empty', { search: '?k=' + code, respond: () => json({ ...base, upcoming: [], last_scheduled: null, published: [], counts: {sent:0,writing:0,published:0,scheduled:0} }) });
-  ok(r.text.includes('Your queue is empty') && r.text.includes('Nothing published yet'), 'empty client');
+  ok(r.text.includes('No upcoming project posts') && r.text.includes('Nothing published yet'), 'empty client');
 
   r = await run('writing', { search: '?k=' + code, respond: () => json({ ...base, upcoming: [{date:null,state:'writing',title:null,sent_on:'2026-11-30'}], last_scheduled: null, counts: {sent:24,writing:1,published:23,scheduled:0}, client: {...base.client, posts_per_month: 8} }) });
-  ok(r.text.includes('The project you sent on Nov 30') && r.text.includes('Writing it up') && r.text.includes('Date to come'), 'writing row');
+  ok(r.text.includes('The project you sent on Nov 30') && r.text.includes('Being written') && r.text.includes('Date pending'), 'writing row');
   ok(r.root.querySelectorAll('.tile').length === 4, '4 tiles when one is being written');
-  ok(r.text.includes('We publish 8 a month') && r.text.includes('Send your next projects soon'), 'custom cadence wording');
+  ok(r.text.includes('We publish 8 project posts a month') && r.text.includes('Send your next projects soon'), 'custom cadence wording');
 
   r = await run('no email', { search: '?k=' + code, respond: () => json({ ...base, client: { ...base.client, email: null } }) });
   ok(r.root.querySelector('a.btn').getAttribute('href') === 'https://handymanmarketingpros.com/upload?website=https%3A%2F%2Fsamplehandyman.com%2F', 'no email on file: website only');

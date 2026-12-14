@@ -38,7 +38,7 @@
   function header(active, withMenu, businessName) {
     var bar = el('header', { class: 'bar' + (withMenu ? '' : ' plain') }, el('div', { class: 'bar-in' }, [
       el('a', { class: 'brand', href: href('/') }, 'Handyman Marketing Pros'),
-      el('span', { class: 'private' }, businessName ? 'Private page for ' + businessName : 'Your private page')
+      el('span', { class: 'private' }, businessName ? 'Private portal for ' + businessName : 'Your private portal')
     ]));
     if (withMenu) {
       bar.appendChild(el('nav', { class: 'nav', 'aria-label': 'Your pages' }, PAGES.map(function (p) {
@@ -75,7 +75,7 @@
     return el('footer', { class: 'foot' }, [
       el('p', { class: 'lead' }, ['Questions? Reply to any email from us, or write to ', mail(), '.']),
       el('p', null, 'Rooting for you, the HMP team'),
-      el('p', { class: 'fine' }, 'This page is private to ' + (businessName || 'you') + '. Please don\u2019t share the link.')
+      el('p', { class: 'fine' }, 'This link is intended for ' + (businessName || 'you') + '. Please don\u2019t share it.')
     ]);
   }
   // The project form, pre-filled with this client's email and website.
@@ -105,8 +105,8 @@
 
   // Until a new client has sent in their setup, every other page is locked (the server sends no data for it).
   function locked(active) {
-    message(active, 'Finish your setup first', [
-      'The rest of your portal opens as soon as you sign off your business details. It takes about 10 minutes, in one sitting.'
+    message(active, 'Complete your business setup', [
+      'Your full portal opens once you review and submit your business details. It takes about 10 minutes.'
     ], el('a', { class: 'btn', href: href('/business/') }, 'Go to my setup'), false);
     window.HMP.go(href('/business/'));
   }
@@ -192,17 +192,17 @@
   // Plain English, good news or bad.
   // `unit` is the plural ("calls"); `one` is the singular, for when the count is exactly 1.
   function compareText(c, unit, one) {
-    if (!c) { return 'We’ll compare with last year once there’s a full year of numbers.'; }
+    if (!c) { return 'We’ll compare your results with last year when we have enough data.'; }
     var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + (c.cur === 1 && one ? one : unit) + '. ';
-    var then = 'the same months last year (' + fmt(c.prev) + ')';
+    var then = 'the same period last year (' + fmt(c.prev) + ')';
     if (c.prev === 0 && c.cur === 0) { return lead.trim(); }
     // From almost nothing (a profile or site that was new a year ago), a percentage or "42 times" is noise: just say from what.
     if (c.prev < 20 || c.cur >= c.prev * 5) {
-      return lead + (c.cur > c.prev ? 'Up from ' + fmt(c.prev) : c.cur < c.prev ? 'Down from ' + fmt(c.prev) : 'The same as') + ' in the same months last year.';
+      return lead + (c.cur > c.prev ? 'Up from ' + fmt(c.prev) + ' during the same period last year.' : c.cur < c.prev ? 'Down from ' + fmt(c.prev) + ' during the same period last year.' : 'Unchanged from the same period last year.');
     }
     var pct = Math.round((c.cur - c.prev) / c.prev * 100);
-    if (c.cur >= c.prev * 2) { return lead + 'That’s ' + String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + ' times ' + then + '.'; }
-    if (Math.abs(pct) < 5) { return lead + 'About the same as ' + then + '.'; }
+    if (c.cur >= c.prev * 2) { return lead + 'That’s ' + String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + ' times the total for ' + then + '.'; }
+    if (Math.abs(pct) < 5) { return lead + 'About the same as last year’s total for this period (' + fmt(c.prev) + ').'; }
     return lead + (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% from ' + then + '.';
   }
 
@@ -214,17 +214,17 @@
     if (!c || (c.prev === 0 && c.cur === 0)) { return null; }
     var dir = c.cur > c.prev ? 'up' : c.cur < c.prev ? 'down' : 'same';
     if (c.prev < 20 || c.cur >= c.prev * 5) {
-      return { dir: dir, text: dir === 'same' ? 'Same as last year' : (dir === 'up' ? 'Up' : 'Down') + ' from ' + fmt(c.prev) + ' to ' + fmt(c.cur) };
+      return { dir: dir, text: dir === 'same' ? 'Unchanged year over year' : (dir === 'up' ? 'Up' : 'Down') + ' from ' + fmt(c.prev) + ' to ' + fmt(c.cur) };
     }
     var pct = Math.round((c.cur - c.prev) / c.prev * 100);
-    if (c.cur >= c.prev * 2) { return { dir: 'up', text: String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + ' times last year' }; }
+    if (c.cur >= c.prev * 2) { return { dir: 'up', text: String(Math.round(c.cur / c.prev * 10) / 10).replace(/\.0$/, '') + 'x the same period last year' }; }
     if (Math.abs(pct) < 5) { return { dir: 'same', text: 'About the same as last year' }; }
-    return { dir: dir, text: (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% from last year' };
+    return { dir: dir, text: (pct > 0 ? 'Up ' + pct : 'Down ' + Math.abs(pct)) + '% year over year' };
   }
   function compareLine(c, unit, one) {
-    if (!c) { return 'We\u2019ll compare with last year once there\u2019s a full year of numbers.'; }
+    if (!c) { return 'We\u2019ll compare your results with last year when we have enough data.'; }
     var lead = c.from.label + ' to ' + c.to.label + ': ' + fmt(c.cur) + ' ' + (c.cur === 1 && one ? one : unit) + '.';
-    return c.prev === 0 && c.cur === 0 ? lead : lead + ' Same months last year: ' + fmt(c.prev) + '.';
+    return c.prev === 0 && c.cur === 0 ? lead : lead + ' Same period last year: ' + fmt(c.prev) + '.';
   }
 
   window.HMP = {

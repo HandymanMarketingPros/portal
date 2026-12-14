@@ -330,9 +330,9 @@ input[type=file]{font-size:16px;max-width:100%}
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
-<header class="bar" id="bar"><div class="bar-in"><a class="brand" id="brand" href="/">Handyman Marketing Pros</a><span class="private" id="private">Your private page</span></div><nav class="nav" id="nav" aria-label="Your pages" hidden></nav></header>
+<header class="bar" id="bar"><div class="bar-in"><a class="brand" id="brand" href="/">Handyman Marketing Pros</a><span class="private" id="private">Your private portal</span></div><nav class="nav" id="nav" aria-label="Your pages" hidden></nav></header>
 <div class="wrap"><div id="app" tabindex="-1"></div></div>
-<noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
 
 <script>
 (function(){
@@ -474,11 +474,11 @@ function setup(d){
 
   GAPS=[
     {f:'minFee',q:'Do you charge a minimum for a visit?',opts:['No minimum','$75','$95','$150','More than $150'],ph:'Or type your minimum',prices:true},
-    {f:'moreOf',q:'Which jobs do you wish you got more of? Any you would rather not get?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
+    {f:'moreOf',q:'Which jobs would you like more of? Are there any you’d rather not take?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
     {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
     {f:'license',q:'Your contractor license number, if you have one',ph:'License number',opts:['Not required for my work']},
     {f:'crm',q:'What do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','QuickBooks','Nothing yet'],ph:'Or type what you use',
-     note:'If it can take in new leads, we connect your website to it, so every enquiry lands there without you copying anything over.'}
+     note:'If your software supports incoming leads, we can connect your website to it so new inquiries flow directly into your account without manual entry.'}
   ];
   (F.questions||[]).map(trim).filter(Boolean).slice(0,3).forEach(function(q,i){
     GAPS.push({f:'q'+i,q:toYou(q),ph:'Your answer',asked:q});
@@ -499,17 +499,17 @@ function setup(d){
   var words=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
   META={
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
-    logo:{t:'Your logo',src:'Only you have this one'},
-    services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, your listings, your reviews and our call':'Tap what you do'},
+    logo:{t:'Your logo',src:'Upload a file or use your existing logo'},
+    services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':'Select the services you offer'},
     details:FAQ_ONLY?{t:'Your questions and answers',src:'Drafted for the '+SERVICES_ALL.length+' services on your site'}
       :{t:'Prices, questions and photos',src:MODE==='setup'?'For the '+SERVICES_ALL.length+' services on your site':'One service at a time'},
     area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
     praise:{t:themes.length?'What customers say about you':'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):'Drafted from what we found'},
-    slogan:{t:'Your slogan',src:SLOGANS.length?'Found and drafted for you':'Yours to write'},
+    slogan:{t:'Your slogan',src:SLOGANS.length?'Existing slogan and suggestions':'Write your own or skip this step'},
     about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
     design:{t:'Pick your site design',src:'Shown with your business name'},
-    gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We could not find these anywhere'},
-    common:{t:'Questions every customer asks',src:((d.found||{}).common_faqs||[]).length?'We filled in what we found. Check those, answer the rest':'Tap an answer. Skip any that do not apply'},
+    gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We’d like to confirm these details with you.'},
+    common:{t:'Questions every customer asks',src:((d.found||{}).common_faqs||[]).length?'We’ve filled in what we found. Check those answers and fill in the rest.':'Select an answer. Skip any that don’t apply.'},
     domain:{t:'Your domain',src:'The address people type to reach your site'}
   };
 }
@@ -663,11 +663,11 @@ function summary(id){
     case 'basics':return s.name+' \u00b7 '+s.phone;
     case 'logo':
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
-      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We will set your name in clean type.');
+      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We’ll display your business name in a clean, professional font.');
     case 'services':return s.on.length+' services';
     case 'details':var st=detailStats();
       if(FAQ_ONLY){return st.faqs+' questions for your '+st.n+' services';}
-      return st.n+' services \u00b7 '+st.priced+' with a price \u00b7 '+st.faqs+' questions \u00b7 '+st.photos+' photos';
+      return st.n+' services, '+st.priced+' with a price, '+st.faqs+' questions, '+st.photos+' photos';
     case 'area':var n=s.cities.filter(function(c){return c.on;}).length;return trim(s.primary.split(',')[0])+(n?' plus '+n+' nearby '+(n===1?'town':'towns'):'');
     case 'praise':return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean).join(', ')||'Nothing featured';
     case 'slogan':return sloganText()||'No slogan for now';
@@ -675,7 +675,7 @@ function summary(id){
     case 'design':return s.pick+' design';
     case 'gaps':return gapsAnswered()+' of '+GAPS.length+' answered';
     case 'common':return commonAnswers().length+' of '+COMMON.length+' answered';
-    case 'domain':return s.help?'We will help you choose one':domainName()+(s.registrar&&!s.wrong&&s.name?' at '+s.registrar:'');
+    case 'domain':return s.help?'We’ll help you choose one':domainName()+(s.registrar&&!s.wrong&&s.name?' at '+s.registrar:'');
   }
   return '';
 }
@@ -766,14 +766,14 @@ function bWorkPhotos(){
   var loose=good.filter(function(f){return !f.label;}).length;
   var pulled=good.filter(function(f){return f.source==='website';}).length;
   var h='<div class="card" id="card-photos"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of your work</h2>'
-    +'<p class="src">Optional, and worth it</p></div>'
+    +'<p class="src">Optional but recommended</p></div>'
     +'<p class="lead">'+(pulled
-      ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and matched '+(pulled===1?'it':'them')+' to your services. Fix any we got wrong and remove any that are not your own work. Then add more from your phone.'
-      :'Add a batch of job photos from your phone, then tell us which service each one shows. Real photos of your own work beat stock photos every time.')+'</p>';
+      ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and matched '+(pulled===1?'it':'them')+' to your services. Correct any matches we got wrong and remove photos that aren’t your own work. You can also add more from your phone.'
+      :'Add a batch of job photos from your phone, then match each photo to the service it shows. Real photos help customers see the quality of your work.')+'</p>';
   if(work.length){
     h+='<p class="hint" style="margin:0 0 12px">'
       +(list.length?'You have photos for '+covered+' of your '+list.length+' services.':'')
-      +(loose?' '+loose+(loose===1?' photo still needs':' photos still need')+' a service.':'')+'</p>'
+      +(loose?' '+loose+(loose===1?' photo still needs':' photos still need')+' to be matched to a service.':'')+'</p>'
       +tagTiles(work,list)+'<div style="margin-top:12px">';
   }else{
     h+='<div>';
@@ -791,20 +791,20 @@ function bLogo(){
   var s=state.logo,mine=filesOf('logo');
   if(mine.length){
     var good=mine.filter(function(f){return f.status==='done';}).length;
-    return '<p class="lead">Got it. This is the logo we will build your site around.</p>'
+    return '<p class="lead">Got it! This is the logo we’ll use to design your website.</p>'
       +fileTiles(mine)
       +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Looks right</button>'
       +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
   }
   var hasSite=!!trim(state.basics.site);
-  return '<p class="lead">Your logo sets the colors for your whole site. The original file from whoever designed it is best. A clear photo of your truck or business card works too.</p>'
+  return '<p class="lead">Your logo helps us choose the colors for your website. The original logo file is ideal. A clear photo of your truck or business card works too.</p>'
     +'<div class="actions" style="margin-top:0">'+fileBtn('f-logo-file','Upload my logo','logo','',true,'primary')+'</div>'
     +'<h3 class="sub">No file handy?</h3>'
     +'<div class="opts" role="radiogroup" aria-label="Other logo options">'
     +(hasSite?'<button class="opt" role="radio" aria-checked="'+(s.choice==='site')+'" data-act="logoPick" data-id="logo" data-v="site">Use the one on my current website</button>':'')
-    +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I do not have a logo yet</button>'
+    +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I don’t have a logo yet</button>'
     +'</div>'
-    +(s.choice==='none'?'<p class="hint">No problem. We will set your business name in clean type so your site still looks finished.</p>':'')
+    +(s.choice==='none'?'<p class="hint">No problem. We’ll display your business name in a clean, professional font.</p>':'')
     +(s.choice?'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo">Done</button></div>':'');
 }
 
@@ -818,10 +818,10 @@ function bServices(){
   }).join('');
   var trades=s.on.indexOf('Electrical')>-1||s.on.indexOf('Plumbing')>-1;
   return '<p class="lead">'+(nFound
-      ?'We found evidence of these '+nFound+' services. Tap to remove any you do not want more of, then add the ones we missed.'
+      ?'We found these '+nFound+' services. Remove any you don’t want more leads for, and add any we missed.'
       :'Tap every service you want on your site.')+'</p>'
     +'<div class="chips">'+chips+'</div>'
-    +(trades?'<div class="note"><span>Electrical and plumbing are licensed trades in most places. We will list them as light electrical and light plumbing unless you tell us otherwise.</span>'
+    +(trades?'<div class="note"><span>If you offer electrical or plumbing services, make sure the services you select reflect the work you’re qualified and licensed to do. We’ll list them as light electrical and light plumbing unless you tell us otherwise.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+s.light+'" data-act="light" data-id="services">Minor jobs only</button></div></div>':'')
     +'<div class="actions"><button class="btn primary" data-act="ok" data-id="services"'+(s.on.length?'':' disabled')+'>Looks right</button>'
     +(nFound?'<button class="btn" data-act="svcAll" data-id="services">'+(s.showAll?'Show fewer':'Show every service')+'</button>':'')+'</div>';
@@ -845,11 +845,11 @@ function commonList(){
         }).join('')+'</div>':'')
       +'<label class="lbl" for="f-cq-'+k+'"'+(q.options.length?' style="margin-top:8px"':'')+'><span class="sr">'+esc(q.question)+' Your answer</span>'
       +'<input class="inp" id="f-cq-'+k+'" data-cq="'+k+'" value="'+esc(x.text||'')+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'"></label>'
-      +(x.found?'<p class="cq-found">We found this on your website or listings. Fix it if it is wrong.</p>':'')+'</div>';
+      +(x.found?'<p class="cq-found">We found this on your website or listings. Correct it if it isn’t accurate.</p>':'')+'</div>';
   }).join('')+'</div>';
 }
 function bCommon(){
-  return '<p class="lead">Callers ask these every week, whatever the job. Your answers go on your website and help whoever picks up your phone.</p>'
+  return '<p class="lead">These are common questions customers ask before booking a job. Your answers help us build your website and help whoever answers your phone.</p>'
     +commonList()
     +'<div class="actions"><button class="btn primary" data-act="ok" data-id="common">Done</button></div>'
     +'<p class="hint">Not sure about one? Leave it blank and move on.</p>';
@@ -857,25 +857,25 @@ function bCommon(){
 // Every service's drafted questions on one page, for a client who is only checking their FAQs.
 function bFaqList(){
   var list=svcList(),d=state.details,h='';
-  if(!list.length){return '<p class="lead">We have no services on file for you yet. Email '+mail()+' and we will sort it out.</p>';}
+  if(!list.length){return '<p class="lead">We don’t have any services on file for you yet. Email '+mail()+' and we’ll help you get them added.</p>';}
   if(COMMON.length){
     h+='<h3 class="sub">About your business</h3>'
-      +'<p class="hint" style="margin:0 0 10px">Callers ask these every week, whatever the job. Tap an answer and skip any that do not apply.</p>'+commonList()
+      +'<p class="hint" style="margin:0 0 10px">These are common questions customers ask. Select an answer and skip any that don’t apply.</p>'+commonList()
       +'<h3 class="sub" style="margin-top:28px">About each service</h3>';
   }
-  h+='<p class="lead">Fix any answer that is off, switch off any question you do not want on your site, and add the ones customers really ask.</p>';
+  h+='<p class="lead">Correct any answers that aren’t accurate, turn off questions you don’t want on your website and add any common questions we missed.</p>';
   list.forEach(function(n,k){
     var p=ensure(n);
     h+='<h3 class="sub">'+esc(n)+'</h3>';
     h+=p.faqs.length?'<div class="faqs">'+p.faqs.map(function(f,i){
       var id='f-fq-'+k+'-'+i;
       return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
-        +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="fqToggle" data-id="details" data-v="'+k+':'+i+'">'+(f.on?'On my site':'Left off')+'</button></div>'
+        +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="fqToggle" data-id="details" data-v="'+k+':'+i+'">'+(f.on?'Include on my site':'Leave off my site')+'</button></div>'
         +'<label class="lbl" for="'+id+'"><span class="sr">Answer</span>'
         +'<textarea class="inp faq-a" id="'+id+'" data-fsvc="'+k+'" data-fq="'+i+'">'+esc(f.a)+'</textarea></label></div>';
     }).join('')+'</div>':'<p class="hint" style="margin:0">No questions drafted for this one yet. Add yours below.</p>';
   });
-  h+='<h3 class="sub">Add a question you get asked</h3><div class="faq add">'
+  h+='<h3 class="sub">Add a question customers ask</h3><div class="faq add">'
     +'<label class="lbl" for="f-details-dsvc">Which service is it about?'
     +'<select class="inp" id="f-details-dsvc" data-bind="details.dsvc">'
     +list.map(function(n,k){return '<option value="'+k+'"'+(String(d.dsvc||0)===String(k)?' selected':'')+'>'+esc(n)+'</option>';}).join('')
@@ -886,7 +886,7 @@ function bFaqList(){
     +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
     +'<div><button class="btn slim" data-act="fqAdd" data-id="details">Add question</button></div></div>';
   h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="details">These look right</button></div>'
-    +'<p class="hint">Nothing goes on your site until you send this. To change something later, email us.</p>';
+    +'<p class="hint">We won’t add these FAQs to your website until you’ve approved and submitted them. Need to make a change later? Email us.</p>';
   return h;
 }
 function bDetails(){
@@ -902,7 +902,7 @@ function bDetails(){
         +' data-act="dGo" data-id="details" data-v="'+k+'">'+(k+1)+'. '+esc(n)+(fin?'<span class="sr"> (done)</span>':'')+'</button></li>';
     }).join('')+'</ol><p class="q sr">'+esc(name)+'</p>';
 
-  h+='<h3 class="sub" style="margin-top:16px">Smallest '+esc(low)+' job you take</h3><div class="chips">'
+  h+='<h3 class="sub" style="margin-top:16px">Starting price for '+esc(low)+'</h3><div class="chips">'
     +PRICES.map(function(o){
       return '<button class="chip" aria-pressed="'+(p.min===o)+'" data-act="dPrice" data-id="details" data-v="'+esc(o)+'">'+esc(o)+'</button>';
     }).join('')+'</div>'
@@ -912,10 +912,10 @@ function bDetails(){
 
   h+='<h3 class="sub">Questions customers ask</h3>';
   if(p.faqs.length){
-    h+='<p class="hint" style="margin:0 0 10px">We drafted these for you. Fix any answer that is wrong.</p><div class="faqs">'
+    h+='<p class="hint" style="margin:0 0 10px">We’ve drafted these for you. Review each answer and correct anything that isn’t right.</p><div class="faqs">'
       +p.faqs.map(function(f,k){
         return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
-          +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="dFaq" data-id="details" data-v="'+k+'">'+(f.on?'On my site':'Left off')+'</button></div>'
+          +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="dFaq" data-id="details" data-v="'+k+'">'+(f.on?'Include on my site':'Leave off my site')+'</button></div>'
           +'<label class="lbl" for="f-faq-'+k+'"><span class="sr">Answer</span>'
           +'<textarea class="inp faq-a" id="f-faq-'+k+'" data-dfaq="'+k+'">'+esc(f.a)+'</textarea></label></div>';
       }).join('')+'</div>';
@@ -927,8 +927,8 @@ function bDetails(){
     +'<div><button class="btn slim" data-act="dAddFaq" data-id="details">Add question</button></div></div>';
 
   var mine=filesOf('photo',name),have=(SETUP.have_photos||[]).indexOf(name)>-1;
-  var noPhotos=MODE!=='setup'?'Real photos of your own work beat stock photos every time.'
-    :(have?'We already have photos of this work. Add more if you have better ones.'
+  var noPhotos=MODE!=='setup'?'Real photos of your own work help customers see the quality of what you do.'
+    :(have?'We already have photos for this service. Feel free to add more examples of your work.'
           :'We don\u2019t have any yet. Phone photos are fine, and before-and-after pairs work best.');
   h+='<h3 class="sub">Photos of your '+esc(low)+' work'+(MODE==='setup'&&!have?'':' (optional)')+'</h3>'
     +(mine.length?fileTiles(mine):'<p class="hint" style="margin:0">'+noPhotos+'</p>')
@@ -943,12 +943,12 @@ function bDetails(){
   var nx=nextUnfinished(i);
   h+='<div class="actions">'
     +(nx===-1?'<button class="btn primary" data-act="ok" data-id="details">Done with services</button>'
-             :'<button class="btn primary" data-act="dNext" data-id="details">Done with '+esc(low)+'. Next: '+esc(list[nx])+'</button>')
+             :'<button class="btn primary" data-act="dNext" data-id="details">'+esc(name)+' complete. Next: '+esc(list[nx])+'</button>')
     +'</div>'
-    +'<p class="hint">Tap Done when a service looks right and it gets a check mark. Do them in any order by tapping a name at the top. '
-    +'A price helps, but you can leave it blank. '
-    +(p.faqs.length?'The questions are ready to go as they are, and photos are optional.':'Questions and photos are optional.')
-    +' Nothing is sent until you finish the whole page.</p>';
+    +'<p class="hint">Tap Done after reviewing a service. You can complete services in any order by selecting a name at the top. '
+    +'Starting prices are helpful but optional. '
+    +(p.faqs.length?'Check the drafted answers for accuracy, and add photos if you have them.':'Questions and photos are optional.')
+    +' Submit the full page when you’re ready for our team to use your details.</p>';
   return h;
 }
 
@@ -1003,7 +1003,7 @@ function bAbout(){
       +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Save</button></div>';
   }
   var paras=s.text.split(/\n\s*\n/).map(function(p){return '<p style="margin-bottom:10px">'+esc(p)+'</p>';}).join('');
-  return '<p class="lead quiet">We wrote this from what we found. It goes on your About page.</p>'
+  return '<p class="lead quiet">We drafted your story from what we found. Review it before we add it to your About page.</p>'
     +paras
     +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Sounds like me</button>'
     +'<button class="btn" data-act="edit" data-id="about">Fix it</button></div>';
@@ -1052,12 +1052,12 @@ function bGaps(){
   }
   if(q.note){h+='<div class="note"><span>'+esc(q.note)+'</span></div>';}
   if(q.prices){
-    h+='<div class="note"><span>Some owners would rather talk price on the phone. Your call.</span>'
+    h+='<div class="note"><span>Prefer to discuss pricing over the phone? You can choose to keep prices off your website.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+g.hidePrices+'" data-act="hidePrices" data-id="gaps">Keep prices off my site</button></div></div>';
   }
   if(q.file){
     var mine=filesOf('insurance');
-    h+='<div class="note"><span>'+(mine.length?'Thanks. We will take the coverage amount from your certificate.':'Easier: snap a photo of your insurance certificate and add it here.')+'</span>'
+    h+='<div class="note"><span>'+(mine.length?'Thanks! We’ll use the coverage amount from your certificate.':'You can also take a photo of your insurance certificate and upload it here.')+'</span>'
       +(mine.length?fileTiles(mine):'')
       +'<div>'+fileBtn('f-gaps-coi',mine.length?'Add another photo':'Add a photo','insurance','',false)+'</div></div>';
   }
@@ -1075,14 +1075,14 @@ function bDomain(){
   if(s.name&&!s.wrong&&!s.help){
     return '<dl class="facts"><div><dt>Domain</dt><dd>'+esc(s.name)+'</dd></div>'
       +(trim(s.registrar)?'<div><dt>Registered at</dt><dd>'+esc(s.registrar)+'</dd></div>':'')+'</dl>'
-      +'<div class="note"><span>We will email you the steps to connect it'+(trim(s.registrar)?' at '+esc(s.registrar):'')+'. Your current site stays up until the new one launches.</span></div>'
-      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">That is my domain</button>'
-      +'<button class="btn" data-act="domWrong" data-id="domain">Not right</button></div>';
+      +'<div class="note"><span>We’ll email you the steps to connect your domain'+(trim(s.registrar)?' at '+esc(s.registrar):'')+'. Your current site will stay up until the new one launches.</span></div>'
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">That’s my domain</button>'
+      +'<button class="btn" data-act="domWrong" data-id="domain">Change domain</button></div>';
   }
   return (s.help
       ?'<label class="lbl" for="f-domain-wanted">Any names you have in mind?'
         +'<input class="inp" id="f-domain-wanted" data-bind="domain.wanted" value="'+esc(s.wanted)+'" placeholder="Leave blank and we will suggest a few"></label>'
-      :'<label class="lbl" for="f-domain-fix">'+(s.name?'What is the right domain?':'What domain should your new site use?')
+      :'<label class="lbl" for="f-domain-fix">'+(s.name?'What’s the correct domain?':'What domain should your new website use?')
         +'<input class="inp" id="f-domain-fix" data-bind="domain.fix" value="'+esc(s.fix)+'" placeholder="yourbusiness.com" inputmode="url"></label>')
     +'<div class="chips" style="margin-top:10px"><button class="chip" aria-pressed="'+s.help+'" data-act="domHelp" data-id="domain">I need help choosing one</button></div>'
     +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
@@ -1105,7 +1105,7 @@ function menu(on){
   if(!on){nav.setAttribute('hidden','');nav.innerHTML='';bar.className='bar';return;}
   nav.innerHTML=MENU.map(function(m){
     if(on==='locked'&&m[1]!=='/business/'){
-      return '<span class="locked" aria-disabled="true" title="Opens when you send your setup">'+LOCK+m[0]+'<span class="sr"> (locked until you send your setup)</span></span>';
+      return '<span class="locked" aria-disabled="true" title="Opens when you submit your business details">'+LOCK+m[0]+'<span class="sr"> (locked until you submit your business details)</span></span>';
     }
     return '<a href="'+esc(portalHref(m[1]))+'"'+(m[1]==='/business/'?' aria-current="page"':'')+'>'+m[0]+'</a>';
   }).join('');
@@ -1115,11 +1115,11 @@ function menu(on){
 var TICK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007CC2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 function privateFor(name){
   var p=document.getElementById('private');
-  if(p){p.textContent=name?'Private page for '+name:'Your private page';}
+  if(p){p.textContent=name?'Private portal for '+name:'Your private portal';}
 }
 function footer(name){
   return '<footer class="foot"><p>Rooting for you, the HMP team</p>'
-    +'<p class="fine">This page is private to '+esc(name||'you')+'. Please don\u2019t share the link.</p></footer>';
+    +'<p class="fine">This link is intended for '+esc(name||'you')+'. Please don\u2019t share it.</p></footer>';
 }
 function day(iso){
   var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');
@@ -1146,8 +1146,8 @@ function showRecord(d){
   // An existing client who sent a setup page (their FAQs, say) sees just what they sent, not a new client's record.
   if(a.kind==='setup'){
     var sd=a.service_details||{};
-    h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>This is what you sent us'+(when?' on '+when:'')
-      +'. We add it to your site. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
+    h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>These are the details you submitted'+(when?' on '+when:'')
+      +'. We’ll add them to your website. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
     h+=commonCard(a);
     (a.services||[]).forEach(function(n){
       var x=sd[n]||{},qs=(x.faqs||[]).filter(function(f){return f&&trim(f.question);});
@@ -1165,8 +1165,8 @@ function showRecord(d){
     return;
   }
 
-  h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>This is what you signed off'+(when?' on '+when:'')
-    +'. We build your site from it. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
+  h+='<section class="top" aria-label="About this page"><h1>Your business</h1><p>These are the business details you approved'+(when?' on '+when:'')
+    +'. We’ll use them to build your website. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
 
   var addr=[a.mailing_street,[a.mailing_city,a.mailing_state].filter(Boolean).join(', '),a.mailing_zip].filter(Boolean).join(', ');
   h+=card('Basics',facts(row('Name',a.business_name)+row('Owner',trim((a.first_name||'')+' '+(a.last_name||'')))+row('Phone',a.phone)
@@ -1176,10 +1176,10 @@ function showRecord(d){
   var det=a.service_details||{};
   h+=card('What you do',list((a.services||[]).map(function(n){
     var x=det[n]||{},bits=[],nq=(x.faqs||[]).length;
-    if(x.smallest_job){bits.push('Smallest job: '+x.smallest_job);}
+    if(x.smallest_job){bits.push('Starting price: '+x.smallest_job);}
     if(nq){bits.push(plural(nq,'question','questions'));}
     if(x.photos){bits.push(plural(x.photos,'photo','photos'));}
-    return '<li><strong>'+esc(n)+'</strong>'+(bits.length?'<small>'+esc(bits.join(' \u00b7 '))+'</small>':'')+'</li>';
+    return '<li><strong>'+esc(n)+'</strong>'+(bits.length?'<small>'+esc(bits.join(', '))+'</small>':'')+'</li>';
   })));
 
   h+=card('Where you work',facts(row('Home base',a.primary_city_state)+row('Towns',(a.areas||[]).join(', '))+row('On your site',a.service_area_sentence)));
@@ -1199,7 +1199,7 @@ function showRecord(d){
   h+=commonCard(a);
 
   h+=card('Your domain',facts(a.domain?row('Domain',a.domain)+row('Registered at',a.domain_registrar)
-    :row('Domain','We will help you choose one')+row('Your ideas',a.domain_wanted)));
+    :row('Domain','We’ll help you choose one')+row('Your ideas',a.domain_wanted)));
 
   var kinds={logo:'Logo',photo:'Photos',insurance:'Insurance certificate',other:'Other files'},sent={};
   (d.files||[]).forEach(function(f){(sent[f.kind]=sent[f.kind]||[]).push(f.name);});
@@ -1207,8 +1207,8 @@ function showRecord(d){
     return '<li><strong>'+kinds[k]+'</strong><small>'+esc(plural(sent[k].length,'file','files'))+'</small></li>';
   })));
 
-  h+='<section class="card"><div class="rec-top"><h2 class="rec-h">Set yourself up for success</h2><span class="pill">Coming soon</span></div>'
-    +'<p class="hint" style="margin-top:0">Soon this will list the steps that help your marketing most, like adding us to your Google Business Profile or connecting your domain.</p></section>';
+  h+='<section class="card"><div class="rec-top"><h2 class="rec-h">Your next steps</h2></div>'
+    +'<p class="hint" style="margin-top:0">Visit your <a href="'+esc(portalHref('/'))+'">portal home</a> to complete your next steps, including giving us access to your Google Business Profile and connecting your domain.</p></section>';
   h+='</main>'+footer(a.business_name||d.business_name);
   privateFor(a.business_name||d.business_name);
   app.innerHTML=h;
@@ -1218,7 +1218,7 @@ function showNone(d){
   menu(true);
   plain('Your business',[
     '<span class="pill">Coming soon</span>',
-    'Soon this page will show the details we have on file for '+esc(d.business_name||'your business')+': your services, towns, story and logo.',
+    'This page will show the details we have on file for '+esc(d.business_name||'your business')+': your services, service areas, story and logo.',
     'Need something changed in the meantime? Email '+mail()+'.']);
 }
 
@@ -1300,7 +1300,7 @@ function showProfile(d){
     +(str(Br.design)?'<div class="p-tile"><span class="k">Website design</span><span class="big">'+esc(str(Br.design))+'</span>'
       +(site?'<a href="'+esc(site)+'" target="_blank" rel="noopener noreferrer">See your live site</a>':'')+'</div>':'');
   var firstPara=story.split(/\n+/)[0]||'',rest=story.slice(firstPara.length);
-  sec('brand','Your brand','Your brand','How your business looks and sounds everywhere we put it.',
+  sec('brand','Your brand','Your brand','How your business looks and sounds online.',
     (tiles?'<div class="p-tiles">'+tiles+'</div>':'')
     +(apart.length?'<h3 class="p-sub">What sets you apart</h3>'+chips(apart,'soft')
       :str(Br.apart_text)?'<h3 class="p-sub">What sets you apart</h3><p class="p-text">'+esc(str(Br.apart_text))+'</p>':'')
@@ -1313,10 +1313,10 @@ function showProfile(d){
     var who=str(E.name),initials=who.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();
     var firstName=who.split(/\s+/)[0]||'',posts=parseInt(E.posts,10);
     sec('expert','Your expert','The expert behind your work',
-      'Every project post on your website is signed by a real, named expert, usually the owner. A real person behind the work helps homeowners, Google and AI tools trust what they read.',
+      'Each project post on your website is attributed to a real, named expert, usually the business owner. Identifying the person behind the work helps homeowners understand whose experience they’re learning from and gives Google and AI tools more context.',
       '<div class="p-expert">'+(initials?'<div class="p-avatar" aria-hidden="true">'+esc(initials)+'</div>':'')
         +'<div>'+(who?'<h3>'+esc(who)+'</h3>':'')+'<p>'+esc(str(E.bio))+'</p></div></div>'
-      +(list(E.proof).length?'<h3 class="p-sub">What backs it up</h3>'+chips(list(E.proof),'soft'):'')
+      +(list(E.proof).length?'<h3 class="p-sub">Credentials</h3>'+chips(list(E.proof),'soft'):'')
       +(posts>0?'<p class="p-line">'+plural(posts,'project post is','project posts are')+' published under '+(firstName?esc(firstName)+'’s':'your')+' name.</p>':''));
   }
 
@@ -1324,27 +1324,27 @@ function showProfile(d){
   var F=P.faqs||{},drafted=parseInt(F.drafted,10)||0,review=portalHref('/business/')+'#review',banner='';
   var sample=list(F.sample).map(function(t){var p=t.split('|').map(trim);return p.length>=3?{q:p[1],a:p.slice(2).join(' | ')}:null;}).filter(Boolean);
   if(F.state==='drafted'&&drafted){
-    sec('faqs','Your FAQs','Your FAQs','To make it easy, we drafted '+plural(drafted,'question and answer','questions and answers')
-        +' for you from what your website already says. Approve the ones that are right and fix the ones that aren’t.',
+    sec('faqs','Your FAQs','Your FAQs','We’ve drafted '+plural(drafted,'question and answer','questions and answers')
+        +' using information from your website to save you time. Review them, correct anything that isn’t right and approve the rest.',
       (sample.length?'<h3 class="p-sub" style="margin-top:0">A few of them</h3><ul class="p-list qa">'
         +sample.map(function(x){return '<li><b>'+esc(x.q)+'</b><span>'+esc(x.a)+'</span></li>';}).join('')+'</ul>':'')
       +'<div class="actions"><a class="btn primary" style="flex:0 0 auto" href="'+esc(review)+'">Review your drafted FAQs</a></div>',
       drafted+' drafted');
-    banner='<section class="banner" aria-label="To check"><div><span class="tagline">1 thing to check</span>'
-      +'<h2>We drafted '+plural(drafted,'FAQ','FAQs')+' for you</h2><p>Everything else is filled in. About 10 minutes.</p></div>'
+    banner='<section class="banner" aria-label="To review"><div><span class="tagline">1 thing to review</span>'
+      +'<h2>We’ve drafted '+plural(drafted,'FAQ','FAQs')+' for you</h2><p>About 10 minutes. Your other details are filled in.</p></div>'
       +'<a class="btn primary" href="'+esc(review)+'">Review your FAQs</a></section>';
   }else if(F.state==='sent'){
     sec('faqs','Your FAQs','Your FAQs','',
-      '<p class="p-text">'+TICK+' You sent us your FAQs'+(day(F.sent_on)?' on '+day(F.sent_on):'')+'. We add them to your site.</p>');
+      '<p class="p-text">'+TICK+' You submitted your FAQs'+(day(F.sent_on)?' on '+day(F.sent_on):'')+'. We’ll add them to your website.</p>');
   }else if(d.state==='ready'&&d.kind==='setup'){
-    banner='<section class="banner" aria-label="To check"><div><span class="tagline">A few things to check</span>'
-      +'<h2>We did the homework first</h2><p>Check what we drafted and fix anything that’s off.</p></div>'
+    banner='<section class="banner" aria-label="To review"><div><span class="tagline">A few things to review</span>'
+      +'<h2>We’ve filled in what we can for you</h2><p>Review the details we’ve gathered and correct anything that isn’t right.</p></div>'
       +'<a class="btn primary" href="'+esc(review)+'">Open your setup</a></section>';
   }
 
   // Where you're listed online
   var links=(Array.isArray(P.links)?P.links:[]).map(function(l){return l&&https(l.url)&&str(l.name)?{name:str(l.name),url:https(l.url)}:null;}).filter(Boolean);
-  sec('online','Listed online','Where you’re listed online','',
+  sec('online','Online listings','Where you’re listed online','',
     links.length?'<ul class="p-list">'+links.map(function(l){
       var show=bare(l.url);
       return '<li><b>'+esc(l.name)+'</b><a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(show.length>44?show.slice(0,42)+'…':show)+'</a></li>';
@@ -1353,12 +1353,12 @@ function showProfile(d){
   if(!secs.length){showNone(d);return;}
 
   app.innerHTML='<section class="top" aria-label="About this page"><h1>Your business</h1>'
-    +'<p>Everything we know about '+esc(name||'your business')+', in one place. We build your website and your marketing from this page, so the more right it is, the better they work.</p></section>'
+    +'<p>Here’s the information we have on file for '+esc(name||'your business')+'. We use these details to build your website and guide your marketing. Keeping them accurate helps us do better work for you.</p></section>'
     +banner
     +'<div class="prof"><nav class="prof-menu" aria-label="On this page"><span class="lab">On this page</span>'
     +secs.map(function(x){return '<a href="#p-'+x.id+'"><span>'+x.label+'</span>'+(x.flag?'<span class="flag">'+esc(x.flag)+'</span>':'')+'</a>';}).join('')
     +'</nav><main class="prof-main list">'+body
-    +'<p class="hint" style="margin-top:0">Something here wrong or out of date? Reply to any email from us, or write to '+mail()+'.</p>'
+    +'<p class="hint" style="margin-top:0">See something that’s wrong or out of date? Reply to any email from us or write to '+mail()+'.</p>'
     +'</main></div>'+footer(name);
 }
 
@@ -1369,30 +1369,31 @@ function plain(title,lines,extra){
     +lines.map(function(l){return '<p>'+l+'</p>';}).join('')+(extra||'')+'</div>';
 }
 function showNotFound(){
-  plain('This link is not working',['Check that you opened the full link from our email.','If it still does not work, email '+mail()+' and we will send you a new one.']);
+  plain('This link isn’t working',['Check that you opened the full link from our email.','If it still doesn’t work, email '+mail()+' and we’ll send you a new one.']);
 }
 function showError(){
-  plain('We could not load your page',['Check your connection and try again.','If it keeps happening, email '+mail()+'.'],
+  plain('We couldn’t load your page',['Check your connection and try again.','If it keeps happening, email '+mail()+'.'],
     '<div class="actions"><button class="btn primary" data-act="retry">Try again</button></div>');
 }
 function showPreparing(d){
-  plain((d.first_name?d.first_name+', we':'We')+' are doing our homework',[
-    'We are looking up '+esc(d.business_name||'your business')+' so you have less to do. This takes a minute or two.',
-    'Keep this page open. It will load by itself.']);
+  plain((d.first_name?d.first_name+', we':'We')+'’re gathering your business details',[
+    'We’re gathering information about '+esc(d.business_name||'your business')+' to save you time. This usually takes a minute or two.',
+    'Keep this page open. It’ll update automatically.']);
 }
 function showSent(first,business){
   app.innerHTML='<section class="top" aria-label="About this page">'
-    +'<h1>That is everything'+(first?', '+esc(first):'')+'.</h1>'
-    +'<p>Your build team has what it needs'+(business?' for '+esc(business):'')+'.</p></section>'
+    +'<h1>Thanks'+(first?', '+esc(first):'')+'! We’ve received your '+(MODE==='setup'?'details':'business details')+'.</h1>'
+    +'<p>Our website team has what it needs'+(business?' to get started on '+esc(business):' to get started')+'.</p></section>'
     +'<section class="send"><h2>What happens next</h2><ol class="next">'
     +(MODE==='setup'
-      ?'<li><span>'+(FAQ_ONLY?'We add your questions and answers to your site.':'We add your prices, questions and photos to your site.')+'</span></li>'
-        +'<li><span>Nothing changes on your site that you did not sign off.</span></li>'
-      :'<li><span>We build your site using what you signed off.</span></li>'
-        +'<li><span>Your first draft will be ready within 1 to 2 weeks. From there we work with you on changes until you are happy with it.</span></li>'
-        +'<li><span>A few essentials only you can do are waiting on your portal home, like access to your Google Business Profile and your domain. Each takes a few minutes, and they unlock your launch.</span></li>')
+      ?(FAQ_ONLY
+        ?'<li><span>We’ll add your approved questions and answers to your website.</span></li><li><span>We won’t publish any FAQs you haven’t approved.</span></li>'
+        :'<li><span>We’ll add the prices, questions and photos you’ve approved to your website.</span></li><li><span>We won’t publish any of these updates without your approval.</span></li>')
+      :'<li><span>We’ll build your website using the details you’ve approved.</span></li>'
+        +'<li><span>Your first website draft will be ready within 1 to 2 weeks. From there, we’ll work with you on changes until you’re happy with it.</span></li>'
+        +'<li><span>Your portal home shows a few essential steps we need your help with, including access to your Google Business Profile and domain. Each takes a few minutes and helps us prepare for launch.</span></li>')
     +'</ol><p>Need to add or change something? Email '+mail()+'.</p>'
-    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">'+(MODE==='setup'?'Go to your portal':'See your essentials')+'</a></div></section>';
+    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">'+(MODE==='setup'?'Go to your portal':'View essential steps')+'</a></div></section>';
 }
 
 /* ---------- render ---------- */
@@ -1407,15 +1408,15 @@ function render(focusSel){
     +'<section class="top" aria-label="About this page">'
     +(FAQ_ONLY
       ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
-        +'<p>Two questions for each of your services, written from what your site already says. Some will be off, so check them. It takes about 10 minutes.</p>'
+        +'<p>We’ve drafted two questions for each of your services using information from your website. Review the answers and update anything that isn’t accurate. It takes about 10 minutes.</p>'
       :MODE==='setup'
-      ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
-        +'<p>We drafted the questions customers ask for each of your services. Set a starting price for each one, fix any answer that\u2019s wrong and add photos where a service doesn\u2019t have one yet.</p>'
+      ?'<h1>'+(first?esc(first)+', we':'We')+'\u2019ve drafted your service FAQs.</h1>'
+        +'<p>We\u2019ve drafted common questions for each of your services. Set a starting price for each service, review and correct the answers, and add photos for any service that doesn\u2019t have them yet.</p>'
       :D.researched
-      ?'<h1>'+(first?esc(first)+', we':'We')+' did the homework first.</h1>'
-        +'<p>Wherever we could find an answer on your website, in your reviews or from your call with us, we filled it in. Sign off what\u2019s right and fix what isn\u2019t. Set aside about 10 minutes and do it in one sitting.</p>'
+      ?'<h1>'+(first?esc(first)+', we':'We')+'\u2019ve filled in what we can for you.</h1>'
+        +'<p>We\u2019ve filled in what we could from your website, reviews and our call with you. Review your details, update anything that isn\u2019t right and approve each section. Set aside about 10 minutes to complete this.</p>'
       :'<h1>'+(first?esc(first)+', let':'Let')+'\u2019s get your site started.</h1>'
-        +'<p>Work down the list and sign off each card. Set aside about 15 minutes and do it in one sitting.</p>')
+        +'<p>Review each section and approve it when it looks right. Set aside about 15 minutes to complete this.</p>')
     +(foundPhotos&&MODE!=='setup'
       ?'<p class="found-note">We also found '+foundPhotos+(foundPhotos===1?' photo':' photos')+' on your website. '
         +'<button class="link" data-act="toPhotos">See the photos we found</button></p>':'')
@@ -1424,7 +1425,7 @@ function render(focusSel){
   var mins=0;
   ORDER.forEach(function(id){if(state[id].status!=='ok'){mins+=(id==='details'?3:0.6);}});
   // An existing client's progress is counted in services, since that is the whole job.
-  var barN=n,barTotal=total,barLeft=left,barWord='signed off';
+  var barN=n,barTotal=total,barLeft=left,barWord='approved';
   if(MODE==='setup'){
     barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;
   }
@@ -1449,26 +1450,26 @@ function render(focusSel){
   var team=filesOf('photo','Team');
   if(!FAQ_ONLY){
   h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
-    +'<p class="src">Optional, and worth it</p></div>'
-    +'<p class="lead">People hire people. A photo of you by the van does more for trust than any headline we can write.</p>'
+    +'<p class="src">Optional but recommended</p></div>'
+    +'<p class="lead">People hire people. A real photo of you by your work truck or van helps customers put a face to your business.</p>'
     +(team.length?fileTiles(team)+'<div style="margin-top:10px">':'<div>')
     +fileBtn('f-team-photos','Add photos','photo','Team',true)+'</div></div>';
   }
 
   var busy=uploading();
-  h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(FAQ_ONLY?'One step left':MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to sign off'):'Everything is signed off')+'</h2>'
-    +'<p>'+(left?(FAQ_ONLY?'Check the questions above and press \u201cThese look right\u201d. Then this button unlocks.':MODE==='setup'?'Mark each service done and this button unlocks.':'We start once all '+total+' are signed off. Finish the open cards above and this button unlocks.')
-              :(busy?'Your files are still uploading. Give them a moment.':'Send it over and your build team takes it from here.'))+'</p>'
+  h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(FAQ_ONLY?'One step left':MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to approve'):'All sections approved')+'</h2>'
+    +'<p>'+(left?(FAQ_ONLY?'Review the questions above and select \u201cThese look right\u201d to continue.':MODE==='setup'?'Mark each service done to submit your updates.':'We\u2019ll start building your website once all '+total+' sections are approved and submitted. Complete the remaining sections above to continue.')
+              :(busy?'Your files are still uploading. Please wait until they\u2019re finished.':'Send your details to our team and we\u2019ll take it from here.'))+'</p>'
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
-    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':(FAQ_ONLY?'Send my FAQs':'Send to my build team'))+'</button></div>'
-    +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Sending this unlocks the rest of your portal: your project posts, your results and your links.</p>':'')
-    +'<p style="font-size:14.5px">Your answers stay on this device until you send them.</p></section>';
+    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':(FAQ_ONLY?'Send my FAQs':'Send to our team'))+'</button></div>'
+    +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Once you submit your details, you\u2019ll have access to the rest of your portal: project posts, results and useful links.</p>':'')
+    +'<p style="font-size:14.5px">Your progress is saved, so you can return later or continue on another device. Submit your details when you\u2019re ready for us to start.</p></section>';
   h+='</main>';
 
   var doneIds=ORDER.filter(function(id){return state[id].status==='ok';});
   // On an FAQ-only page the full list of what we have lives on Home's checklist, so it is not repeated here.
   var had=FAQ_ONLY?[]:(SETUP.done||[]).map(trim).filter(Boolean);
-  h+='<aside class="side"><div class="side-card"><h2>Already taken care of</h2>'
+  h+='<aside class="side"><div class="side-card"><h2>Sections you\u2019ve approved</h2>'
     +(doneIds.length||had.length
       ?'<ul class="taken">'+had.map(function(t){
           return '<li>'+TICK+'<div><span class="t">'+esc(t)+'</span></div><span></span></li>';
@@ -1476,11 +1477,11 @@ function render(focusSel){
           return '<li class="done" id="card-'+id+'">'+TICK+'<div><span class="t">'+esc(META[id].t)+'</span><p class="sum">'+esc(summary(id))+'</p></div>'
             +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Change '+esc(META[id].t)+'">Change</button></li>';
         }).join('')+'</ul>'
-      :'<p>Nothing yet. Each card you sign off moves here, and you can change it any time before you send.</p>')
+      :'<p>No sections approved yet. Each section you approve will appear here. You can make changes before you submit.</p>')
     +'</div>'
     +'<div class="side-card"><h2>Where your answers go</h2><ul class="bul">'
     +(FAQ_ONLY?'':'<li>Prices go on your pricing page, so homeowners know what to expect before they call. You can keep them off your site if you prefer.</li>')
-    +'<li>Questions and answers go on each service page, where Google and AI tools can read them.</li>'
+    +'<li>FAQs go on your service pages to answer customers\u2019 questions and help Google and AI tools understand your services.</li>'
     +(FAQ_ONLY?'':'<li>Photos replace stock images with your own work.</li>')+'</ul>'
     +'<p>Nothing goes live until you\u2019ve signed it off.</p></div>'
     +'<div class="side-card"><h2>Rather talk it through?</h2><p>Write to '+mail()+' and we\u2019ll help you finish.</p></div>'
@@ -1550,7 +1551,7 @@ function confirmCard(id){
     }
   }
   if(id==='area'){
-    if(!trim(s.primary)){s.editing=true;s.err='Tell us the city you are based in.';save();render('#f-area-primary');return;}
+    if(!trim(s.primary)){s.editing=true;s.err='Tell us the city you’re based in.';save();render('#f-area-primary');return;}
     s.err='';s.draft='';
   }
   if(id==='slogan'&&s.pick===-1&&!trim(s.own)){s.pick=SLOGANS.length?0:-2;}
@@ -1579,10 +1580,10 @@ function selFor(b){
 /* ---------- uploads ---------- */
 
 function uploadMessage(codeText){
-  if(codeText==='file_type'){return 'We cannot take that kind of file';}
-  if(codeText==='file_too_large'){return 'Over 25 MB';}
+  if(codeText==='file_type'){return 'This file type isn’t supported.';}
+  if(codeText==='file_too_large'){return 'File is over 25 MB.';}
   if(codeText==='too_many_files'){return 'Too many files. Email us the rest.';}
-  return 'Did not upload. Try again.';
+  return 'Upload failed. Try again.';
 }
 function uploadOne(kind,label,file){
   var item={id:null,kind:kind,label:label||'',name:file.name,status:'up',err:'',url:'',source:''};
@@ -1674,7 +1675,7 @@ function send(){
     window.scrollTo(0,0);
   }).catch(function(){
     sending=false;
-    sendError='That did not send. Check your connection and try again. Your answers are still here.';
+    sendError='That didn’t send. Check your connection and try again. Your answers are still here.';
     render('[data-act="send"]');
   });
 }

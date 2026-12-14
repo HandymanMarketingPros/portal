@@ -27,7 +27,7 @@ html,body{margin:0;background:#F5F7FA}
 </head>
 <body>
 <div id="hmp-portal"></div>
-<noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on to show your project posts.</p></noscript>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to view your project posts.</p></noscript>
 <script>
 (function () {
   'use strict';
@@ -217,7 +217,7 @@ html,body{margin:0;background:#F5F7FA}
     });
     var bar = el('header', { class: 'bar' + (withMenu ? ' has-menu' : '') }, el('div', { class: 'wrap' }, [
       el('a', { class: 'brand', href: portalHref('/') }, 'Handyman Marketing Pros'),
-      el('div', { class: 'private' }, businessName ? 'Private page for ' + businessName : 'Your private page')
+      el('div', { class: 'private' }, businessName ? 'Private portal for ' + businessName : 'Your private portal')
     ]));
     bar.insertBefore(skip, bar.firstChild);
     if (withMenu) {
@@ -247,7 +247,7 @@ html,body{margin:0;background:#F5F7FA}
     var page = shell(null, !!withMenu);
     var box = el('div', { class: 'state', role: 'status' }, [
       el('h1', null, title),
-      el('p', { class: 'lede' }, body)
+      body ? el('p', { class: 'lede' }, body) : null
     ]);
     if (withRetry) {
       var again = el('button', { type: 'button', class: 'btn' }, 'Try again');
@@ -263,11 +263,11 @@ html,body{margin:0;background:#F5F7FA}
   function cadence(perMonth) {
     var n = Number(perMonth) || 4;
     if (n === 4) {
-      return { rule: 'We publish one a week, so extra projects wait their turn.', keep: 'one going out every week', gap: 7 };
+      return { rule: 'We publish one project post a week. Extra projects are added to your publishing queue.', keep: 'a project post going out each week', gap: 7 };
     }
     return {
-      rule: 'We publish ' + n + ' a month, so extra projects wait their turn.',
-      keep: n + ' going out every month',
+      rule: 'We publish ' + n + ' project posts a month. Extra projects are added to your publishing queue.',
+      keep: n + ' project posts going out each month',
       gap: Math.max(1, Math.round(28 / n))
     };
   }
@@ -277,14 +277,14 @@ html,body{margin:0;background:#F5F7FA}
     var n = upcoming.length;
     if (n === 0) {
       return el('div', { class: 'note warn' }, [
-        el('strong', null, 'Your queue is empty.'),
-        el('span', null, 'Nothing is lined up to publish. Share a finished job to get your next post going.')
+        el('strong', null, 'No upcoming project posts'),
+        el('span', null, 'Share a finished job and we’ll get your next project post started.')
       ]);
     }
     if (n <= 2) {
       var sendBy = data.last_scheduled ? addDays(data.last_scheduled, cad.gap) : null;
       return el('div', { class: 'note warn' }, [
-        el('strong', null, n === 1 ? 'After this one, your queue is empty.' : 'After these ' + n + ', your queue is empty.'),
+        el('strong', null, n === 1 ? 'This is your last upcoming project post.' : 'These are your last ' + n + ' upcoming project posts.'),
         el('span', null, sendBy
           ? 'Send your next projects by ' + plainDay(sendBy) + ' to keep ' + cad.keep + '.'
           : 'Send your next projects soon to keep ' + cad.keep + '.')
@@ -292,8 +292,8 @@ html,body{margin:0;background:#F5F7FA}
     }
     if (data.last_scheduled) {
       return el('div', { class: 'note' }, [
-        el('strong', null, 'You’re set through ' + plainDay(data.last_scheduled) + '.'),
-        el('span', null, 'Send more any time and they’ll line up behind these.')
+        el('strong', null, 'You have project posts lined up through ' + plainDay(data.last_scheduled) + '.'),
+        el('span', null, 'Send more any time and we’ll add them to your publishing queue.')
       ]);
     }
     return null;
@@ -303,12 +303,12 @@ html,body{margin:0;background:#F5F7FA}
     var writing = post.state === 'writing';
     var title = post.title || (post.sent_on ? 'The project you sent on ' + plainDay(post.sent_on) : 'Your newest project');
     return el('li', null, [
-      el('span', { class: 'when' }, writing || !post.date ? 'Date to come' : shortDay(post.date)),
+      el('span', { class: 'when' }, writing || !post.date ? 'Date pending' : shortDay(post.date)),
       el('span', { class: 'what' }, [
         el('strong', null, title),
         post.sent_on && post.title ? el('small', null, 'Sent ' + plainDay(post.sent_on)) : null
       ]),
-      el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Writing it up' : 'Scheduled')
+      el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Being written' : 'Scheduled')
     ]);
   }
 
@@ -337,7 +337,7 @@ html,body{margin:0;background:#F5F7FA}
     main.appendChild(el('div', { class: 'intro' }, [
       el('div', { class: 'intro-text' }, [
         el('h1', null, client.first_name ? client.first_name + ', here are your project posts' : 'Your project posts'),
-        el('p', { class: 'lede' }, 'Every finished job you send us becomes a page on your website. Each one shows homeowners, and Google, the work you do and where you do it.')
+        el('p', { class: 'lede' }, 'Every finished job you send us becomes a project post on your website. It shows homeowners what you do and helps Google understand your services and where you work.')
       ]),
       sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job') : null
     ]));
@@ -357,7 +357,7 @@ html,body{margin:0;background:#F5F7FA}
     var comingUp = el('section', { class: 'card', 'aria-labelledby': 'hmp-up' }, [
       el('div', null, [
         el('h2', { id: 'hmp-up' }, 'Coming up'),
-        el('p', { class: 'muted' }, cad.rule + ' Nothing you send gets lost.')
+        el('p', { class: 'muted' }, cad.rule)
       ])
     ]);
     if (upcoming.length) {
@@ -400,25 +400,25 @@ html,body{margin:0;background:#F5F7FA}
           el('strong', null, 'You send photos and a few words'),
           el('span', { class: 'muted' }, 'From your phone, right after the job.')])]),
         el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '2'), el('div', null, [
-          el('strong', null, 'We write it up'),
-          el('span', { class: 'muted' }, 'The problem, what you did, the service and the town, written so Google understands it.')])]),
+          el('strong', null, 'We write your project post'),
+          el('span', { class: 'muted' }, 'We cover the problem, your solution, the service and the location so homeowners and Google can understand your work.')])]),
         el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '3'), el('div', null, [
-          el('strong', null, 'It goes live'),
-          el('span', { class: 'muted' }, 'On your website, and on your Google Business Profile when we manage it.')])])
+          el('strong', null, 'We publish it'),
+          el('span', { class: 'muted' }, 'On your website and on your Google Business Profile when we manage it.')])])
       ])
     ]);
     var good = el('section', { class: 'card small', 'aria-labelledby': 'hmp-good' }, [
       el('h2', { id: 'hmp-good' }, 'What makes a good project'),
       el('ul', { class: 'bullets' }, [
         el('li', null, 'A before photo and an after photo'),
-        el('li', null, 'What the problem was and what you did about it'),
+        el('li', null, 'The problem and how you solved it'),
         el('li', null, 'The town or neighborhood'),
         el('li', null, 'The customer’s review, if they left one')
       ])
     ]);
     var why = el('section', { class: 'card small', 'aria-labelledby': 'hmp-why' }, [
       el('h2', { id: 'hmp-why' }, 'Why it matters'),
-      el('p', { class: 'muted' }, 'Each post is one more page telling Google you do this kind of work in this town. They add up over time, and they’re the one thing on your site only you can supply.')
+      el('p', { class: 'muted' }, 'Project posts help homeowners see the quality of your work and help Google understand the services you offer and the areas you serve. They build on each other over time. Your real job details are what make them valuable, and we need your input to create them.')
     ]);
 
     main.appendChild(el('div', { class: 'cols' }, [
@@ -428,7 +428,8 @@ html,body{margin:0;background:#F5F7FA}
 
     main.appendChild(el('footer', { class: 'foot' }, [
       supportLine('Questions?'),
-      el('small', null, 'This page is private' + (client.business_name ? ' to ' + client.business_name : '') + '. Please don’t share the link.')
+      el('p', null, 'Rooting for you, the HMP team'),
+      el('small', null, 'This link is intended for ' + (client.business_name || 'you') + '. Please don’t share it.')
     ]));
 
     show(page);
@@ -441,12 +442,12 @@ html,body{margin:0;background:#F5F7FA}
     try { code = new URLSearchParams(window.location.search).get('k') || ''; } catch (e) { code = ''; }
 
     if (!/^[a-f0-9]{64}$/.test(code)) {
-      showState('This link isn’t working', 'Your private link looks incomplete. Open it again from the email we sent you, or ask us for a fresh one.', false);
+      showState('This link isn’t working', 'Check that you opened the full link from our email. If it still doesn’t work, email ' + SUPPORT_EMAIL + ' and we’ll send you a new one.', false);
       return;
     }
 
     linkCode = code;
-    showState('Loading your project posts…', 'One moment.', false);
+    showState('Loading your project posts…', '', false);
 
     // Give up after 20 seconds, so a stalled connection ends in "Try again" instead of loading forever.
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -462,25 +463,25 @@ html,body{margin:0;background:#F5F7FA}
       })
       .then(function (data) {
         if (!data || data.notFound) {
-          showState('This link isn’t working', 'It may have been replaced with a newer one. Ask us for your current link and we’ll send it over.', false);
+          showState('This link isn’t working', 'It may have been replaced with a newer one. Email ' + SUPPORT_EMAIL + ' and we’ll send you the current link.', false);
           return;
         }
         if (data.state === 'locked') {
           // A new client's portal stays locked until they send in their setup.
-          showState('Finish your setup first', 'Your project posts open as soon as you sign off your business details. It takes about 10 minutes, in one sitting.', false, false,
+          showState('Complete your business setup', 'Your project posts will be available once you review and submit your business details. It takes about 10 minutes.', false, false,
             { href: portalHref('/business/'), label: 'Go to my setup' });
           try { window.location.replace(portalHref('/business/')); } catch (e) { /* the button above still works */ }
           return;
         }
         if (data.state === 'not_yet') {
-          showState('Project posts open soon', 'Once your site is underway, this is where you send us finished jobs and see when each one is posted.', false, true);
+          showState('Project posts are coming soon', 'Once your site is underway, you can share finished jobs here and see when each one is published.', false, true);
           return;
         }
         render(data);
       })
       .catch(function () {
         if (timer) { window.clearTimeout(timer); }
-        showState('We couldn’t load your page', 'Something on our side didn’t answer. Your posts are safe; please try again in a minute.', true);
+        showState('We couldn’t load your page', 'Please try again in a minute. If it keeps happening, email ' + SUPPORT_EMAIL + '.', true);
       });
   }
 

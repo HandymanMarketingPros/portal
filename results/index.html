@@ -37,8 +37,8 @@
 </head>
 <body>
 <div id="app"></div>
-<noscript><p style="font-family:Arial,sans-serif;padding:24px">This page needs JavaScript turned on.</p></noscript>
-<script src="/assets/portal.js?v=5aa3d65622"></script>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
+<script src="/assets/portal.js?v=531dead75d"></script>
 <script>
 (function () {
   'use strict';
@@ -322,7 +322,7 @@
         el('thead', null, el('tr', null, [el('th', { scope: 'col' }, 'Month')].concat(cols.map(function (c) { return el('th', { scope: 'col' }, c.label); })))),
         el('tbody', null, shown.map(function (r) {
           return el('tr', null, [el('th', { scope: 'row' }, r.full)].concat(cols.map(function (c) {
-            return el('td', null, r[c.key] === null ? 'No number' : (c.money || '') + fmt(r[c.key]));
+            return el('td', null, r[c.key] === null ? 'No data' : (c.money || '') + fmt(r[c.key]));
           })));
         }))
       ];
@@ -342,20 +342,20 @@
     var rows = all.slice(-12);
     var chartCard = el('section', { class: 'card', style: 'flex:3 1 440px;min-width:0;gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
-        el('h2', { style: 'font-size:22px' }, 'People who found you by searching'),
-        el('p', { class: 'muted' }, 'Visits to your website each month from Google and other search engines, not counting ads. This is the trend that matters most.')
+        el('h2', { style: 'font-size:22px' }, 'Website visits from search'),
+        el('p', { class: 'muted' }, 'Monthly website visits from Google and other search engines, excluding paid ads. This is the trend that matters most.')
       ])),
       badge(compare(all, 'organic')),
       lineChart(rows, 'organic', 'visits from search', 'Visits from search', { one: 'visit from search' }),
       el('p', { class: 'muted' }, compareLine(compare(all, 'organic'), 'visits from search', 'visit from search')),
-      early ? null : el('p', { class: 'note' }, 'SEO builds slowly. Judge the direction over many months, not any single month.'),
+      early ? null : el('p', { class: 'note' }, 'SEO builds over time. Look at the trend across several months, not just one.'),
       table(rows, [{ key: 'organic', label: 'From search' }, { key: 'total', label: 'All visits' }], 'Website visits by month'),
       el('p', { class: 'small-text' }, 'We add each new month in the first week of the next one.')
     ]);
     var allCard = el('section', { class: 'card small', style: 'gap:12px' }, [
       el('h2', null, 'All visits to your website'),
-      lastWith(rows, 'total') < 0 ? null : lineChart(rows, 'total', 'visits in all', 'All visits to your website', { small: true, color: GREY, one: 'visit in all' }),
-      el('p', { class: 'muted', style: 'font-size:15px' }, 'This counts everyone: ads, people who typed your address, links from other sites, and some automated traffic. It swings a lot from month to month, so we judge progress by visits from search.')
+      lastWith(rows, 'total') < 0 ? null : lineChart(rows, 'total', 'total visits', 'All visits to your website', { small: true, color: GREY, one: 'total visit' }),
+      el('p', { class: 'muted', style: 'font-size:15px' }, 'This includes visits from ads, people who enter your website address, links from other websites, and some automated traffic. Total visits can fluctuate quite a bit, so we focus on visits from search when measuring SEO progress.')
     ]);
     return el('div', { class: 'split' }, [chartCard, el('div', { class: 'col-2' }, allCard)]);
   }
@@ -363,7 +363,7 @@
   function profileSection(all) {
     var rows = all.slice(-12);
     var tiles = [
-      { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views', one: 'view' },
+      { key: 'seen', label: 'Google Business Profile views', col: 'Times seen', unit: 'views', one: 'view' },
       { key: 'calls', label: 'Calls started from your profile', col: 'Calls started', unit: 'calls', one: 'call' },
       { key: 'website_clicks', label: 'Clicks to your website', col: 'Website clicks', unit: 'clicks', one: 'click' },
       { key: 'directions', label: 'Requests for directions', col: 'Directions', unit: 'requests', one: 'request' }
@@ -392,7 +392,7 @@
     if (info.recent === 0) {
       return el('div', { class: 'note pace nudge' }, [
         el('p', null, [el('strong', null, 'No new reviews in the last three months.'),
-          ' Recent reviews help people choose you. Ask your next few happy customers' + (info.review || info.reviewForm ? ', and make it easy with your review link.' : ' at the end of the job.')]),
+          ' Recent reviews help homeowners choose you. Ask customers for a review at the end of each job' + (info.review || info.reviewForm ? ' and make it easy with your review link.' : '.')]),
         info.review || info.reviewForm ? el('div', { class: 'tile-actions' }, [
           info.reviewForm ? el('a', { class: 'btn btn-quiet', href: info.reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Add to the review request automation') : null,
           info.review ? H.copyButton(info.review) : null
@@ -400,8 +400,8 @@
       ]);
     }
     if (info.recent >= 13) {
-      return el('div', { class: 'note pace good' }, el('p', null, [el('strong', null, 'Keep up the great work.'),
-        ' ' + fmt(info.recent) + ' new reviews in the last three months. That\u2019s at least one a week.']));
+      return el('div', { class: 'note pace good' }, el('p', null, [el('strong', null, 'Keep up the great work!'),
+        ' ' + fmt(info.recent) + ' new reviews in the last three months, an average of at least one a week.']));
     }
     return null;
   }
@@ -416,7 +416,7 @@
     rows.forEach(function (r) { var t = totals[r.y + '-' + r.m]; r.total = t === undefined ? null : t; });
     var last = hist.length ? hist[hist.length - 1] : null, yearAgo = hist.length > 12 ? hist[hist.length - 13] : null;
     var standing = info.rating !== null && info.count !== null && info.count > 0
-      ? info.rating.toFixed(1) + ' stars from ' + fmt(info.count) + (info.count === 1 ? ' review' : ' reviews') + ' on Google today.' : null;
+      ? info.rating.toFixed(1) + ' stars from ' + fmt(info.count) + (info.count === 1 ? ' Google review.' : ' Google reviews.') : null;
     return el('section', { class: 'card', id: 'reviews', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your Google reviews'),
@@ -432,14 +432,14 @@
           el('p', null, compareLine(compare(all, 'new'), 'new reviews', 'new review'))
         ]),
         hist.length > 1 && last.total !== null ? el('li', null, [
-          el('h3', null, 'All your reviews over time'),
-          lineChart(hist, 'total', 'reviews in all', 'All your reviews over time', { small: true, years: true, one: 'review in all' }),
+          el('h3', null, 'Total reviews over time'),
+          lineChart(hist, 'total', 'total reviews', 'Total reviews over time', { small: true, years: true, one: 'total review' }),
           yearAgo && yearAgo.total !== null
             ? el('p', null, yearAgo.full + ': ' + fmt(yearAgo.total) + (yearAgo.total === 1 ? ' review. ' : ' reviews. ') + last.full + ': ' + fmt(last.total) + '.')
             : null
         ]) : null
       ]),
-      table(rows, [{ key: 'new', label: 'New reviews' }, { key: 'total', label: 'Reviews in all' }], 'Google reviews by month')
+      table(rows, [{ key: 'new', label: 'New reviews' }, { key: 'total', label: 'Total reviews' }], 'Google reviews by month')
     ]);
   }
 
@@ -459,7 +459,7 @@
     return el('section', { class: 'card', id: 'receptionist', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your AI Receptionist'),
-        el('p', { class: 'muted' }, 'Every call your receptionist answered, and the leads it took down for you.')
+        el('p', { class: 'muted' }, 'See the calls your AI Receptionist answered and the leads it captured for you.')
       ])),
       el('p', { class: 'strong' }, span + ': ' + fmt(leads) + (leads === 1 ? ' lead' : ' leads') + ' from ' + fmt(calls) + (calls === 1 ? ' call answered.' : ' calls answered.')),
       el('div', { class: 'rec-main' }, [
@@ -469,23 +469,23 @@
       ]),
       el('ul', { class: 'tiles stats two' }, [
         el('li', null, [
-          el('h3', null, 'Calls answered, by kind'),
-          stackChart(rows, segs, 'calls answered', 'Calls answered, by kind', { one: 'call answered' })
+          el('h3', null, 'Calls answered by type'),
+          stackChart(rows, segs, 'calls answered', 'Calls answered by type', { one: 'call answered' })
         ]),
         el('li', null, [
-          el('h3', null, 'Answered outside business hours'),
-          lineChart(rows, 'after_hours', 'calls outside business hours', 'Calls answered outside business hours', { small: true, one: 'call outside business hours', bars: true }),
+          el('h3', null, 'Calls outside standard business hours'),
+          lineChart(rows, 'after_hours', 'calls outside standard business hours', 'Calls outside standard business hours', { small: true, one: 'call outside standard business hours', bars: true }),
           el('p', null, real > 0
-            ? span + ': ' + fmt(after) + ' of ' + fmt(real) + ' real callers rang outside Monday to Friday, 9am to 5pm. Spam and hang-ups are not counted.'
-            : 'Real callers who rang outside Monday to Friday, 9am to 5pm.')
+            ? span + ': ' + fmt(after) + ' of ' + fmt(real) + ' callers contacted you outside Monday through Friday, 9 AM to 5 PM. Spam and hang-ups aren’t counted.'
+            : 'Calls outside Monday through Friday, 9 AM to 5 PM, excluding spam and hang-ups.')
         ])
       ]),
       table(rows, [
         { key: 'leads', label: 'Leads' }, { key: 'calls', label: 'Calls answered' }, { key: 'lead_calls', label: 'About a job' },
         { key: 'existing', label: 'Existing customers' }, { key: 'other', label: 'Other callers' },
-        { key: 'screened', label: 'Spam and hang-ups' }, { key: 'after_hours', label: 'Outside business hours' }
+        { key: 'screened', label: 'Spam and hang-ups' }, { key: 'after_hours', label: 'Outside standard business hours' }
       ], 'AI Receptionist calls by month'),
-      el('p', { class: 'small-text' }, 'Each call is sorted automatically from what was said. Times are your local time.')
+      el('p', { class: 'small-text' }, 'Calls are categorized automatically based on the conversation. Times are shown in your local time.')
     ]);
   }
 
@@ -503,10 +503,10 @@
     var paid = sum('leads'), free = sum('free'), cost = sum('cost'), calls = sum('calls'), answered = sum('answered');
     var span = whole12 ? 'In the last 12 months' : 'Since ' + first.name + ' ' + first.y;
     var leadWord = function (n) { return fmt(n) + (n === 1 ? ' lead' : ' leads'); };
-    var each = paid > 0 ? ', about ' + sign + fmt(cost / paid) + ' each' : '';
+    var each = paid > 0 ? ' Average cost per ' + (free > 0 ? 'charged ' : '') + 'lead: ' + sign + fmt(cost / paid) + '.' : '';
     var headline = free > 0
-      ? span + ': ' + leadWord(paid + free) + '. Google charged for ' + fmt(paid) + ' of them: ' + sign + fmt(cost) + ' in all' + each + '.'
-      : span + ': ' + leadWord(paid) + ' for ' + sign + fmt(cost) + each + '.';
+      ? span + ': ' + leadWord(paid + free) + ', ' + fmt(paid) + ' of them charged by Google. Total spend: ' + sign + fmt(cost) + '.' + each
+      : span + ': ' + leadWord(paid) + '. Total spend: ' + sign + fmt(cost) + '.' + each;
     var segs = [
       { key: 'phone', label: 'Phone calls', color: BLUE },
       { key: 'messages', label: 'Messages', color: TEAL },
@@ -519,24 +519,24 @@
     var callSpan = firstCall === first ? span : 'Since ' + (firstCall ? firstCall.name + ' ' + firstCall.y : '');
     var tiles = [
       el('li', null, [
-        el('h3', null, 'What Google charged each month'),
-        lineChart(rows, 'cost', 'charged by Google', 'What Google charged each month for your Local Services Ads', { small: true, bars: true, money: sign })
+        el('h3', null, 'Monthly ad spend'),
+        lineChart(rows, 'cost', 'charged by Google', 'Monthly ad spend for your Local Services Ads', { small: true, bars: true, money: sign })
       ]),
       lastWith(rows, 'each') >= 0 ? el('li', null, [
-        el('h3', null, 'What a lead cost'),
-        lineChart(rows, 'each', 'a lead', 'What a lead cost each month', { small: true, money: sign }),
-        el('p', null, 'What Google charged that month, divided by the leads it charged for.')
+        el('h3', null, 'Average cost per charged lead'),
+        lineChart(rows, 'each', 'per charged lead', 'Average cost per charged lead each month', { small: true, money: sign }),
+        el('p', null, 'Monthly ad spend divided by the number of leads Google charged for.')
       ]) : null,
       hasCalls ? el('li', null, [
         el('h3', null, 'Calls from your ads'),
-        stackChart(rows, [{ key: 'answered', label: 'Answered', color: TEAL }, { key: 'missed', label: 'Missed or under 30 seconds', color: AMBER }], 'calls', 'Calls from your Local Services Ads', { one: 'call' }),
-        el('p', null, callSpan + ': you answered ' + fmt(answered) + ' of ' + fmt(calls) + (calls === 1 ? ' call.' : ' calls.') + (answered < calls ? ' A caller who gets no answer often tries the next business on the list.' : ''))
+        stackChart(rows, [{ key: 'answered', label: '30 seconds or longer', color: TEAL }, { key: 'missed', label: 'Under 30 seconds or missed', color: AMBER }], 'calls', 'Calls from your Local Services Ads', { one: 'call' }),
+        el('p', null, callSpan + ': ' + fmt(answered) + ' of ' + fmt(calls) + (calls === 1 ? ' call lasted' : ' calls lasted') + ' at least 30 seconds.' + (answered < calls ? ' A caller who gets no answer often tries the next business on the list.' : ''))
       ]) : null
     ].filter(Boolean);
     return el('section', { class: 'card', id: 'lsa', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your Local Services Ads'),
-        el('p', { class: 'muted' }, 'Your ads at the very top of Google, where you pay for each lead, not each click.')
+        el('p', { class: 'muted' }, 'Local Services Ads can show your business near the top of Google. You pay for leads, not clicks.')
       ])),
       el('p', { class: 'strong' }, headline),
       el('div', { class: 'rec-main' }, [
@@ -549,9 +549,9 @@
       table(rows, [
         { key: 'total', label: 'Leads' }, { key: 'phone', label: 'Phone calls' }, { key: 'messages', label: 'Messages' },
         { key: 'bookings', label: 'Bookings' }, { key: 'free', label: 'Not charged' },
-        { key: 'cost', label: 'Charged by Google', money: sign }, { key: 'each', label: 'Cost of a lead', money: sign }
-      ].concat(hasCalls ? [{ key: 'calls', label: 'Calls' }, { key: 'answered', label: 'Calls answered' }] : []), 'Local Services Ads by month'),
-      el('p', { class: 'small-text' }, 'These are Google’s own numbers for your ads. Google only charges for leads it counts as valid.' + (hasCalls ? ' A call counts as answered when it lasted 30 seconds or more.' : ''))
+        { key: 'cost', label: 'Ad spend', money: sign }, { key: 'each', label: 'Average cost per charged lead', money: sign }
+      ].concat(hasCalls ? [{ key: 'calls', label: 'Calls' }, { key: 'answered', label: 'Calls lasting 30+ seconds' }] : []), 'Local Services Ads by month'),
+      el('p', { class: 'small-text' }, 'These numbers come from Google. Google charges for leads it considers valid.' + (hasCalls ? ' For this report, a call lasting 30 seconds or more is counted as answered.' : ''))
     ]);
   }
 
@@ -564,13 +564,13 @@
     var span = whole12 ? 'In the last 12 months' : 'Since ' + first.name + ' ' + first.y;
     var tiles = [
       el('li', null, [
-        el('h3', null, 'Times your ads were seen'),
+        el('h3', null, 'Ad impressions'),
         badge(compare(all, 'seen')),
-        lineChart(rows, 'seen', 'times seen', 'Times your billboard ads were seen', { small: true, one: 'time seen' }),
-        el('p', null, compareLine(compare(all, 'seen'), 'times seen', 'time seen'))
+        lineChart(rows, 'seen', 'times shown', 'Impressions of your billboard ads', { small: true, one: 'time shown' }),
+        el('p', null, compareLine(compare(all, 'seen'), 'times shown', 'time shown'))
       ]),
       lastWith(rows, 'reach') >= 0 ? el('li', null, [
-        el('h3', null, 'People who saw them'),
+        el('h3', null, 'People reached'),
         lineChart(rows, 'reach', 'people', 'People who saw your billboard ads', { small: true, one: 'person' }),
         el('p', null, 'Each month is counted on its own, so the same person can be counted in more than one month.')
       ]) : null,
@@ -581,20 +581,20 @@
         el('p', null, compareLine(compare(all, 'clicks'), 'visits', 'visit'))
       ]),
       el('li', null, [
-        el('h3', null, 'What Google charged each month'),
-        lineChart(rows, 'cost', 'charged by Google', 'What Google charged each month for your billboard ads', { small: true, bars: true, money: sign })
+        el('h3', null, 'Monthly ad spend'),
+        lineChart(rows, 'cost', 'charged by Google', 'Monthly ad spend for your billboard ads', { small: true, bars: true, money: sign })
       ])
     ].filter(Boolean);
     return el('section', { class: 'card', id: 'billboard', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your digital billboard ads'),
-        el('p', { class: 'muted' }, 'Picture ads for your business on other websites and apps. They keep your name in front of people in your area, including people who have already visited your website.')
+        el('p', { class: 'muted' }, 'Image ads for your business that appear on other websites and apps. They help keep your business in front of people in your area, including past visitors to your website.')
       ])),
-      el('p', { class: 'strong' }, span + ': seen ' + fmt(seen) + (seen === 1 ? ' time' : ' times') + ', with ' + fmt(clicks) + (clicks === 1 ? ' visit' : ' visits') + ' to your website, for ' + sign + fmt(cost) + '.'),
+      el('p', { class: 'strong' }, span + ': ' + fmt(seen) + (seen === 1 ? ' ad impression, ' : ' ad impressions, ') + fmt(clicks) + (clicks === 1 ? ' website visit' : ' website visits') + ' and ' + sign + fmt(cost) + ' in ad spend.'),
       el('ul', { class: 'tiles stats' + (tiles.length === 4 ? ' two' : '') }, tiles),
       table(rows, [
-        { key: 'seen', label: 'Times seen' }, { key: 'reach', label: 'People' }, { key: 'clicks', label: 'Website visits' },
-        { key: 'cost', label: 'Charged by Google', money: sign }
+        { key: 'seen', label: 'Impressions' }, { key: 'reach', label: 'People reached' }, { key: 'clicks', label: 'Website visits' },
+        { key: 'cost', label: 'Ad spend', money: sign }
       ], 'Digital billboard ads by month'),
       el('p', { class: 'small-text' }, 'These are Google’s own numbers for your display ads.')
     ]);
@@ -643,11 +643,11 @@
       ]),
       pointList(themes, 'h3'),
       improve.length ? el('div', { class: 'said-sub' }, [
-        el('h3', null, 'Worth a look'),
-        el('p', { class: 'muted' }, 'Things more than one customer brought up.'),
+        el('h3', null, 'Areas for improvement'),
+        el('p', { class: 'muted' }, 'Feedback that came up in more than one review.'),
         pointList(improve, 'h4', 'improve')
       ]) : null,
-      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your reviews' : '') + (when ? ' on ' + when : '') + '. The quotes are your customers’ own words.')
+      el('p', { class: 'small-text' }, 'AI summary of ' + (read ? fmt(read) + ' of your reviews' : 'your reviews') + (when ? ', generated on ' + when : '') + '. Quotes are your customers’ own words.')
     ]);
   }
   // A long piece of text shows its opening lines with "Read more".
@@ -663,7 +663,7 @@
   function reviewList(list) {
     var shown = 5;
     var ul = el('ul', { class: 'rev-list' }), foot = el('div', { class: 'hub-foot' });
-    function body(v) { return v.text ? clipped(v.text) : [el('p', { class: 'muted' }, 'A rating with no words.')]; }
+    function body(v) { return v.text ? clipped(v.text) : [el('p', { class: 'muted' }, 'Rating only')]; }
     function item(v) {
       return el('li', null, [
         el('div', { class: 'top' }, [
@@ -735,7 +735,7 @@
           el('span', { class: 'small-text' }, (t.count >= 5 ? 'About ' : '') + fmt(t.count) + (t.count === 1 ? ' call' : ' calls'))
         ]);
       })),
-      el('p', { class: 'small-text' }, 'Summarized automatically' + (read ? ' from ' + fmt(read) + ' of your calls' : '') + (when ? ' on ' + when : '') + '. A call about two jobs counts for both.')
+      el('p', { class: 'small-text' }, 'AI summary of ' + (read ? fmt(read) + ' of your calls' : 'your calls') + (when ? ', generated on ' + when : '') + '. A call about two types of work counts toward both.')
     ]);
   }
   // Calls about a job, newest first: five to start, ten more at a time.
@@ -748,7 +748,7 @@
           el('strong', null, v.name || 'A caller'),
           v.date ? el('span', { class: 'small-text' }, v.date) : null,
           v.hot ? el('span', { class: 'pill hot' }, 'Hot lead') : null,
-          v.after ? el('span', { class: 'pill' }, 'Outside business hours') : null
+          v.after ? el('span', { class: 'pill' }, 'Outside standard business hours') : null
         ])
       ].concat(v.text ? clipped(v.text) : [el('p', { class: 'muted' }, 'No summary for this call.')]));
     }
@@ -765,7 +765,7 @@
     return el('section', { class: 'card rev' }, [
       el('div', { class: 'said-head' }, [
         el('h2', { style: 'font-size:22px' }, 'Recent leads'),
-        el('p', { class: 'muted' }, 'Calls about a job, newest first, with what the caller asked for. Names are as the caller gave them.')
+        el('p', { class: 'muted' }, 'Calls about a job, newest first, with a summary of what each caller requested. Names are provided by the callers.')
       ]),
       ul, foot
     ]);
@@ -813,10 +813,10 @@
 
     var story = early
       ? el('section', { class: 'card navy' }, [
-          el('h2', { style: 'font-size:22px' }, 'SEO is a marathon, not a sprint'),
-          el('p', null, 'Google needs time to read your new site, work out who you are and what you do, and decide which searches you belong in. A new site starts at the bottom and works its way up. That takes at least 3 to 6 months.'),
-          any ? el('p', null, 'So the numbers below are early days. Judge them over many months, not any one of them.')
-              : el('p', null, 'So there are no numbers to judge yet, and we won’t pretend otherwise. Your trend lines will appear here as the months add up.')
+          el('h2', { style: 'font-size:22px' }, 'SEO takes time'),
+          el('p', null, 'Google needs time to discover your new website, understand your services and service areas, and determine where to show it in search results. SEO typically takes several months to build momentum. Give it at least 3 to 6 months before drawing conclusions.'),
+          any ? el('p', null, 'These are early results. Focus on the trend over several months rather than any single month.')
+              : el('p', null, 'It’s too early to draw conclusions. You’ll see your results here as we collect more monthly data.')
         ])
       : any ? null
       : el('section', { class: 'card navy' }, [
@@ -836,19 +836,19 @@
 
     var speed = el('section', { class: 'sec' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
-        el('h2', { class: 'out' }, 'Three things that speed it up'),
-        el('p', { class: 'muted' }, 'All three are in your hands. We handle everything after that.')
+        el('h2', { class: 'out' }, 'Three ways to get more out of your marketing'),
+        el('p', { class: 'muted' }, 'Here’s where your involvement makes a difference. We’ll take it from there.')
       ]),
       el('ul', { class: 'tiles cards' }, [
         el('li', null, [
           el('h3', null, 'Project posts'),
-          el('p', null, 'Each finished job you send becomes a new page on your site.' + (sent ? ' You’ve sent ' + sent + ' so far.' : '')),
+          el('p', null, 'Every finished job you send us becomes a project post on your website.' + (sent ? ' You’ve submitted ' + sent + ' so far.' : '')),
           form ? el('a', { class: 'more end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job')
                : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
         ]),
         el('li', null, [
           el('h3', null, 'Reviews'),
-          el('p', null, 'Get reviews on your Google profile and reply to them. Ask at the end of every job.' + (review ? ' Text or email this link to a happy customer.' : '')),
+          el('p', null, 'Ask customers for a Google review at the end of every job and reply to their reviews.' + (review ? ' Text or email your review link to make it easy for them.' : '')),
           review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
           // The same review link (and, with a marketing hub, the same "send it for me" page) as on Home.
           review || reviewForm
@@ -860,7 +860,7 @@
         ]),
         el('li', null, [
           el('h3', null, 'Photos'),
-          el('p', null, 'Showing the people behind the business brings more calls. Real photos of your own work beat stock photos every time.'),
+          el('p', null, 'Show customers who they’re hiring and the quality of your work. Real photos of you, your team and your projects help build trust.'),
           (b.state === 'todo' || b.state === 'preparing' || b.state === 'setup')
             ? el('a', { class: 'more end', href: H.href('/business/') }, 'Add photos')
             : el('span', { class: 'pill soon end' }, 'Adding photos here is coming soon')
@@ -872,17 +872,17 @@
     var todo = [
       hasWeb ? null : el('li', null, [el('span', null, 'People who found your website through Google search'), el('span', null, 'The number that matters most over time.')]),
       hasGbp ? null : el('li', null, [el('span', null, 'Activity on your Google profile'), el('span', null, 'How often it\u2019s seen, and the calls and website clicks that come from it. Starts once you add us to your profile.')]),
-      hasRev ? null : el('li', null, [el('span', null, 'Your reviews'), el('span', null, 'New ones each month, your rating, and what customers keep praising.')])
+      hasRev ? null : el('li', null, [el('span', null, 'Your reviews'), el('span', null, 'New reviews each month, your rating and common themes in customer feedback.')])
     ].filter(Boolean);
     var tips = [
       el('section', { class: 'card small' }, [
         el('h2', null, 'Getting more spam calls?'),
-        el('p', { class: 'muted', style: 'font-size:15px' }, 'That\u2019s normal after a launch. The easier you are for real customers to find, the easier you are for spammers to find too.')
+        el('p', { class: 'muted', style: 'font-size:15px' }, 'Spam calls can increase as your business becomes more visible online. Unfortunately, spammers can find your business just as potential customers can.')
       ]),
       // Not said to a client whose Local Services Ads are already on this page.
       hasLsa ? null : el('section', { class: 'card small' }, [
         el('h2', null, 'Need leads right away?'),
-        el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads are the fast lane while your foundation builds. For handyman businesses we recommend Google Local Services Ads.')
+        el('p', { class: 'muted', style: 'font-size:15px' }, 'Paid ads can help generate leads while your SEO builds. For handyman businesses, we typically recommend Google Local Services Ads.')
       ])
     ].filter(Boolean);
     var coming = todo.length
@@ -898,7 +898,7 @@
     H.show('results', el('main', { class: 'wrap' }, [
       el('div', { class: 'intro' }, [
         el('span', { class: 'eyebrow' }, 'Your results'),
-        el('h1', null, early ? 'Your foundation is going in.' : any ? 'Your numbers, month by month.' : 'Your numbers are on their way here.')
+        el('h1', null, early ? 'We’re building your marketing foundation.' : any ? 'Your numbers, month by month.' : 'Your results will appear here.')
       ]),
       story, retry,
       hasWeb ? websiteSection(web, early) : null,

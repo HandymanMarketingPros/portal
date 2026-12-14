@@ -46,8 +46,8 @@ Project posts and Your business pages carry their own copy of the same styles.
 
 When an order arrives, the HMP Brain looks the business up and saves what it found. Until the client
 sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, the card
-moves to "Already taken care of" in the side column, a progress bar tracks how far they are, and "Send
-to my build team" unlocks when every card is signed off. There is no menu on it, so they finish in one
+moves to "Sections you’ve approved" in the side column, a progress bar tracks how far they are, and "Send
+to our team" unlocks when every card is signed off. There is no menu on it, so they finish in one
 sitting; until they send it, the menu shows the other pages with a padlock. Their answers are saved to
 `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to the private
 `onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos carry the
@@ -122,12 +122,12 @@ under "Then, make it even better".
 - **New clients** get their essentials by themselves the moment they send their sign-off (`portal_steps` works
   them out from their plan). **Existing clients** get one only when the team adds its key to the `need` list
   in their `portal_checklists` row, because we do not record who already gave Ads or domain access.
-- A client's answer is saved in `portal_step_answers` and the step moves to "With us now". Nothing is emailed
+- A client's answer is saved in `portal_step_answers` and the step moves to "With our team". Nothing is emailed
   to anyone. The team sees what is waiting with `select * from portal_steps_waiting;`
 - To tick an essential as really done (answered or not):
   `select portal_step_confirm('google_ads', p_client_id => 62);` or `p_profile_id => '<uuid>'` for a client
   with no client record yet.
-- The verification step ticks itself to "With us now" when a booking on that calendar exists under the
+- The verification step ticks itself to "With our team" when a booking on that calendar exists under the
   client's email (from the GoHighLevel appointments we already sync).
 - A step's extras live on its row: `guide_url` and `guide_label` (a how-to link), `embed_url` (a scheduler on
   link.handymanmarketingpros.com, shown in the page with no outside script), `ask` (a yes-or-no question asked
@@ -154,7 +154,7 @@ under "Then, make it even better".
 - **Add a service or city page** opens the page request form for clients paying $399 a month or more
   for their plan itself: `monthly_fee`, divided by 12 when `billing_cycle` is annual, less $199 when the
   plan includes the AI Receptionist add-on (`client_plan_fee`). For everyone else the tile is greyed
-  out and says "Not included in your current plan".
+  out and says "Available on higher plans".
 
 - **Their marketing hub.** A client with email marketing set up has a hub at `marketing.<their domain>`.
   When it is there, "Ask for a review" gains a "Add to the review request automation" button (`/review-request`) and a
@@ -203,7 +203,7 @@ not any single month. The only numbers in words are the latest 3 months against 
 - **A word on the last three months.** `portal_results_reviews` also returns `last_13_weeks`, the number of
   reviews written in the last 91 days. With none, the reviews card shows a nudge with their review link
   ("Copy link", and "Add to the review request automation" with a marketing hub). With 13 or more (one a week), it says
-  "Keep up the great work." Anything between says nothing.
+  "Keep up the great work!" Anything between says nothing.
 - **Replies.** Each review says "You replied", or offers "Reply now" (to `https://business.google.com/reviews`,
   where a signed-in owner answers reviews; `REPLY_URL` at the top of the page's script). `portal_reviews` sends
   `replied` as true for a review with a reply, false for one from the last 12 months that Google's full list
