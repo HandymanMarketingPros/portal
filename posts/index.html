@@ -81,13 +81,23 @@ html,body{margin:0;background:#F5F7FA}
     'main:focus,.state:focus{outline:none}',
     '.bar{background:#012939}',
     '.bar .wrap{padding-top:18px;padding-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}',
-    '.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF;text-decoration:none}',
+    '.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:20px;color:#FFFFFF;text-decoration:none;overflow-wrap:anywhere}',
     '.brand:hover{color:#FFFFFF}',
     '.bar.has-menu .wrap{padding-bottom:10px}',
     '.menu{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:0 28px}',
     '.menu a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid transparent}',
     '.menu a:hover{color:#FFFFFF}',
     '.menu a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}',
+    '.menu-help{margin-left:auto;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#F7C71E;cursor:pointer}',
+    '.menu-help:hover{color:#FFFFFF}',
+    '.card.help{flex-direction:row;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;border:2px solid #265D84;scroll-margin-top:16px}',
+    '.card.help:focus{outline:none}',
+    '.card.help>div:first-child{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:6px}',
+    '.help-go{display:flex;flex-direction:column;gap:8px;align-items:flex-start}',
+    '.help-go .btn{min-height:48px;font-size:16px;padding:0 28px}',
+    '.note.top{border:1px solid #E0E4E8;background:#FFFFFF;border-left:4px solid #007CC2;border-radius:0 8px 8px 0}',
+    '.note.top.warn{background:#FFF4C7;border-color:#F0DC8A;border-left-color:#C97A10}',
+    '.what small.place{font-size:14px}',
     '.private{font-size:14px;color:#D5E1E8}',
     'main.wrap{padding-top:40px;padding-bottom:56px;display:flex;flex-direction:column;gap:32px}',
     '.intro{display:flex;flex-wrap:wrap;gap:24px 32px;justify-content:space-between;align-items:flex-end}',
@@ -112,7 +122,7 @@ html,body{margin:0;background:#F5F7FA}
     '.muted{color:#555555;font-size:15px}',
     '.rows li{padding:14px 0;border-bottom:1px solid #E0E4E8;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}',
     '.rows li:last-child{border-bottom:0}',
-    '.when{flex:0 0 104px;font-size:14px;color:#555555}',
+    '.when{flex:0 0 150px;font-size:14px;color:#555555}',
     '.what{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}',
     '.what strong{font-weight:500;overflow-wrap:anywhere}',
     '.what small{font-size:13px;color:#555555}',
@@ -134,7 +144,7 @@ html,body{margin:0;background:#F5F7FA}
     '.foot small{font-size:14px}',
     '.state{max-width:560px;margin:0 auto;padding:72px 24px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}',
     '.state h1{font-size:30px}',
-    '@media (max-width:480px){h1{font-size:30px}.card{padding:24px 20px}.when{flex-basis:100%}.menu{gap:0 16px}.menu a{font-size:14px}}'
+    '@media (max-width:480px){h1{font-size:30px}.card{padding:24px 20px}.when{flex-basis:100%}.menu{gap:0 16px}.menu a,.menu-help{font-size:14px}.brand{font-size:18px}}'
   ].join('\n');
 
   /* ---------- small helpers ---------- */
@@ -216,14 +226,20 @@ html,body{margin:0;background:#F5F7FA}
       if (to) { to.setAttribute('tabindex', '-1'); to.focus(); }
     });
     var bar = el('header', { class: 'bar' + (withMenu ? ' has-menu' : '') }, el('div', { class: 'wrap' }, [
-      el('a', { class: 'brand', href: portalHref('/') }, 'Handyman Marketing Pros'),
-      el('div', { class: 'private' }, businessName ? 'Private portal for ' + businessName : 'Your private portal')
+      el('a', { class: 'brand', href: portalHref('/') }, businessName || 'Handyman Marketing Pros'),
+      el('div', { class: 'private' }, businessName ? 'Your private portal, by Handyman Marketing Pros' : 'Your private portal')
     ]));
     bar.insertBefore(skip, bar.firstChild);
     if (withMenu) {
+      // "Get help" is a button, not a "#help" link: inside a shadow root such a link has nothing to land on.
+      var getHelp = el('button', { class: 'menu-help', type: 'button' }, 'Get help');
+      getHelp.addEventListener('click', function () {
+        var to = page.querySelector('#help');
+        if (to) { to.scrollIntoView({ block: 'start' }); to.focus({ preventScroll: true }); }
+      });
       bar.appendChild(el('nav', { class: 'menu', 'aria-label': 'Your portal' }, MENU.map(function (m) {
         return el('a', { href: portalHref(m.path), 'aria-current': m.here ? 'page' : null }, m.label);
-      })));
+      }).concat([getHelp])));
     }
     page.appendChild(bar);
     return page;
@@ -278,7 +294,7 @@ html,body{margin:0;background:#F5F7FA}
     if (n === 0) {
       return el('div', { class: 'note warn' }, [
         el('strong', null, 'No upcoming project posts'),
-        el('span', null, 'Share a finished job and we’ll get your next project post started.')
+        el('span', null, 'Send us a finished job and we’ll get your next project post started.')
       ]);
     }
     if (n <= 2) {
@@ -303,10 +319,10 @@ html,body{margin:0;background:#F5F7FA}
     var writing = post.state === 'writing';
     var title = post.title || (post.sent_on ? 'The project you sent on ' + plainDay(post.sent_on) : 'Your newest project');
     return el('li', null, [
-      el('span', { class: 'when' }, writing || !post.date ? 'Date pending' : shortDay(post.date)),
+      el('span', { class: 'when' }, writing || !post.date ? 'Publish date pending' : 'Publishes ' + shortDay(post.date)),
       el('span', { class: 'what' }, [
         el('strong', null, title),
-        post.sent_on && post.title ? el('small', null, 'Sent ' + plainDay(post.sent_on)) : null
+        post.sent_on && post.title ? el('small', null, 'You sent this ' + plainDay(post.sent_on)) : null
       ]),
       el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Being written' : 'Scheduled')
     ]);
@@ -315,7 +331,7 @@ html,body{margin:0;background:#F5F7FA}
   function publishedRow(post) {
     var url = safeUrl(post.url);
     return el('li', null, [
-      el('span', { class: 'when' }, fullDay(post.date)),
+      el('span', { class: 'when' }, 'Published ' + fullDay(post.date)),
       el('span', { class: 'what' }, el('strong', null, post.title || 'Project post')),
       url ? el('a', { class: 'view', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'View post') : null
     ]);
@@ -339,8 +355,12 @@ html,body{margin:0;background:#F5F7FA}
         el('h1', null, client.first_name ? client.first_name + ', here are your project posts' : 'Your project posts'),
         el('p', { class: 'lede' }, 'Every finished job you send us becomes a project post on your website. It shows homeowners what you do and helps Google understand your services and where you work.')
       ]),
-      sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job') : null
+      sendUrl ? el('a', { class: 'btn', href: sendUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Send a project post') : null
     ]));
+
+    // Where they stand, first: how far ahead their project posts are lined up (or that they are about to run out).
+    var note = queueNote(data, cad);
+    if (note) { note.className += ' top'; main.appendChild(note); }
 
     // Counts
     var tiles = el('ul', { class: 'tiles', 'aria-label': 'Your projects so far' }, [
@@ -363,8 +383,6 @@ html,body{margin:0;background:#F5F7FA}
     if (upcoming.length) {
       comingUp.appendChild(el('ul', { class: 'rows' }, upcoming.map(upcomingRow)));
     }
-    var note = queueNote(data, cad);
-    if (note) { comingUp.appendChild(note); }
 
     // Published
     var publishedCard = el('section', { class: 'card', 'aria-labelledby': 'hmp-pub' }, el('h2', { id: 'hmp-pub' }, 'Published'));
@@ -398,10 +416,10 @@ html,body{margin:0;background:#F5F7FA}
       el('ol', { class: 'steps' }, [
         el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '1'), el('div', null, [
           el('strong', null, 'You send photos and a few words'),
-          el('span', { class: 'muted' }, 'From your phone, right after the job.')])]),
+          el('span', { class: 'muted' }, 'Most clients send a month’s worth in one sitting, from their computer. It takes about 10 to 15 minutes a month.')])]),
         el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '2'), el('div', null, [
-          el('strong', null, 'We write your project post'),
-          el('span', { class: 'muted' }, 'We cover the problem, your solution, the service and the location so homeowners and Google can understand your work.')])]),
+          el('strong', null, 'We write and optimize your project post'),
+          el('span', { class: 'muted' }, 'We don’t just tidy up your notes. Every project goes through our optimization process, so the problem, your solution, the service and the location are written the way Google and AI tools need to match your work to local searches.')])]),
         el('li', null, [el('span', { class: 'num', 'aria-hidden': 'true' }, '3'), el('div', null, [
           el('strong', null, 'We publish it'),
           el('span', { class: 'muted' }, 'On your website and on your Google Business Profile when we manage it.')])])
@@ -426,8 +444,19 @@ html,body{margin:0;background:#F5F7FA}
       el('aside', { class: 'col-side' }, [how, good, why])
     ]));
 
+    // "Get help": the same card as on every other page.
+    main.appendChild(el('section', { class: 'card help', id: 'help', tabindex: '-1' }, [
+      el('div', null, [
+        el('h2', null, 'Have a question? Ask your marketing team.'),
+        el('p', { class: 'muted' }, 'Ask about your project posts, your website or what to do next. A real person on our team will read it and write back.')
+      ]),
+      el('div', { class: 'help-go' }, [
+        el('a', { class: 'btn', href: 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('Question' + (client.business_name ? ' from ' + client.business_name : '')) }, 'Email your marketing team'),
+        el('p', { class: 'muted' }, ['Or write to ', el('a', { href: 'mailto:' + SUPPORT_EMAIL }, SUPPORT_EMAIL), ', or reply to any email from us.'])
+      ])
+    ]));
+
     main.appendChild(el('footer', { class: 'foot' }, [
-      supportLine('Questions?'),
       el('p', null, 'Rooting for you, the HMP team'),
       el('small', null, 'This link is intended for ' + (client.business_name || 'you') + '. Please don’t share it.')
     ]));
@@ -468,13 +497,13 @@ html,body{margin:0;background:#F5F7FA}
         }
         if (data.state === 'locked') {
           // A new client's portal stays locked until they send in their setup.
-          showState('Complete your business setup', 'Your project posts will be available once you review and submit your business details. It takes about 10 minutes.', false, false,
+          showState('Complete your business setup', 'Your project posts will be available once you review and submit your business details. Set aside 20 to 30 minutes.', false, false,
             { href: portalHref('/business/'), label: 'Go to my setup' });
           try { window.location.replace(portalHref('/business/')); } catch (e) { /* the button above still works */ }
           return;
         }
         if (data.state === 'not_yet') {
-          showState('Project posts are coming soon', 'Once your site is underway, you can share finished jobs here and see when each one is published.', false, true);
+          showState('Project posts are coming soon', 'Once your site is underway, you can send us finished jobs here and see when each project post is published.', false, true);
           return;
         }
         render(data);

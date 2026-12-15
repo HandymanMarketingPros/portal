@@ -73,65 +73,90 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 }
 
 (async () => {
+  // A client on a higher plan gets every section, including the questions drafted for each service.
+  const readyPro = () => Object.assign(ready(), { pro: true });
+  const main = q => q.d.querySelector('.cols main.list');
   let posted = null;
   let p = await open({ respond: (u, o) => {
     if (o && o.method === 'POST') { posted = JSON.parse(o.body); return res({ ok: true }); }
-    return res(ready());
+    return res(readyPro());
   } });
   ok(!p.err, 'no script error' + (p.err ? ': ' + (p.err.stack || p.err) : ''));
   ok(p.calls.length === 1 && p.calls[0].u.endsWith('?k=' + code), 'one request carrying the code');
-  ok(p.text().includes('Joe, we’ve filled in what we can for you.'), 'headline');
-  ok(p.d.querySelector('.cols main.list') && p.d.querySelectorAll('.side .side-card').length === 3 && p.text().includes('Sections you’ve approved') && p.d.getElementById('private').textContent.startsWith('Private portal for Sample Home'), 'two columns: the work on the left, the side cards on the right');
-  ok(p.d.querySelectorAll('section.card').length === 11 && p.d.querySelectorAll('.inch').length === 11, '11 cards and an 11-mark tape');
-  ok(p.text().includes('0 of 11 approved') && /About \d+ min left/.test(p.text()), 'tape shows progress and time left');
+  ok(p.text().includes('Joe, we’ve filled in what we can for you.') && p.text().includes('Set aside 20 to 30 minutes') && !p.text().includes('10 minutes'), 'headline, with an honest idea of how long it takes');
+  ok(main(p) && p.d.querySelectorAll('.side .side-card').length === 2 && !p.text().includes('Sections you’ve approved') && p.text().includes('How we use your answers') && !p.text().includes('pricing page'), 'two columns: the work on the left; no "approved" panel and nothing promising a pricing page on the right');
+  ok(p.d.getElementById('brand').textContent.startsWith('Sample Home') && p.d.getElementById('private').textContent === 'Your private portal, by Handyman Marketing Pros', 'the top bar leads with their business name');
+  ok(p.d.querySelectorAll('section.card').length === 13 && p.d.querySelectorAll('.inch').length === 13, '13 sections and a 13-mark tape');
+  ok(p.text().includes('0 of 13 approved') && /About \d+ min left/.test(p.text()), 'tape shows progress and time left');
   ok(!p.d.querySelector('#app img:not(.shot)') && p.text().includes('Sample Home <img src=x onerror=alert(1)> Services'), 'business name is shown as text, never as HTML');
   ok(p.card('basics').textContent.includes('(815) 555-0106') && p.card('basics').textContent.includes('oldsamplesite.com') && p.card('basics').textContent.includes('327 Greenwood North, DeKalb, IL, 60115'), 'basics shown as facts, not form fields');
-  ok(!p.card('basics').querySelector('input'), 'no inputs until Fix it');
+  ok(!p.card('basics').querySelector('input:not([type="checkbox"])') && p.card('basics').querySelectorAll('dd.none').length === 3, 'no fields until Edit, and the blank ones are shown as "Not added" so Edit holds no surprises');
+  ok(p.card('basics').textContent.includes('Your address will not be displayed on your website unless it’s an office address.') && p.d.querySelector('#f-basics-show') && !p.d.querySelector('#f-basics-show').checked, 'address: the note is always there, and showing it is an unticked opt-in');
+  ok(Array.from(p.d.querySelectorAll('main.list [data-act="ok"]')).every(b => b.textContent === 'Approve') && !/Looks right|Fix it|Sounds like me|Feature these|Use this one/.test(p.text()), 'every section is approved with the same button');
   ok(p.d.querySelector('[data-act="send"]').disabled, 'send is locked until everything is approved');
   const lockedNav = p.d.getElementById('nav');
   ok(!lockedNav.hasAttribute('hidden') && lockedNav.querySelectorAll('a').length === 1 && lockedNav.querySelector('a').textContent === 'Your business' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 3, 'until it is sent, every other page shows as locked and cannot be opened');
   ok(p.d.getElementById('brand').getAttribute('href') === '/business/?k=' + code && p.d.getElementById('send').textContent.includes('you’ll have access to the rest of your portal'), 'locked: the name stays on this page and the send box says what unlocks');
 
-  /* basics: fix it, then sign off */
+  /* basics: edit, save (back to the review), then approve */
   p.click(p.act('edit', 'basics'));
-  ok(p.card('basics').querySelectorAll('input').length >= 10, 'Fix it opens the fields');
+  ok(p.card('basics').querySelectorAll('input').length >= 10, 'Edit opens the fields');
   p.type('#f-basics-email', 'not-an-email');
-  p.click(p.act('ok', 'basics'));
-  ok(!p.done('basics') && p.card('basics').textContent.includes('working email'), 'a bad email is caught');
+  p.click(p.act('saveEdit', 'basics'));
+  ok(!p.done('basics') && p.card('basics').textContent.includes('working email') && p.card('basics').querySelector('#f-basics-email'), 'a bad email is caught');
   p.type('#f-basics-email', 'Joe@Example.com');
+  p.click(p.act('saveEdit', 'basics'));
+  ok(!p.done('basics') && !p.card('basics').querySelector('#f-basics-email') && p.card('basics').querySelector(p.act('ok', 'basics')), 'saving an edit shows the section again, ready to approve');
+  { const box = p.d.querySelector('#f-basics-show'); box.checked = true; box.dispatchEvent(new p.w.Event('change', { bubbles: true })); }
   p.click(p.act('ok', 'basics'));
-  ok(p.done('basics') && p.text().includes('1 of 11 approved') && p.d.querySelectorAll('.inch.out').length === 1 && p.card('basics').closest('.taken') && p.d.querySelectorAll('section.card').length === 10, 'a signed-off card moves to Already taken care of and the bar moves');
+  ok(p.done('basics') && p.text().includes('1 of 13 approved') && p.d.querySelectorAll('.inch.out').length === 1 && p.d.querySelectorAll('section.card').length === 13, 'approving moves the bar');
+  ok(p.card('basics').parentNode === main(p) && main(p).firstElementChild === p.card('basics') && p.card('basics').querySelector('.okw').textContent === 'Approved' && p.card('basics').querySelector(p.act('reopen', 'basics')).textContent === 'Edit' && !p.d.querySelector('.side .taken'), 'an approved section folds up right where it is, with a check and an Edit button');
   p.click(p.act('reopen', 'basics'));
-  ok(!p.done('basics') && p.text().includes('0 of 11 approved'), 'Change reopens a card');
+  ok(!p.done('basics') && p.text().includes('0 of 13 approved') && p.d.querySelector('#f-basics-show').checked, 'Edit reopens a section with their answers intact');
   p.click(p.act('ok', 'basics'));
 
   /* logo */
-  ok(!p.card('logo').querySelector('[data-act="ok"]'), 'logo cannot be signed off with nothing chosen');
+  ok(!p.card('logo').querySelector('[data-act="ok"]') && p.card('logo').textContent.includes('I don’t have a logo yet'), 'logo cannot be approved with nothing chosen, and having no logo is an answer');
   p.click(p.act('logoPick', 'logo', 'site'));
   p.click(p.act('ok', 'logo'));
   ok(p.done('logo') && p.card('logo').textContent.includes('Using the logo from your current site'), 'logo: use the one on my site');
 
-  /* services */
-  let chips = p.card('services').querySelectorAll('.chip');
-  ok(chips.length === 3 && p.card('services').textContent.includes('We found these 3 services'), 'only the services we found are shown first');
-  ok(p.card('services').textContent.includes('your website') && !p.card('services').textContent.includes('their website'), 'evidence is written to the owner');
-  p.click(p.act('svcAll', 'services'));
-  ok(p.card('services').querySelectorAll('.chip').length === 43, 'Show every service lists all 43');
+  /* pricing: asked near the top, with "no pricing" one tap away */
+  { const ids = Array.from(p.d.querySelectorAll('main.list > .card')).map(c => c.id);
+    ok(ids.indexOf('card-pricing') === 2 && ids.indexOf('card-pricing') < ids.indexOf('card-services'), 'pricing comes before the services: ' + ids.join(',')); }
+  ok(p.card('pricing').querySelector('[data-act="ok"]').disabled && Array.from(p.card('pricing').querySelectorAll('.opt')).map(o => o.dataset.v).join('|') === 'each|min|none' && p.card('pricing').textContent.includes('Don’t show pricing on my site') && !p.card('pricing').querySelector('#f-pricing-min'), 'pricing: three choices, nothing picked for them');
+  p.click(p.act('priceMode', 'pricing', 'each'));
+  ok(p.card('pricing').querySelector('#f-pricing-min') && p.card('pricing').textContent.includes('What’s your minimum charge for a visit?'), 'the minimum fee is asked here, before any service prices');
+  p.click(p.act('minSet', 'pricing', '$95'));
+  p.click(p.act('ok', 'pricing'));
+  ok(p.done('pricing') && p.card('pricing').textContent.includes('A starting price for each service · Minimum: $95'), 'pricing approved: ' + p.card('pricing').querySelector('.sum').textContent);
+
+  /* services: theirs on top (each says where we found it), the standard list underneath */
+  const mine = () => Array.from(p.card('services').querySelectorAll('#svc-mine .chip'));
+  const rest = () => Array.from(p.card('services').querySelectorAll('#svc-rest .chip'));
+  ok(mine().length === 3 && rest().length === 40 && p.card('services').textContent.includes('We found 3 services you offer') && p.card('services').textContent.includes('Common handyman services you can add') && p.card('services').textContent.includes('the same for every client'), 'their services on top, the standard list (labelled as such) underneath');
+  ok(mine().map(c => c.querySelector('.ev').textContent).join('|') === 'From 2 reviews|From your website|From our call with you, your website' && !p.card('services').textContent.includes('their website') && !rest().some(c => c.querySelector('.ev')), 'each service we found says where we found it, written to the owner');
   p.click(p.act('svc', 'services', 'Electrical'));
-  ok(p.card('services').textContent.includes('qualified and licensed'), 'licensed-trade note appears for electrical');
+  ok(p.card('services').textContent.includes('qualified and licensed') && mine().length === 4 && rest().length === 39, 'tapping a common service moves it up; the licensed-trade note appears for electrical');
   p.click(p.act('svc', 'services', 'Electrical'));
   p.click(p.act('svc', 'services', 'Remodeling'));
   p.click(p.act('svc', 'services', 'Drywall'));
+  ok(mine().length === 3 && rest().some(c => c.dataset.v === 'Remodeling') && rest().some(c => c.dataset.v === 'Electrical'), 'tapping one of theirs moves it back down');
+  p.type('#f-services-draft', 'Shed <b>building</b>'); p.click(p.act('svcAdd', 'services'));
+  ok(mine().length === 4 && mine().some(c => c.dataset.v === 'Shed <b>building</b>' && c.querySelector('.ev').textContent === 'Added by you') && !p.card('services').querySelector('.chip b') && p.d.querySelector('#f-services-draft').value === '', 'a service that is not on the list can be added');
+  p.type('#f-services-draft', 'drywall'); p.click(p.act('svcAdd', 'services'));
+  ok(mine().length === 4 && p.card('services').querySelectorAll('.chip').length === 44, 'typing one that is already there does not add it twice');
+  p.click(p.act('svc', 'services', 'Shed <b>building</b>'));
   p.click(p.act('ok', 'services'));
-  ok(p.done('services') && p.card('services').textContent.includes('3 services'), 'services signed off with the owner\'s changes');
+  ok(p.done('services') && p.card('services').textContent.includes('3 services'), 'services approved with the owner\'s changes');
 
-  /* details: one service at a time (Doors, Drywall, Painting in list order) */
-  ok(p.card('details').textContent.includes('Service 1 of 3') && p.card('details').querySelector('.q').textContent === 'Doors', 'details starts on the first service');
-  ok(p.card('details').querySelectorAll('.faq:not(.add)').length === 1 && p.card('details').textContent.includes('Do you fix sticking doors?'), 'drafted question shown for this service');
+  /* details (higher plan): one service at a time (Doors, Drywall, Painting in list order) */
+  ok(p.card('details').querySelector('h2').textContent === 'Your services in detail' && p.card('details').textContent.includes('Service 1 of 3') && p.card('details').querySelector('.q').textContent === 'Doors', 'details starts on the first service');
+  ok(p.card('details').querySelectorAll('.faq:not(.add)').length === 1 && p.card('details').textContent.includes('Do you fix sticking doors?') && p.card('details').querySelector('.faq-state').textContent === 'Approved for your site', 'drafted question shown for this service, clearly marked as going on their site');
   const nextBtn = () => p.card('details').querySelector('.actions .btn.primary');
-  ok(!nextBtn().disabled && !p.card('details').querySelector('[disabled]'), 'a service can be finished without picking a price');
+  ok(!nextBtn().disabled && !p.card('details').querySelector('[disabled]') && !p.card('details').querySelector('input[type="file"]'), 'a service can be finished without picking a price, and photos are not asked for here');
   const steps = () => Array.from(p.card('details').querySelectorAll('.steps .stepbtn')).map(b => b.textContent.replace(' (done)', '') + (b.classList.contains('ok') ? '✓' : '') + (b.getAttribute('aria-current') ? '*' : '')).join('|');
-  ok(steps() === '1. Doors*|2. Drywall|3. Painting' && nextBtn().textContent === 'Doors complete. Next: Drywall' && p.card('details').textContent.includes('Service 1 of 3 · 0 done') && p.card('details').textContent.includes('Starting prices are helpful but optional.'), 'numbered service list shows where you are and what is next: ' + steps());
+  ok(steps() === '1. Doors*|2. Drywall|3. Painting' && nextBtn().textContent === 'Doors done. Next: Drywall' && p.card('details').textContent.includes('Service 1 of 3 · 0 done') && p.card('details').textContent.includes('Starting prices are helpful but optional.'), 'numbered service list shows where you are and what is next: ' + steps());
   /* any order: jump to the last service, finish it, come back */
   p.click(p.act('dGo', 'details', '2'));
   ok(p.card('details').querySelector('.q').textContent === 'Painting' && steps() === '1. Doors|2. Drywall|3. Painting*', 'tapping a name jumps straight to that service');
@@ -141,10 +166,10 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('dNext', 'details'));
   ok(steps() === '1. Doors*|2. Drywall|3. Painting✓' && p.card('details').querySelector('.q').textContent === 'Doors' && p.card('details').textContent.includes('1 done'), 'saying it is done ticks it, and next wraps round to the first unfinished service: ' + steps());
   p.click(p.act('dNext', 'details'));
-  ok(steps() === '1. Doors✓|2. Drywall*|3. Painting✓' && nextBtn().textContent === 'Done with services', 'a service with no price at all can be ticked: ' + steps());
+  ok(steps() === '1. Doors✓|2. Drywall*|3. Painting✓' && nextBtn().textContent === 'Approve', 'a service with no price at all can be ticked: ' + steps());
   p.click(p.act('dGo', 'details', '0'));
-  p.click(p.act('dPrice', 'details', 'Just my visit minimum'));
-  ok(steps() === '1. Doors✓*|2. Drywall|3. Painting✓' && nextBtn().textContent === 'Doors complete. Next: Drywall', 'a finished service can be reopened and changed, and keeps its check mark');
+  p.click(p.act('dPrice', 'details', '$150'));
+  ok(steps() === '1. Doors✓*|2. Drywall|3. Painting✓' && nextBtn().textContent === 'Doors done. Next: Drywall', 'a finished service can be reopened and changed, and keeps its check mark');
   p.click(p.act('dNext', 'details'));
   ok(p.card('details').querySelector('.q').textContent === 'Drywall' && p.card('details').querySelectorAll('.faq:not(.add)').length === 0, 'a service we did not research has no invented questions');
   p.type('#f-details-custom', '$200');
@@ -153,15 +178,22 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.card('details').querySelectorAll('.faq:not(.add)').length === 1, 'owner can add a question');
   p.click(p.act('dGo', 'details', '2'));
   ok(p.card('details').querySelector('.q').textContent === 'Painting' && p.card('details').querySelectorAll('.faq:not(.add)').length === 2, 'painting has its two drafted questions');
-  ok(p.card('details').textContent.includes('van.jpg') && p.card('details').textContent.includes('Uploaded'), 'a photo uploaded earlier for this service is listed');
   ok(p.card('details').querySelector('#f-faq-1').value === 'Yes | always.', 'answers containing a bar survive');
   p.click(p.act('dFaq', 'details', '1'));
+  ok(p.card('details').querySelectorAll('.faq.off').length === 1 && p.card('details').querySelector('.faq.off .faq-state').textContent === 'Left off your site' && p.card('details').querySelector(p.act('dFaq', 'details', '1')).textContent === 'Put this one back on my site', 'a question left off says so plainly, with the way to put it back');
   p.type('#f-faq-0', 'Yes. One room or the whole house.');
   p.click(p.act('dPrice', 'details', '$250'));
   p.click(p.act('dNext', 'details'));
-  ok(steps() === '1. Doors✓|2. Drywall*|3. Painting✓' && nextBtn().textContent === 'Done with services', 'on the last unfinished service the button finishes the card');
+  ok(steps() === '1. Doors✓|2. Drywall*|3. Painting✓' && nextBtn().textContent === 'Approve', 'on the last unfinished service the button approves the section');
   p.click(p.act('ok', 'details'));
-  ok(p.done('details') && p.card('details').textContent.includes('3 services, 3 with a price') && p.card('details').textContent.includes('3 questions') && p.card('details').textContent.includes('1 photos'), 'details summary: ' + p.card('details').querySelector('.sum').textContent);
+  ok(p.done('details') && p.card('details').textContent.includes('3 services, 3 with a price, 3 questions'), 'details summary: ' + p.card('details').querySelector('.sum').textContent);
+
+  /* photos: one section, a box per service plus other work and the team */
+  { const boxes = Array.from(p.card('photos').querySelectorAll('.pbox h4')).map(h => h.textContent);
+    ok(p.card('photos').querySelector('h2').textContent === 'Your photos' && boxes.join('|') === 'Doors|Drywall|Painting|Other photos of your work|You and your team' && !p.d.getElementById('card-team'), 'every photo ask is in one section: ' + boxes.join('|'));
+    ok(p.card('photos').querySelectorAll('.pbox')[2].textContent.includes('van.jpg') && p.card('photos').querySelectorAll('.ptile').length === 1 && p.card('photos').querySelectorAll('input[type="file"]').length === 5, 'a photo already on file sits in its service\'s box, and every box takes uploads'); }
+  p.click(p.act('ok', 'photos'));
+  ok(p.done('photos') && p.card('photos').textContent.includes('1 photo, covering 1 of your 3 services'), 'photos can be approved as they are, and the section folds up like the others: ' + p.card('photos').querySelector('.sum').textContent);
 
   /* area */
   let towns = Array.from(p.card('area').querySelectorAll('.chip')).map(c => c.textContent + ':' + c.getAttribute('aria-pressed'));
@@ -171,11 +203,13 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.card('area').textContent.includes('Serving DeKalb, Sycamore, Genoa and the surrounding area.'), 'adding a town updates the sentence');
   p.click(p.act('ok', 'area'));
 
-  /* praise */
+  /* what sets you apart */
   let praise = Array.from(p.card('praise').querySelectorAll('.chip'));
-  ok(praise.length === 5 && praise[1].textContent.includes('used you for years') && praise[4].textContent === '42 years in the trades', 'praise chips: review themes with counts, then what sets them apart');
+  ok(p.card('praise').querySelector('h2').textContent === 'What sets you apart' && praise.length === 5 && praise[1].textContent.includes('used you for years') && praise[4].textContent === '42 years in the trades', 'what sets you apart: review themes with counts, then what we picked up');
   ok(praise.filter(c => c.getAttribute('aria-pressed') === 'true').length === 3, 'top three are picked to start');
   p.click(p.act('praise', 'praise', '4'));
+  p.type('#f-praise-draft', 'Lifetime <i>warranty</i>'); p.click(p.act('praiseAdd', 'praise'));
+  ok(p.card('praise').querySelectorAll('.chip').length === 6 && !p.card('praise').querySelector('.chip i') && p.card('praise').querySelector(p.act('praiseDrop', 'praise', '0')).textContent.includes('Added by you'), 'they can add what sets them apart in their own words');
   p.click(p.act('ok', 'praise'));
 
   /* slogan */
@@ -191,7 +225,8 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* design */
   ok(p.card('design').querySelectorAll('.thumb').length === 5 && p.card('design').querySelector('[data-act="ok"]').disabled, 'five designs, none chosen yet');
-  ok(p.card('design').querySelectorAll('.examples a[target="_blank"][rel="noopener noreferrer"]').length === 5 && p.card('design').querySelector('.examples a[href="https://titoshomeandtech.com/"]').textContent === 'Fresh' && p.card('design').querySelector('.thumb[data-v="Fresh"] .pv-fresh .img'), 'a real example of each design, the new one included');
+  ok(p.card('design').querySelectorAll('.thumb-wrap > a.pv-link[target="_blank"][rel="noopener noreferrer"]').length === 5 && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').getAttribute('href') === 'https://titoshomeandtech.com/' && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').textContent.startsWith('Preview a live Fresh site') && !p.card('design').querySelector('.examples') && p.card('design').querySelector('.thumb[data-v="Fresh"] .pv-fresh .img'), 'the link to a live example sits right under each design');
+  ok(p.card('design').textContent.includes('Design notes from our call:') && p.card('design').textContent.includes('We’ll work these into your design.'), 'design notes from the call, and what we do with them');
   ok(p.card('design').querySelector('.pv .nm').textContent.includes('Sample Home'), 'previews carry the business name');
   { const shot = p.card('design').querySelector('.thumb[data-v="Fresh"] img.shot');
     const shots = Array.from(p.card('design').querySelectorAll('.thumb img.shot')).map(i => i.getAttribute('src'));
@@ -201,18 +236,24 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('design', 'design', 'Bold'));
   p.click(p.act('ok', 'design'));
 
-  /* gaps */
-  ok(p.card('gaps').querySelector('h2').textContent === 'Seven things only you know' && p.card('gaps').textContent.includes('Question 1 of 7'), 'five standing questions plus the two we could not answer');
-  p.click(p.act('gapSet', 'gaps', '$95'));
-  p.click(p.act('hidePrices', 'gaps'));
-  p.click(p.act('gapNext', 'gaps'));
+  /* a few quick questions */
+  ok(p.card('gaps').querySelector('h2').textContent === 'A few quick questions' && p.card('gaps').textContent.includes('Question 1 of 9') && !p.card('gaps').textContent.includes('minimum for a visit'), 'seven standing questions plus the two we could not answer; pricing is no longer in here');
   p.type('#f-gaps-moreOf', 'Bath remodels');
   p.click(p.act('gapNext', 'gaps'));
   p.click(p.act('gapSet', 'gaps', '$2M'));
   p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('every number if you hold more than one'), 'license question makes room for more than one');
   p.click(p.act('gapNext', 'gaps'));
-  ok(p.card('gaps').textContent.includes('What do you use to schedule jobs, send invoices and keep track of customers?') && p.card('gaps').textContent.includes('we can connect your website to it') && Array.from(p.card('gaps').querySelectorAll('.chip')).map(c => c.textContent).join('|') === 'Jobber|Housecall Pro|Markate|Workiz|QuickBooks|Nothing yet', 'asks which job software (CRM) they use, and says why');
+  ok(p.card('gaps').textContent.includes('What software or CRM do you use') && p.card('gaps').textContent.includes('we can connect your website to it') && Array.from(p.card('gaps').querySelectorAll('.chip')).map(c => c.textContent).join('|') === 'Jobber|Housecall Pro|Markate|Workiz|QuickBooks|Nothing yet', 'asks which software or CRM they use, and says why');
   p.click(p.act('gapSet', 'gaps', 'Markate'));
+  p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('member of any local or trade groups'), 'asks about memberships and affiliations');
+  p.type('#f-gaps-groups', 'Chamber of Commerce');
+  p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('certified installer'), 'asks about certifications');
+  p.click(p.act('gapSet', 'gaps', 'None right now'));
+  p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('anything personal you’d like customers to know') && p.card('gaps').textContent.includes('Only what you’re comfortable sharing'), 'asks about the personal side, with no pressure');
   p.click(p.act('gapNext', 'gaps'));
   ok(p.card('gaps').textContent.includes('Are you still a certified Andersen installer?'), 'business-specific question');
   p.type('#f-gaps-q0', 'Yes');
@@ -221,45 +262,97 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.d.querySelector('#f-gaps-q0').value === 'Yes', 'answers survive going back and forth');
   p.click(p.act('gapNext', 'gaps'));
   p.click(p.act('ok', 'gaps'));
-  ok(p.card('gaps').textContent.includes('5 of 7 answered'), 'gaps can be signed off with blanks: ' + p.card('gaps').querySelector('.sum').textContent);
+  ok(p.card('gaps').textContent.includes('6 of 9 answered'), 'the questions can be approved with blanks: ' + p.card('gaps').querySelector('.sum').textContent);
 
   /* domain */
   ok(p.card('domain').textContent.includes('samplehomeservices.net') && p.card('domain').textContent.includes('GoDaddy'), 'domain shown as a fact');
+  ok(p.card('domain').querySelector('.callout strong').textContent === 'You don’t have to do anything about your domain right now.' && p.card('domain').querySelector('.callout').textContent.includes('we handle the technical part'), 'domain: says plainly that we have it covered');
   ok(p.saved() && p.saved().design.pick === 'Bold', 'progress is kept on the device');
   p.click(p.act('ok', 'domain'));
-  ok(p.text().includes('11 of 11 approved') && p.text().includes('All done') && !p.d.querySelector('[data-act="send"]').disabled, 'everything signed off unlocks send');
-
-  /* team photos sit outside the sign-off count */
-  ok(p.d.getElementById('card-team') && p.d.querySelector('#f-team-photos[data-label="Team"]'), 'team photos card is there and optional');
+  ok(p.text().includes('13 of 13 approved') && p.text().includes('All done') && !p.d.querySelector('[data-act="send"]').disabled && p.d.querySelectorAll('section.card.done').length === 13, 'everything approved unlocks send, with every section still in its place');
 
   /* send */
   p.click(p.act('send'));
   await tick();
   const a = posted ? posted.answers : {};
   ok(posted && posted.action === 'submit' && a.version === 2, 'answers sent');
-  ok(a.email === 'joe@example.com' && a.phone === '(815) 555-0106' && a.current_website === 'oldsamplesite.com' && a.mailing_zip === '60115', 'basics');
+  ok(a.email === 'joe@example.com' && a.phone === '(815) 555-0106' && a.current_website === 'oldsamplesite.com' && a.mailing_zip === '60115' && a.show_address === true, 'basics, with their choice to show the office address');
   ok(a.logo_choice === 'Pull from my current website', 'logo');
-  ok(JSON.stringify(a.services) === JSON.stringify(['Doors', 'Drywall', 'Painting']) && a.light_trades_only === null, 'services: ' + JSON.stringify(a.services));
-  ok(a.service_details.Doors.smallest_job === 'Just my visit minimum' && a.service_details.Drywall.smallest_job === '$200' && a.service_details.Painting.smallest_job === '$250', 'smallest job per service');
+  ok(JSON.stringify(a.services) === JSON.stringify(['Doors', 'Drywall', 'Painting']) && a.light_trades_only === null && JSON.stringify(a.services_added) === '[]', 'services: ' + JSON.stringify(a.services));
+  ok(a.service_details.Doors.smallest_job === '$150' && a.service_details.Drywall.smallest_job === '$200' && a.service_details.Painting.smallest_job === '$250' && a.service_details.Doors.found === '2 reviews' && a.service_details.Drywall.found === '', 'starting price per service, and where each service was found');
   ok(JSON.stringify(a.service_details.Drywall.faqs) === JSON.stringify([{ question: 'Do you match texture?', answer: 'Yes, most of them.', written_by: 'client' }]), 'owner-written question');
   ok(a.service_details.Painting.faqs.length === 1 && a.service_details.Painting.faqs[0].answer === 'Yes. One room or the whole house.' && a.service_details.Painting.faqs[0].written_by === 'drafted' && a.service_details.Painting.photos === 1, 'edited draft kept, switched-off one left out, photo counted');
   ok(a.primary_city_state === 'DeKalb, IL' && JSON.stringify(a.areas) === JSON.stringify(['Sycamore', 'Genoa']) && a.service_area_sentence.startsWith('Serving DeKalb, Sycamore, Genoa'), 'area');
-  ok(JSON.stringify(a.featured) === JSON.stringify(['Quality work', 'Repeat customers who have used you for years', 'Cleans up', '42 years in the trades']), 'featured: ' + JSON.stringify(a.featured));
+  ok(JSON.stringify(a.featured) === JSON.stringify(['Quality work', 'Repeat customers who have used you for years', 'Cleans up', '42 years in the trades', 'Lifetime <i>warranty</i>']), 'featured: ' + JSON.stringify(a.featured));
   ok(a.slogan === 'Done right' && a.bio === 'I am Joe.\n\nI fix things.' && a.site_design === 'Bold', 'slogan, story, design');
-  ok(a.minimum_fee === '$95' && a.show_prices === false && a.wants_more_of === 'Bath remodels' && a.insured === '$2M' && a.license_number === '' && a.crm === 'Markate', 'things only they know');
+  ok(a.pricing_display === 'each' && a.minimum_fee === '$95' && a.show_prices === true, 'pricing: how they want it shown, and their minimum');
+  ok(a.wants_more_of === 'Bath remodels' && a.insured === '$2M' && a.license_number === '' && a.crm === 'Markate' && a.memberships === 'Chamber of Commerce' && a.certifications === 'None right now' && a.personal_notes === '', 'the quick questions');
   ok(a.questions.length === 2 && a.questions[0].question === 'Are you still a certified Andersen installer?' && a.questions[0].answer === 'Yes' && a.questions[1].answer === '', 'specific questions');
   ok(a.domain_status === 'I have already purchased a domain.' && a.domain === 'samplehomeservices.net' && a.domain_registrar === 'GoDaddy', 'domain');
-  ok(a.signed_off.length === 11 && a.team_photos === 0, 'every card approved');
+  ok(a.signed_off.length === 13 && a.signed_off.indexOf('pricing') === 2 && a.signed_off.indexOf('photos') > -1 && a.team_photos === 0 && a.other_work_photos === 0, 'every section approved');
   ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && p.text().includes('1 to 2 weeks') && !p.d.querySelector('section.card'), 'closing page');
   ok(p.saved() === null, 'device copy cleared after sending');
   ok(p.d.getElementById('nav').querySelectorAll('a').length === 4 && !p.d.getElementById('nav').querySelector('.locked') && p.d.querySelector('a.btn[href="/?k=' + code + '"]'), 'after sending: the whole menu unlocks, with a way into the portal');
 
+  /* not on a higher plan: no questions per service; starting prices are a short list, and only if they want prices shown */
+  {
+    let sentN = null;
+    const q = await open({ respond: (u, o) => {
+      if (o && o.method === 'POST') { const b = JSON.parse(o.body); if (b.action === 'submit') sentN = b; return res({ ok: true }); }
+      return res(ready());
+    } });
+    const ids = () => Array.from(q.d.querySelectorAll('main.list > .card')).map(c => c.id.replace('card-', '')).join(',');
+    ok(!q.err && ids() === 'basics,logo,pricing,services,photos,area,praise,slogan,about,design,gaps,domain' && q.text().includes('0 of 12 approved'), 'no service-by-service section until there is something to ask in it: ' + ids() + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    q.click(q.act('priceMode', 'pricing', 'each'));
+    ok(ids().includes('services,details,photos') && q.text().includes('0 of 13 approved') && q.card('details').querySelector('h2').textContent === 'Your starting prices', 'choosing a starting price for each service adds the section that asks for them');
+    ok(q.card('details').querySelectorAll('.price').length === 3 && !q.card('details').querySelector('.faq, .steps, input[type="file"]') && !q.card('details').textContent.includes('sticking doors'), 'it is one line per service: no drafted questions, no stepping through, no photos');
+    q.type('#f-price-0', '$125'); q.type('#f-price-2', '$400');
+    q.click(q.act('ok', 'details'));
+    ok(q.done('details') && q.card('details').textContent.includes('2 of 3 services with a starting price'), 'prices can be approved with blanks: ' + q.card('details').querySelector('.sum').textContent);
+    q.click(q.act('priceMode', 'pricing', 'none'));
+    ok(!q.card('details') && q.text().includes('of 12 approved') && !q.card('pricing').querySelector('#f-pricing-min'), 'choosing no pricing takes the price questions away again');
+    q.click(q.act('priceMode', 'pricing', 'min'));
+    ok(!q.card('details') && q.card('pricing').querySelector('#f-pricing-min'), 'minimum only: just the one number');
+    q.type('#f-pricing-min', '$120');
+    ok(!q.card('pricing').querySelector('.chip[aria-pressed="true"]'), 'typing an amount clears the quick picks');
+    ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => q.click(q.act('ok', id)));
+    q.click(q.act('logoPick', 'logo', 'none')); q.click(q.act('ok', 'logo'));
+    q.click(q.act('design', 'design', 'Classic')); q.click(q.act('ok', 'design'));
+    for (let i = 0; i < 8; i++) q.click(q.act('gapNext', 'gaps'));
+    q.click(q.act('ok', 'gaps')); q.click(q.act('ok', 'domain'));
+    ok(q.text().includes('12 of 12 approved') && !q.d.querySelector('[data-act="send"]').disabled, 'twelve sections, all approved: ' + ids());
+    q.click(q.act('send')); await tick();
+    const n = sentN && sentN.answers;
+    ok(n && n.pricing_display === 'minimum' && n.minimum_fee === '$120' && n.show_prices === true && n.show_address === false && n.signed_off.indexOf('details') === -1, 'minimum only is sent as such, and the address stays hidden unless they opted in');
+    ok(n && Object.keys(n.service_details).length === 3 && Object.keys(n.service_details).every(k => n.service_details[k].smallest_job === '' && n.service_details[k].faqs.length === 0) && n.service_details.Painting.photos === 1, 'no per-service prices or questions are sent for them, but their photos still are');
+    // no pricing at all
+    let sentX = null;
+    const x = await open({ respond: (u, o) => {
+      if (o && o.method === 'POST') { const b = JSON.parse(o.body); if (b.action === 'submit') sentX = b; return res({ ok: true }); }
+      return res(ready());
+    } });
+    x.click(x.act('priceMode', 'pricing', 'none'));
+    ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => x.click(x.act('ok', id)));
+    ok(x.card('pricing').textContent.includes('No pricing on your site'), 'no pricing: one tap and approve');
+    x.click(x.act('logoPick', 'logo', 'none')); x.click(x.act('ok', 'logo'));
+    x.click(x.act('design', 'design', 'Classic')); x.click(x.act('ok', 'design'));
+    for (let i = 0; i < 8; i++) x.click(x.act('gapNext', 'gaps'));
+    x.click(x.act('ok', 'gaps')); x.click(x.act('ok', 'domain'));
+    x.click(x.act('send')); await tick();
+    ok(sentX && sentX.answers.pricing_display === 'none' && sentX.answers.show_prices === false && sentX.answers.minimum_fee === '', 'no pricing is sent as no pricing');
+    // progress saved before pricing had its own section still loads, and keeps what they had said
+    const old = x.saved() || (await (async () => { const z = await open({ respond: () => res(ready()) }); z.click(z.act('ok', 'basics')); return z.saved(); })());
+    delete old.pricing; delete old.photos; delete old.services.added; delete old.praise.own; delete old.basics.showAddr; old.gaps.hidePrices = true; old.gaps.a.minFee = '$75'; old.t = 5;
+    const y = await open({ respond: () => res(ready()), storage: { [KEY]: JSON.stringify(old) } });
+    ok(!y.err && y.done('basics') && y.card('pricing') && !y.done('pricing') && y.card('pricing').querySelector('.opt[aria-checked="true"]').dataset.v === 'none' && y.card('photos') && !y.d.querySelector('#f-basics-show'), 'progress saved before these sections existed still loads, with "keep prices off my site" carried over' + (y.err ? ' ' + (y.err.stack || y.err) : ''));
+  }
+
   /* progress comes back, a failed send keeps everything */
   const st = JSON.stringify(Object.assign({}, (await (async () => { const q = await open({ respond: () => res(ready()) }); q.click(q.act('ok', 'basics')); q.click(q.act('design', 'design', 'Sleek')); return q.saved(); })())));
   p = await open({ respond: (u, o) => (o && o.method === 'POST') ? Promise.reject(new Error('offline')) : res(ready()), storage: { [KEY]: st } });
-  ok(p.done('basics') && p.text().includes('1 of 11 approved') && p.card('design').querySelector('.thumb[aria-checked="true"]').dataset.v === 'Sleek', 'saved progress restored');
+  ok(p.done('basics') && p.text().includes('1 of 12 approved') && p.card('design').querySelector('.thumb[aria-checked="true"]').dataset.v === 'Sleek', 'saved progress restored');
   p = await open({ respond: () => res(ready()), storage: { [KEY]: '{"v":2,"basics":"junk"}' } });
-  ok(!p.err && p.text().includes('0 of 11 approved'), 'a damaged saved copy is ignored');
+  ok(!p.err && p.text().includes('0 of 12 approved'), 'a damaged saved copy is ignored');
 
   /* an existing client who is not locked keeps the full menu */
   p = await open({ respond: () => res(Object.assign(ready(), { locked: false })) });
@@ -271,7 +364,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   let sent2 = null;
   p = await open({ respond: (u, o) => {
     if (o && o.method === 'POST') { sent2 = JSON.parse(o.body); return res({ ok: true }); }
-    return res({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam',
+    return res({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam', pro: true,
       setup: { services: ['Drywall Repair', 'Light Plumbing', 'Landscape Irrigation'], have_photos: ['Light Plumbing'], done: ['Hero photo', 'Google Business Profile access'], need: ['faqs', 'pricing', 'service_photos'] },
       prefill: { business_name: 'Sample Handyman Solutions', first_name: 'Sam', email: 'sam@example.com', phone: '2096789050' },
       found: { service_faqs: ['Drywall Repair | Do you match texture? | Yes, most textures.', 'Landscape Irrigation | Do you fix sprinklers? | Yes.'], questions: ['ignored in setup?'] },
@@ -279,7 +372,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   } });
   ok(!p.err && p.d.querySelectorAll('section.card').length === 1 && p.card('details') && p.d.getElementById('nav').querySelectorAll('a').length === 4, 'setup: one card, full menu' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
   ok(steps() === '1. Drywall Repair*|2. Light Plumbing|3. Landscape Irrigation' && p.text().includes('0 of 3 services done') && p.d.querySelectorAll('.inch').length === 3, 'setup: their own service names, progress counted in services');
-  ok(Array.from(p.d.querySelectorAll('.taken li')).map(l => l.textContent).join('|') === 'Hero photo|Google Business Profile access' && !p.d.querySelector('.taken button'), 'setup: what we already have is listed as taken care of');
+  ok(Array.from(p.d.querySelectorAll('.taken li')).map(l => l.textContent).join('|') === 'Hero photo|Google Business Profile access' && !p.d.querySelector('.taken button') && p.d.querySelector('.taken').parentNode.querySelector('h2').textContent === 'Already on file' && p.d.getElementById('card-team'), 'setup: what we already have is listed, and the team photos keep their own box here');
   ok(p.card('details').textContent.includes('We don’t have any yet') && p.card('details').textContent.includes('2 of your 3 services still need photos') && p.card('details').textContent.includes('Starting at') && p.card('details').querySelectorAll('.faq:not(.add)').length === 1, 'setup: starting-at price, drafted question, photos needed');
   ok(p.d.querySelector('[data-act="send"]').disabled && p.d.getElementById('send').textContent.includes('3 services left to finish'), 'setup: send waits for every service');
   p.click(p.act('dPrice', 'details', '$150')); p.click(p.act('dNext', 'details'));
@@ -287,7 +380,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('dPrice', 'details', '$250')); p.click(p.act('dNext', 'details'));
   p.type('#f-details-custom', '$95');
   p.click(p.act('ok', 'details'));
-  ok(p.text().includes('3 of 3 services done') && !p.d.querySelector('[data-act="send"]').disabled && p.d.querySelectorAll('.taken li').length === 3, 'setup: all services done unlocks send');
+  ok(p.text().includes('3 of 3 services done') && !p.d.querySelector('[data-act="send"]').disabled && p.done('details'), 'setup: all services done unlocks send');
   p.click(p.act('send')); await tick();
   ok(sent2 && sent2.answers.kind === 'setup' && JSON.stringify(sent2.answers.services) === JSON.stringify(['Drywall Repair', 'Light Plumbing', 'Landscape Irrigation']) && sent2.answers.service_details['Landscape Irrigation'].smallest_job === '$95' && sent2.answers.service_details['Drywall Repair'].faqs.length === 1, 'setup: answers sent with their own service names');
   ok(p.text().includes('We’ll add the prices, questions and photos you’ve approved to your website') && !p.text().includes('first draft'), 'setup: closing page fits an existing client');
@@ -305,16 +398,20 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* an existing client checking only the FAQs we drafted: every service on one page, no prices, no photos */
   {
+    const FAQ_CHECK = {
+      setup: { services: ['Drywall Repair', 'Light <b>Plumbing</b>', 'Gate Repair'], parts: ['faqs'], done: [] },
+      prefill: { business_name: 'Sample Handyman Solutions', first_name: 'Sam' },
+      found: { service_faqs: ['Drywall Repair | Do you match texture? | Yes, most textures.', 'Drywall Repair | Will it be painted? | Ask us.', 'Light <b>Plumbing</b> | Do you fix faucets? | Yes.'] },
+      common_questions: [{ key: 'payment', question: 'How can I pay?', options: ['Card, check or cash', 'Check or cash only'], hint: 'Anything else?' }, { key: 'hours', question: 'What are your hours?', options: [], hint: '' }],
+      service_list: [], files: [] };
     let sentF = null;
     const q = await open({ respond: (u, o) => {
       if (o && o.method === 'POST') { const b = JSON.parse(o.body); if (b.action === 'submit') sentF = b; return res({ ok: true }); }
-      return res({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam',
-        setup: { services: ['Drywall Repair', 'Light <b>Plumbing</b>', 'Gate Repair'], parts: ['faqs'], done: [] },
-        prefill: { business_name: 'Sample Handyman Solutions', first_name: 'Sam' },
-        found: { service_faqs: ['Drywall Repair | Do you match texture? | Yes, most textures.', 'Drywall Repair | Will it be painted? | Ask us.', 'Light <b>Plumbing</b> | Do you fix faucets? | Yes.'] },
-        common_questions: [{ key: 'payment', question: 'How can I pay?', options: ['Card, check or cash', 'Check or cash only'], hint: 'Anything else?' }, { key: 'hours', question: 'What are your hours?', options: [], hint: '' }],
-        service_list: [], files: [] });
+      return res(Object.assign({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam', pro: true }, FAQ_CHECK));
     } });
+    const FAQ_UNUSED = (() => { return ({
+        setup: { services: ['Drywall Repair', 'Light <b>Plumbing</b>', 'Gate Repair'], parts: ['faqs'], done: [] },
+      }); })();
     const c = () => q.card('details');
     ok(!q.err && q.d.querySelectorAll('section.card').length === 1 && c().querySelector('h2').textContent === 'Your questions and answers' && q.text().includes('Sam, we drafted your FAQs.'), 'faq page: one card, plainly about FAQs' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
     ok(c().querySelectorAll('.cq').length === 2 && c().textContent.includes('About your business') && c().textContent.includes('About each service') && !q.card('common'), 'faq page: the questions every customer asks come first, in the same card');
@@ -323,7 +420,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(c().textContent.includes('No questions drafted for this one yet') && q.d.querySelector('[data-act="send"]').disabled && q.d.getElementById('send').textContent.includes('One step left'), 'faq page: says when a service has none, and send waits for the sign-off');
     q.type('#f-fq-0-1', 'Yes, we prime and paint the patch.');
     q.click(q.act('fqToggle', 'details', '1:0'));
-    ok(c().querySelector('#f-fq-0-1').value === 'Yes, we prime and paint the patch.' && c().querySelector(q.act('fqToggle', 'details', '2:0')) === null && c().querySelector(q.act('fqToggle', 'details', '1:0')).textContent === 'Leave off my site', 'faq page: answers can be edited and questions switched off');
+    ok(c().querySelector('#f-fq-0-1').value === 'Yes, we prime and paint the patch.' && c().querySelector(q.act('fqToggle', 'details', '2:0')) === null && c().querySelector(q.act('fqToggle', 'details', '1:0')).textContent === 'Put this one back on my site' && c().querySelectorAll('.faq.off .faq-state').length === 1, 'faq page: answers can be edited and questions left off, and it says which are going on the site');
     const pick = q.d.querySelector('#f-details-dsvc'); pick.value = '2'; pick.dispatchEvent(new q.w.Event('input', { bubbles: true }));
     q.type('#f-details-dq', 'Do you fix sagging gates?'); q.type('#f-details-da', 'Yes.');
     q.click(q.act('fqAdd', 'details'));
@@ -335,6 +432,19 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(a && a.common_faqs.length === 1 && a.common_faqs[0].key === 'payment' && a.common_faqs[0].answer === 'Card, check or cash. Zelle too' && a.common_faqs[0].choice === 'Card, check or cash' && a.common_faqs[0].detail === 'Zelle too', 'faq page: the business questions are sent with the service ones');
     ok(a && a.kind === 'setup' && JSON.stringify(a.parts) === '["faqs"]' && a.service_details['Drywall Repair'].faqs[1].answer === 'Yes, we prime and paint the patch.' && a.service_details['Drywall Repair'].smallest_job === '' && a.service_details['Light <b>Plumbing</b>'].faqs.length === 0 && a.service_details['Gate Repair'].faqs[0].written_by === 'client', 'faq page: sends the checked questions, marked as drafted or their own');
     ok(q.text().includes('We’ll add your approved questions and answers to your website.') && !q.text().includes('prices, questions and photos'), 'faq page: closing page fits');
+    // not on a higher plan: the same page is the general questions only
+    { let sentG = null;
+      const g = await open({ respond: (u, o) => {
+        if (o && o.method === 'POST') { const b = JSON.parse(o.body); if (b.action === 'submit') sentG = b; return res({ ok: true }); }
+        return res(Object.assign({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam' }, FAQ_CHECK));
+      } });
+      const gc = () => g.card('details');
+      ok(!g.err && gc().querySelectorAll('.cq').length === 2 && !gc().querySelector('.faq') && !gc().textContent.includes('About each service') && !gc().textContent.includes('Do you match texture?') && g.text().includes('the questions customers ask most') && g.text().includes('0 of 1 approved'), 'faq page, not on a higher plan: the general questions only, none per service' + (g.err ? ' ' + (g.err.stack || g.err) : ''));
+      g.click(g.act('cq', 'common', '0:1'));
+      g.click(g.act('ok', 'details'));
+      ok(g.done('details') && g.text().includes('1 of 1 approved') && g.card('details').textContent.includes('1 of 2 answered') && !g.d.querySelector('[data-act="send"]').disabled, 'faq page, not on a higher plan: one approval, then send');
+      g.click(g.act('send')); await tick();
+      ok(sentG && sentG.answers.common_faqs.length === 1 && sentG.answers.common_faqs[0].answer === 'Check or cash only' && Object.keys(sentG.answers.service_details).every(k => sentG.answers.service_details[k].faqs.length === 0), 'faq page, not on a higher plan: no service questions are sent'); }
     const back = await open({ respond: () => res({ state: 'submitted', first_name: 'Sam', business_name: 'Sample Handyman Solutions', submitted_on: '2026-12-02', kind: 'setup', setup: { services: ['Drywall Repair'], parts: ['faqs'] }, answers: a, files: [] }) });
     ok(!back.err && back.text().includes('These are the details you submitted on Dec 2. We’ll add them to your website.') && back.text().includes('Will it be painted?') && back.text().includes('Yes, we prime and paint the patch.') && back.text().includes('Do you fix sagging gates?') && back.text().includes('How can I pay?') && back.text().includes('Card, check or cash. Zelle too') && !back.text().includes('Your domain') && !back.text().includes('Do you fix faucets?') && !back.d.querySelector('main b'), 'faq page: afterwards the page shows the questions they sent, and nothing about a new site');
   }
@@ -360,14 +470,14 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(!p.card('logo').querySelector('[data-act="ok"]').disabled, 'logo can be signed off once uploaded');
   p.click(p.act('ok', 'logo'));
   ok(p.card('logo').textContent.includes('Your upload: logo.png'), 'logo summary names the upload');
-  await fake('#f-details-photos', [{ name: 'door1.jpg', size: 9000, type: 'image/jpeg' }, { name: 'bad.exe', size: 10, type: '' }, { name: 'huge.jpg', size: 30 * 1024 * 1024, type: 'image/jpeg' }]);
-  ok(asked.kind === 'photo' && p.card('details').textContent.includes('This file type isn’t supported.') && p.card('details').textContent.includes('File is over 25 MB.'), 'photo problems are explained');
+  await fake('#f-photos-s0', [{ name: 'door1.jpg', size: 9000, type: 'image/jpeg' }, { name: 'bad.exe', size: 10, type: '' }, { name: 'huge.jpg', size: 30 * 1024 * 1024, type: 'image/jpeg' }]);
+  ok(asked.kind === 'photo' && p.card('photos').textContent.includes('This file type isn’t supported.') && p.card('photos').textContent.includes('File is over 25 MB.'), 'photo problems are explained');
   ok(p.calls.some(c => c.o && c.o.method === 'POST' && JSON.parse(c.o.body).label === 'Doors'), 'service photos are tagged with their service');
   const before = p.calls.length;
-  p.click(p.card('details').querySelector('[data-act="rmFile"]')); await tick();
+  p.click(p.card('photos').querySelector('[data-act="rmFile"]')); await tick();
   ok(p.calls.length === before + 1 && JSON.parse(p.calls[before].o.body).action === 'remove_file', 'Remove tells the server');
 
-  /* photos of your work: add a batch, then say which service each one shows */
+  /* your photos: a box for each service, one for other work, one for the team; a photo can be moved between them */
   {
     const posts = [];
     const q = await open({ respond: (u, o) => {
@@ -376,21 +486,25 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       return res(ready());
     } });
     const card = () => q.card('photos');
+    const box = id => q.d.querySelector('#' + id).closest('.pbox');
     const change = (sel, v) => { const n = q.d.querySelector(sel); n.value = v; n.dispatchEvent(new q.w.Event('change', { bubbles: true })); };
-    ok(!q.err && card() && card().querySelector('h2').textContent === 'Photos of your work' && card().querySelectorAll('.ptile').length === 1 && card().querySelector('select.tag').value === 'Painting' && !card().querySelector('select.tag.todo'), 'photo card lists the photos already on file, matched to their service' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
-    const input = q.d.querySelector('#f-work-photos');
+    ok(!q.err && card() && card().querySelector('h2').textContent === 'Your photos' && card().querySelectorAll('.ptile').length === 1 && box('f-photos-s1').querySelector('h4').textContent === 'Painting' && box('f-photos-s1').querySelector('select.tag').value === 'Painting', 'the photo already on file sits in its service\'s box' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    const input = q.d.querySelector('#f-photos-other');
     Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'job <b>1</b>.jpg', size: 9000, type: 'image/jpeg' }] });
     input.dispatchEvent(new q.w.Event('change', { bubbles: true })); await tick();
     const up = posts.find(b => b.action === 'upload_url');
-    ok(up && up.kind === 'photo' && up.label === '' && card().querySelectorAll('.ptile').length === 2 && card().querySelectorAll('select.tag.todo').length === 1 && card().textContent.includes('1 photo still needs to be matched to a service.') && !card().querySelector('.ptile b'), 'a batch photo uploads without a service and asks for one');
-    const service = card().querySelector('select.tag.todo option:nth-child(2)').value;
-    change('select.tag.todo', service); await tick();
+    ok(up && up.kind === 'photo' && up.label === '' && card().querySelectorAll('.ptile').length === 2 && box('f-photos-other').querySelectorAll('.ptile').length === 1 && box('f-photos-other').querySelector('select.tag').value === '' && !card().querySelector('.ptile b') && !card().textContent.includes('still need'), 'a general photo of their work has a box of its own, and nothing nags them to match it');
+    change('#f-tag-1', 'Doors'); await tick();
     const lab = posts.filter(b => b.action === 'label_file');
-    ok(lab.length === 1 && lab[0].file_id === '22222222-2222-2222-2222-222222222222' && lab[0].label === service && !card().querySelector('select.tag.todo') && !card().textContent.includes('still need') && /You have photos for \d+ of your \d+ services\./.test(card().textContent), 'picking a service tells the server and updates the count: ' + service);
+    ok(lab.length === 1 && lab[0].file_id === '22222222-2222-2222-2222-222222222222' && lab[0].label === 'Doors' && box('f-photos-s0').querySelectorAll('.ptile').length === 1 && box('f-photos-other').querySelectorAll('.ptile').length === 0, 'moving a photo to a service tells the server and moves it to that box');
     change('#f-tag-0', 'Team'); await tick();
-    ok(posts.filter(b => b.action === 'label_file').pop().label === 'Team' && card().querySelectorAll('.ptile').length === 1 && q.card('team').querySelectorAll('.ptile').length === 1, 'a photo marked as you and your team moves to the team photos');
-    change('select.tag', ''); await tick();
-    ok(posts.filter(b => b.action === 'label_file').pop().label === '' && card().querySelectorAll('select.tag.todo').length === 1, 'a service can be cleared again');
+    ok(posts.filter(b => b.action === 'label_file').pop().label === 'Team' && box('f-photos-team').querySelectorAll('.ptile').length === 1 && box('f-photos-s1').querySelectorAll('.ptile').length === 0, 'a photo of them and their team moves to that box');
+    change('#f-tag-0', ''); await tick();
+    ok(posts.filter(b => b.action === 'label_file').pop().label === '' && box('f-photos-other').querySelectorAll('.ptile').length === 1, 'and can be moved to the general box');
+    const team = q.d.querySelector('#f-photos-team');
+    Object.defineProperty(team, 'files', { configurable: true, value: [{ name: 'truck.jpg', size: 9000, type: 'image/jpeg' }] });
+    team.dispatchEvent(new q.w.Event('change', { bubbles: true })); await tick();
+    ok(posts.filter(b => b.action === 'upload_url').pop().label === 'Team' && box('f-photos-team').querySelectorAll('.ptile').length === 1, 'the team box uploads straight into it');
   }
 
   /* the questions every customer asks, whatever the service */
@@ -403,7 +517,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     const q = await open({ respond: () => res(Object.assign(ready(), { common_questions: CQ })) });
     const ids = Array.from(q.d.querySelectorAll('main.list > .card')).map(c => c.id);
     const c = () => q.card('common');
-    ok(!q.err && ids.indexOf('card-common') === ids.indexOf('card-gaps') + 1 && q.text().includes('0 of 12 approved') && c().querySelectorAll('.cq').length === 3 && !c().querySelector('.cq b'), 'common questions get their own card after the things only they know' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(!q.err && ids.indexOf('card-common') === ids.indexOf('card-gaps') + 1 && q.text().includes('0 of 13 approved') && c().querySelector('h2').textContent === 'Frequently asked questions' && c().textContent.includes('We’ll build the FAQ page on your website from your answers') && c().querySelectorAll('.cq').length === 3 && !c().querySelector('.cq b'), 'the general questions get their own section, called what it is: frequently asked questions' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
     q.click(q.act('cq', 'common', '0:1'));
     q.type('#f-cq-0', 'Same day for leaks');
     q.type('#f-cq-1', 'Mon to Fri, 8 to 5');
@@ -437,12 +551,12 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
         { file_id: '33333333-3333-3333-3333-333333333333', kind: 'photo', label: 'Painting', name: 'mine.jpg', source: '', url: store + 'p/photo/c.jpg?token=t3' }] }));
     } });
     const card = q.card('photos'), tiles = Array.from(card.querySelectorAll('.ptile'));
-    ok(!q.err && card.querySelector('.lead').textContent.startsWith('We found 2 photos on your website and matched them to your services.') && tiles.length === 3, 'photo card says what we found on their website' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(!q.err && card.querySelector('.lead').textContent.startsWith('We found 2 photos on your website and sorted them by service.') && tiles.length === 3, 'photo card says what we found on their website' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
     { const ids = Array.from(q.d.querySelectorAll('main.list > .card')).map(c => c.id);
-      ok(ids.indexOf('card-photos') === ids.indexOf('card-details') + 1 && q.d.querySelector('.found-note').textContent.startsWith('We also found 2 photos on your website.') && q.d.querySelector('.found-note [data-act="toPhotos"]'), 'found photos are announced at the top, and the photo card sits right after the services: ' + ids.join(',')); }
+      ok(ids.indexOf('card-photos') === ids.indexOf('card-services') + 1 && q.d.querySelector('.found-note').textContent.startsWith('We also found 2 photos on your website.') && q.d.querySelector('.found-note [data-act="toPhotos"]'), 'found photos are announced at the top, and the photo card sits right after the services: ' + ids.join(',')); }
     ok(tiles[0].querySelector('img.pimg').getAttribute('src') === store + 'p/photo/a.jpg?token=t1' && tiles[0].textContent.includes('From your website') && tiles[0].querySelector('[data-act="rmFile"]').textContent === 'Not my work' && tiles[0].querySelector('select.tag').value === 'Painting', 'a found photo shows its picture, where it came from, our guess, and a way to say it is not theirs');
-    ok(!tiles[1].querySelector('img') && tiles[1].querySelector('.ph').textContent === 'crew.jpg' && tiles[1].querySelector('select.tag.todo'), 'a picture address that is not our storage is never loaded');
-    ok(tiles[2].querySelector('img.pimg') && !tiles[2].textContent.includes('From your website') && tiles[2].querySelector('[data-act="rmFile"]').textContent === 'Remove', 'their own uploads get a preview too, with a plain Remove');
+    ok(!tiles[2].querySelector('img') && tiles[2].querySelector('.ph').textContent === 'crew.jpg' && tiles[2].querySelector('select.tag').value === '' && tiles[2].closest('.pbox').querySelector('h4').textContent === 'Other photos of your work', 'a picture address that is not our storage is never loaded; a photo we could not match waits in the general box');
+    ok(tiles[1].querySelector('img.pimg') && !tiles[1].textContent.includes('From your website') && tiles[1].querySelector('[data-act="rmFile"]').textContent === 'Remove', 'their own uploads get a preview too, with a plain Remove');
     tiles[0].querySelector('img').dispatchEvent(new q.w.Event('error'));
     ok(!q.card('photos').querySelector('.ptile img[src*="a.jpg"]') && q.card('photos').querySelector('.ptile .ph').textContent === 'deck <b>1</b>.jpg' && !q.card('photos').querySelector('.ptile b'), 'a preview that will not load falls back to the file name');
     q.click(q.card('photos').querySelector('[data-act="rmFile"]')); await tick();
@@ -455,7 +569,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(base && base.t > 0, 'saved progress carries the time it was saved');
     const ours = Object.assign(JSON.parse(JSON.stringify(base)), { t: 5000 });
     let q = await open({ respond: () => res(Object.assign(ready(), { draft: ours })) });
-    ok(!q.err && q.done('basics') && q.text().includes('1 of 11 approved'), 'progress saved in our database comes back on a new device');
+    ok(!q.err && q.done('basics') && q.text().includes('1 of 12 approved'), 'progress saved in our database comes back on a new device');
     const newer = JSON.parse(JSON.stringify(ours)); newer.t = 9000; newer.design.pick = 'Sleek';
     q = await open({ respond: () => res(Object.assign(ready(), { draft: ours })), storage: { [KEY]: JSON.stringify(newer) } });
     ok(q.card('design').querySelector('.thumb[aria-checked="true"]').dataset.v === 'Sleek', 'a newer copy on this device wins over an older one in our database');
@@ -463,7 +577,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     q = await open({ respond: () => res(Object.assign(ready(), { draft: ours })), storage: { [KEY]: JSON.stringify(older) } });
     ok(!q.card('design').querySelector('.thumb[aria-checked="true"]') && q.done('basics'), 'a newer copy in our database wins over an older one on this device');
     q = await open({ respond: () => res(Object.assign(ready(), { draft: { v: 1, junk: true } })) });
-    ok(!q.err && !q.done('basics') && q.text().includes('0 of 11 approved'), 'saved progress that does not fit the page is ignored');
+    ok(!q.err && !q.done('basics') && q.text().includes('0 of 12 approved'), 'saved progress that does not fit the page is ignored');
     const sent = [];
     q = await open({ respond: (u, o) => { if (o && o.method === 'POST') { sent.push(JSON.parse(o.body)); return res({ ok: true }); } return res(ready()); } });
     q.click(q.act('ok', 'basics')); await tick(200);
@@ -502,8 +616,8 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p = await open({ respond: () => res({}, 500) });
   ok(p.text().includes('We couldn’t load your page') && p.d.querySelector('[data-act="retry"]'), 'server error: try again');
   p = await open({ respond: () => res({ state: 'ready', researched: false, first_name: 'Ann', prefill: { business_name: 'Ann Co', email: 'ann@x.com', phone: '5551234567' }, found: {}, service_list: SERVICES, files: [] }) });
-  ok(!p.err && p.d.querySelectorAll('section.card').length === 10 && p.text().includes('let’s get your site started'), 'no research: ten cards, plain welcome' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
-  ok(p.card('services').querySelectorAll('.chip').length === 43 && p.card('about').querySelector('textarea') && p.card('area').querySelector('#f-area-primary') && p.card('domain').querySelector('#f-domain-fix'), 'no research: asks instead of showing');
+  ok(!p.err && p.d.querySelectorAll('section.card').length === 12 && p.text().includes('let’s get your site started'), 'no research: twelve sections, plain welcome' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
+  ok(p.card('services').querySelectorAll('#svc-rest .chip').length === 43 && !p.card('services').querySelector('#svc-mine') && p.card('praise').querySelector('#f-praise-draft') && p.card('about').querySelector('textarea') && p.card('area').querySelector('#f-area-primary') && p.card('domain').querySelector('#f-domain-fix'), 'no research: asks instead of showing');
   p.click(p.act('ok', 'domain'));
   ok(!p.done('domain') && p.card('domain').textContent.includes('Type your domain'), 'no research: domain needs an answer');
 
@@ -544,7 +658,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       P.brand.apart[0] = x; P.brand.story = x + '\n' + x; P.expert.name = x; P.expert.bio = x; P.expert.proof[0] = x; P.faqs.sample[0] = 'A | ' + x + ' | ' + x;
       P.links = [{ name: x, url: 'https://ok.example/a' }, { name: 'Bad', url: 'javascript:alert(1)' }, { name: 'Plain', url: 'http://plain.example' }, { name: 'Odd', url: 'https://x.example/"><b>' }];
       q = await open({ respond: () => res(bad) });
-      ok(!q.err && !q.d.querySelector('#app img, #app b b, .prof-main script') && q.d.querySelectorAll('#app b').length === q.d.querySelectorAll('.p-row b, .p-tile.stat b, .p-list b').length && q.d.querySelector('#private').textContent === 'Private portal for Sam & <b>Sons</b>' && q.text().includes('the information we have on file for Sam & <b>Sons</b>'), 'profile: text is always shown as text' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+      ok(!q.err && !q.d.querySelector('#app img, #app b b, .prof-main script') && q.d.querySelectorAll('#app b').length === q.d.querySelectorAll('.p-row b, .p-tile.stat b, .p-list b').length && q.d.querySelector('#brand').textContent === 'Sam & <b>Sons</b>' && q.text().includes('the information we have on file for Sam & <b>Sons</b>'), 'profile: text is always shown as text' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
       ok(Array.from(q.d.querySelectorAll('#p-online a')).map(a => a.getAttribute('href')).join('|') === 'https://ok.example/a', 'profile: only plain https links are shown'); }
 
     // a client we know little about gets a short page, not an empty one

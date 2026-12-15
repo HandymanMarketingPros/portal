@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=70c0ca7335">
+<link rel="stylesheet" href="/assets/portal.css?v=b7da99aa91">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -27,7 +27,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
-<script src="/assets/portal.js?v=531dead75d"></script>
+<script src="/assets/portal.js?v=8250f410c4"></script>
 <script>
 (function () {
   'use strict';
@@ -280,13 +280,19 @@
           ? (open > 1 ? 'Tap a step to see why it matters and how to complete it.' : 'See why this step matters and how to complete it.')
           : (waiting ? 'We’re finishing the rest on our side.' : 'Every step on your list is done. Nice work.'))
       ]),
+      // Why the nice-to-haves are worth doing, said once: real beats generic. No promise of a quick win.
+      nice.length ? el('div', { class: 'why wide' }, [
+        el('h3', null, 'Why these are worth a few minutes'),
+        el('p', null, 'There’s a lot of generic, copy-and-paste content online. Your own photos, answers and prices show that a real business is behind your website. Homeowners trust that, and so do Google and AI tools when they decide who to recommend.'),
+        el('p', null, 'None of these is a quick fix on its own. They’re one-time basics that make everything else we do for you work better over time.')
+      ]) : null,
       split ? group('First, the essentials', 'Start here. These steps help us launch your website and set up the services in your plan.') : null,
       split ? el('ul', { class: 'checks' }, rows(must, 0).concat(list.waiting.map(waitRow))) : null,
-      split && nice.length ? group('Recommended next steps', 'These aren’t required for launch, but they’ll help you get more out of your marketing.') : null,
+      split && nice.length ? group('Recommended next steps', 'These aren’t required for launch. Do them once and they keep working for you.') : null,
       nice.length ? el('ul', { class: 'checks' }, rows(nice, must.length)) : null,
       list.done.length ? el('div', { class: 'sec', style: 'gap:12px' }, [
         el('h3', { class: 'label' }, 'Already done'),
-        el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick(), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
+        el('ul', { class: 'done' }, list.done.map(function (t) { return el('li', null, [tick('#0A5C45'), el('span', null, [el('span', { class: 'sr' }, 'Done: '), t])]); }))
       ]) : null
     ]);
   }
@@ -300,7 +306,7 @@
     return el('section', { class: 'hero', 'aria-label': 'Where you stand' }, el('div', { class: 'wrap' }, [
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you have ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' left to get the most out of your marketing.' : 'you’re all caught up!'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, project posts, useful links and guides picked for you.'
-        : (list.need.length ? 'A few quick steps that help your website and Google profile bring in more of the right calls.'
+        : (list.need.length ? 'One-time basics that make your website more real and more trusted. Each one helps everything else we do for you.'
                             : (list.waiting.length ? 'You’ve done your part, and we’re finishing the rest on our side.'
                                                    : 'Nice work! Your checklist is complete. Find your project posts, links, results and helpful guides below.'))),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
@@ -331,7 +337,7 @@
           el('p', { class: 'muted', style: 'font-size:17px' }, b.state === 'preparing'
             ? 'We’re gathering information about ' + (name || 'your business') + ' to save you time. This usually takes a minute or two.'
             : 'We’ve gathered information about ' + (name || 'your business') + ' to save you time. Review what we found, correct anything that’s off and submit your details so we can start building your website.'),
-          el('p', { class: 'small-text' }, 'Takes about 10 minutes.'),
+          el('p', { class: 'small-text' }, 'Set aside 20 to 30 minutes.'),
           el('a', { class: 'btn', href: H.href('/business/') }, 'Get started')
         ]),
         el('div', { class: 'why' }, [
@@ -360,7 +366,7 @@
     if (!posts || posts.state === 'not_yet' || !posts.counts) {
       return el('section', { class: 'card tight' }, [
         el('h2', null, 'Your project posts'),
-        el('p', { class: 'muted' }, 'Once your site is underway, this is where you share finished jobs and see when each one is posted.')
+        el('p', { class: 'muted' }, 'Once your site is underway, this is where you send us finished jobs for your project posts and see when each one is published.')
       ]);
     }
     var c = posts.counts, form = H.projectFormUrl(posts);
@@ -377,7 +383,7 @@
       return el('li', null, [
         el('span', { class: 'when' }, writing ? 'Date pending' : H.weekday(u.date)),
         el('span', { class: 'what' }, u.title || (u.sent_on ? 'The project you sent on ' + H.day(u.sent_on) : 'A project you sent')),
-        el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Being written' : 'Scheduled')
+        el('span', { class: 'pill' + (writing ? ' writing' : '') }, writing ? 'Being written' : 'Scheduled to publish')
       ]);
     });
     var published = (posts.published || []).slice(0, 3).map(function (p) {
@@ -396,13 +402,13 @@
           el('p', { class: 'strong' }, bits.join(', ')),
           el('p', { class: 'muted' }, rule)
         ]),
-        form ? el('a', { class: 'btn btn-quiet', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Share a finished job') : null
+        form ? el('a', { class: 'btn btn-quiet', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Send a project post') : null
       ]),
       el('div', { class: 'split' }, [
         el('div', { class: 'col-3', style: 'gap:4px;align-items:stretch' }, [
           el('h3', { class: 'label' }, 'Coming up'),
           upcoming.length ? el('ul', { class: 'rows' }, upcoming)
-                          : el('p', { class: 'note', style: 'margin-top:8px' }, 'No projects are scheduled yet. Share a finished job and we’ll turn it into a project post.')
+                          : el('p', { class: 'note', style: 'margin-top:8px' }, 'No project posts are scheduled yet. Send us a finished job and we’ll turn it into your next one.')
         ]),
         el('div', { class: 'col-2', style: 'gap:4px' }, [
           el('h3', { class: 'label' }, 'Published'),
@@ -420,7 +426,7 @@
     var items = [];
     if (b.state === 'todo' || b.state === 'preparing') {
       items.push(el('li', null, [
-        el('div', { class: 'top' }, [el('h3', null, 'Your business details'), el('span', { class: 'small-text' }, 'About 10 minutes')]),
+        el('div', { class: 'top' }, [el('h3', null, 'Your business details'), el('span', { class: 'small-text' }, '20 to 30 minutes')]),
         el('p', null, 'Your services, prices, the questions customers ask and your photos. Most of it is already filled in for you.'),
         el('a', { class: 'more', href: H.href('/business/') }, 'Review my business details')
       ]));
@@ -449,20 +455,19 @@
       ]),
       el('ul', { class: 'tiles' }, [
         el('li', null, [
-          el('h3', null, 'Share a finished job'),
+          el('h3', null, 'Send a project post'),
           el('p', null, 'Send photos and a few details about a finished job. We’ll turn it into a project post on your website.'),
-          form ? el('a', { class: 'btn btn-quiet end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Open the project form')
+          form ? el('a', { class: 'btn btn-quiet end', href: form, target: '_blank', rel: 'noopener noreferrer' }, 'Open the project post form')
                : el('span', { class: 'pill soon end' }, 'Opens once your site is underway')
         ]),
         el('li', null, [
           el('h3', null, 'Ask for a review'),
           el('p', null, reviewForm
-            ? 'Enter a customer’s first name and email and we’ll send a review request for you. Or text them your review link yourself.'
-            : 'Text or email this link to a customer. It takes them straight to your Google review form.'),
-          review ? el('a', { class: 'link-text', href: review, target: '_blank', rel: 'noopener noreferrer' }, review.replace(/^https:\/\//i, '')) : null,
+            ? 'Enter a customer’s first name and email and we’ll send them a review request for you. Or copy your review link and text it to them yourself.'
+            : 'Copy your review link and text or email it to a customer. It takes them straight to your Google review form.'),
           el('div', { class: 'tile-actions end' }, [
-            reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Add to the review request automation') : null,
-            review ? copyButton(review) : (reviewForm ? null : el('span', { class: 'pill soon' }, 'Coming soon'))
+            reviewForm ? el('a', { class: 'btn btn-quiet', href: reviewForm, target: '_blank', rel: 'noopener noreferrer' }, 'Send a review request') : null,
+            review ? copyButton(review, 'Copy review link') : (reviewForm ? null : el('span', { class: 'pill soon' }, 'Coming soon'))
           ])
         ]),
         newsletter ? el('li', null, [
@@ -538,7 +543,7 @@
     var gbp = web ? null : H.source(nums, 'google_profile', ['seen'], 'seen');
     var all = web || gbp, key = web ? 'organic' : 'seen';
     if (all) {
-      var rows = all.slice(-12);
+      var rows = H.sinceStart(all, key);
       items.push(el('li', null, [
         el('p', { class: 'label' }, (web ? 'Visits from search' : 'Times your Google profile was seen') + ', ' + rows[0].full + ' to ' + rows[rows.length - 1].full),
         trend(rows, key),
@@ -769,6 +774,7 @@
         resultsTeaser(),
         list ? null : takenCareOf(b),
         resourceHub(),
+        H.help(name),
         H.footer(name)
       ])
     ], true, name);

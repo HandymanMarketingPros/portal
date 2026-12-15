@@ -22,7 +22,9 @@
   sitting. After they send it, it shows what they signed off, with the portal's menu.
 
   The page asks the Supabase "onboarding" function for what HMP found about that one business, shows it as a
-  punch list the owner signs off card by card, and sends their answers back. It holds no keys and reads no tables.
+  punch list the owner approves section by section, and sends their answers back. It holds no keys and reads no tables.
+  Every section is approved the same way: one "Approve" button, after which the section folds up where it is with
+  a green check and an "Edit" button.
   It shares its look (colors, type, cards, buttons) with the rest of the client portal.
 -->
 <style>
@@ -37,7 +39,7 @@ a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
 
 .bar{background:#012939}
 .bar-in{max-width:1120px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
-.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#FFFFFF}
+.brand{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:20px;color:#FFFFFF;overflow-wrap:anywhere}
 .private{font-size:14px;color:#D5E1E8}
 .brand{text-decoration:none}
 .brand:hover{color:#FFFFFF}
@@ -108,12 +110,47 @@ a.btn{text-decoration:none}
 .card-head h2{font-weight:700;font-size:22px;line-height:1.25}
 .src{font-size:14px;color:#555555}
 
-.card.done{padding:16px 24px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
-.tick{width:32px;height:32px;border-radius:16px;background:#E3F1F9;color:#007CC2;display:grid;place-items:center;font-weight:700;font-size:17px}
+/* an approved section: folded up where it is, green check, "Edit" to open it again */
+.card.done{padding:16px 24px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border-color:#BFE3D3;background:#F6FBF8}
+.tick{width:32px;height:32px;border-radius:16px;background:#E2F3EC;color:#0A5C45;display:grid;place-items:center}
+.card.done .okw{display:block;font:700 12px/1.3 Poppins,Arial,sans-serif;color:#0A5C45;letter-spacing:.02em}
 .card.done h2{font-weight:700;font-size:18px;line-height:1.25}
 .sum{color:#555555;font-size:15px;overflow-wrap:anywhere}
 .link{background:none;border:0;color:#265D84;font:500 15px Roboto,Arial,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px;cursor:pointer}
 .link:hover{color:#012939}
+.card.done .link{font-size:15px;font-weight:700}
+/* the address note and its opt-in box */
+.check,.fields label.check{display:flex;gap:10px;align-items:flex-start;color:#012939;font-size:15px;font-weight:500;cursor:pointer}
+.check input{flex:none;width:24px;height:24px;margin:0;accent-color:#007CC2;cursor:pointer;font-size:16px}
+.facts dd.none{color:#555555;font-weight:400}
+/* a choice with a line of explanation under it */
+.opt>span{display:grid;gap:2px}
+.opt small{font-weight:400;font-size:14px;color:#555555}
+/* starting prices, one line per service */
+.prices{display:grid;gap:10px}
+.price{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;align-items:center;font-size:16px;color:#012939;font-weight:500}
+.price .inp{min-height:44px}
+/* photos: a box per service, one for other work, one for the team */
+.pboxes{display:grid;gap:12px}
+.pbox{border:1px solid #E0E4E8;border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.pbox-head{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between}
+.pbox-head h4{margin:0;font:600 16px/1.3 Poppins,Arial,sans-serif}
+.pbox-head span{font-size:14px;color:#555555}
+.pbox.has{border-color:#BFE3D3}
+/* whether a drafted question is going on their site */
+.faq-state{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0A5C45;background:#E2F3EC;border-radius:4px;padding:3px 10px;white-space:nowrap}
+.faq.off .faq-state{color:#3D4852;background:#EEF1F4}
+.faq .link{padding:4px 0;min-height:32px;font-size:14px;justify-self:start}
+.faq.off{opacity:1;background:#F5F7FA}
+.faq.off .faq-q strong,.faq.off textarea{color:#555555}
+/* the reassuring note on the domain card */
+.callout{margin-top:16px;padding:16px 18px;background:#E2F3EC;border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;color:#012939}
+.callout strong{display:block;font:700 17px/1.3 Poppins,Arial,sans-serif;margin-bottom:2px}
+.callout svg{margin-top:2px}
+/* a design and the link to a live example of it */
+.thumb-wrap{display:grid;gap:4px;align-content:start}
+.pv-link{font-size:14px;font-weight:500;padding:6px 8px;justify-self:start}
+.sub.first{margin-top:0}
 
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
 .btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:16px;min-height:48px;padding:10px 24px;border-radius:6px;border:2px solid #265D84;background:#FFFFFF;color:#265D84;cursor:pointer}
@@ -215,7 +252,6 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 
 .faqs{display:grid;gap:12px}
 .faq{border:1px solid #E0E4E8;border-radius:8px;padding:16px;display:grid;gap:10px}
-.faq.off{opacity:.55}
 .faq.add{margin-top:12px;border-style:dashed;border-color:#8A959E}
 .faq-q{display:flex;gap:8px 16px;justify-content:space-between;align-items:flex-start}
 .faq-q strong{font-weight:500}
@@ -314,6 +350,8 @@ input[type=file]{font-size:16px;max-width:100%}
   .bar-in{padding-left:16px;padding-right:16px}
   .nav{padding-left:16px;padding-right:16px;gap:0 16px}
   .nav a,.nav .locked{font-size:14px}
+  .brand{font-size:18px}
+  .price{grid-template-columns:minmax(0,1fr) 110px}
   .wrap{padding-left:16px;padding-right:16px}
   .top{padding-top:28px}
   .top h1{font-size:30px}
@@ -351,7 +389,8 @@ var DESIGNS=[
   {k:'Sleek',cls:'pv-sleek',url:'https://professionallyputtogether.com',img:'/assets/designs/sleek.jpg'},
   {k:'Fresh',cls:'pv-fresh',url:'https://titoshomeandtech.com/',img:'/assets/designs/fresh.jpg'}
 ];
-var PRICES=['Just my visit minimum','$150','$250','$500','$1,000+'];
+var PRICES=['$150','$250','$500','$1,000+'];
+var MINS=['No minimum','$75','$95','$150','More than $150'];
 var DOMAIN_OWN='I have already purchased a domain.';
 var DOMAIN_HELP='I need help choosing a domain.';
 var FILE_TYPES='.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.svg,.pdf,.ai,.eps';
@@ -369,12 +408,16 @@ var D=null;            // what the server sent
 var state=null;        // the owner's progress and answers
 var files=[];          // uploads: {id, kind, label, name, status: 'up'|'done'|'bad', err, url}
 var ORDER=[],META={},GAPS=[],SERVICES_ALL=[],FOUND={},FAQS={},PRAISE=[],SLOGANS=[];
+// Clients on a higher plan get questions drafted for each service (we build a page per service for them).
+// Everyone else answers the general questions only.
+var PRO=false,HAS_THEMES=false;
 // The questions every customer asks, whatever the service (the standard_faqs table): [{key, question, options, hint}]
 var COMMON=[];
 var sending=false,sendError='',tries=0;
 // 'onboarding' = a new client's full punch list. 'setup' = an existing client finishing prices, questions and
 // photos for the services already on their site (SETUP lists those services and what we already have).
 var MODE='onboarding',SETUP={};
+var TICKG='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A5C45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 // A setup page can be cut down to one job. FAQ_ONLY = an existing client checking the questions we drafted:
 // every service on one page, no prices and no photos (setup.parts = ["faqs"]).
 var FAQ_ONLY=false;
@@ -447,6 +490,7 @@ function setup(d){
   MODE=d.kind==='setup'?'setup':'onboarding';
   SETUP=d.setup||{};
   FAQ_ONLY=MODE==='setup'&&Array.isArray(SETUP.parts)&&SETUP.parts.length===1&&SETUP.parts[0]==='faqs';
+  PRO=d.pro===true;
   var F=d.found||{},R=F.reviews||{};
   SERVICES_ALL=(d.service_list||[]).slice();
   FOUND={};
@@ -470,48 +514,79 @@ function setup(d){
     .filter(function(t){return t&&!/\breviews?\b/i.test(t);})
     .map(function(t){return {t:t,ev:''};});
   PRAISE=themes.concat(extras);
+  HAS_THEMES=themes.length>0;
   SLOGANS=(F.slogan_options||[]).map(function(s){return splitNote(s).name;}).filter(Boolean);
 
+  // The standing questions every new client is asked. Pricing has a section of its own, near the top.
   GAPS=[
-    {f:'minFee',q:'Do you charge a minimum for a visit?',opts:['No minimum','$75','$95','$150','More than $150'],ph:'Or type your minimum',prices:true},
     {f:'moreOf',q:'Which jobs would you like more of? Are there any you’d rather not take?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
     {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
-    {f:'license',q:'Your contractor license number, if you have one',ph:'License number',opts:['Not required for my work']},
-    {f:'crm',q:'What do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','QuickBooks','Nothing yet'],ph:'Or type what you use',
-     note:'If your software supports incoming leads, we can connect your website to it so new inquiries flow directly into your account without manual entry.'}
+    {f:'license',q:'Do you hold a contractor license? Add the number, or every number if you hold more than one.',ph:'License number, or several separated by commas',opts:['Not required for my work']},
+    {f:'crm',q:'What software or CRM do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','QuickBooks','Nothing yet'],ph:'Or type what you use',
+     note:'If your software supports incoming leads, we can connect your website to it so new inquiries flow directly into your account without manual entry.'},
+    {f:'groups',q:'Are you a member of any local or trade groups?',opts:['None right now'],ph:'Chamber of Commerce, Home Builders Association, a Realtor association\u2026',
+     note:'Memberships show homeowners you’re an established local business.'},
+    {f:'certs',q:'Are you a certified installer, or certified by any brand or program?',opts:['None right now'],ph:'A window or door brand, smart home products, lead-safe work\u2026'},
+    {f:'personal',q:'Is there anything personal you’d like customers to know about you or your business?',ph:'Family-owned, veteran-owned, your faith, how you give back locally\u2026',
+     note:'Only what you’re comfortable sharing. These details are often what makes a homeowner choose you.'}
   ];
   (F.questions||[]).map(trim).filter(Boolean).slice(0,3).forEach(function(q,i){
     GAPS.push({f:'q'+i,q:toYou(q),ph:'Your answer',asked:q});
   });
 
-  ORDER=['basics','logo','services','details','area'];
-  if(PRAISE.length){ORDER.push('praise');}
-  ORDER=ORDER.concat(['slogan','about','design','gaps','domain']);
   COMMON=(Array.isArray(d.common_questions)?d.common_questions:[]).filter(function(q){
     return q&&/^[a-z0-9_]+$/.test(q.key||'')&&trim(q.question);
   }).map(function(q){
     return {key:q.key,question:trim(q.question),options:(Array.isArray(q.options)?q.options:[]).map(trim).filter(Boolean),hint:trim(q.hint)};
   });
-  if(COMMON.length){ORDER.splice(ORDER.indexOf('gaps')+1,0,'common');}
-  if(MODE==='setup'){ORDER=['details'];}
+  reorder();
 
   var hasBio=trim((d.prefill||{}).bio)!=='';
-  var words=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
   META={
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
     logo:{t:'Your logo',src:'Upload a file or use your existing logo'},
+    pricing:{t:'Pricing on your website',src:'Your call. You can change it any time.'},
     services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':'Select the services you offer'},
-    details:FAQ_ONLY?{t:'Your questions and answers',src:'Drafted for the '+SERVICES_ALL.length+' services on your site'}
-      :{t:'Prices, questions and photos',src:MODE==='setup'?'For the '+SERVICES_ALL.length+' services on your site':'One service at a time'},
+    photos:{t:'Your photos',src:'Optional, and worth it'},
     area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
-    praise:{t:themes.length?'What customers say about you':'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):'Drafted from what we found'},
+    praise:{t:'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):(PRAISE.length?'Drafted from what we found':'In your own words')},
     slogan:{t:'Your slogan',src:SLOGANS.length?'Existing slogan and suggestions':'Write your own or skip this step'},
     about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
     design:{t:'Pick your site design',src:'Shown with your business name'},
-    gaps:{t:(words[GAPS.length]||String(GAPS.length))+' things only you know',src:'We’d like to confirm these details with you.'},
-    common:{t:'Questions every customer asks',src:((d.found||{}).common_faqs||[]).length?'We’ve filled in what we found. Check those answers and fill in the rest.':'Select an answer. Skip any that don’t apply.'},
+    gaps:{t:'A few quick questions',src:'Standard questions we ask every new client'},
+    common:{t:'Frequently asked questions',src:((d.found||{}).common_faqs||[]).length?'We’ve filled in what we found. Check those answers and fill in the rest.':'Select an answer. Skip any that don’t apply.'},
     domain:{t:'Your domain',src:'The address people type to reach your site'}
   };
+}
+
+// How they want pricing shown: 'each' (a starting price per service), 'min' (their visit minimum only),
+// 'none' (no pricing on the site), or '' while they have not said. An existing client's setup page is about prices.
+function pricingMode(){return MODE==='setup'?'each':(state&&state.pricing?state.pricing.mode:'');}
+// The service-by-service section is there when it has something to ask: a starting price for each service,
+// or (on a higher plan) the questions we drafted for each service.
+function wantsDetails(){return MODE==='setup'||PRO||pricingMode()==='each';}
+// Which sections this client goes through, in order. It follows their answers: no starting prices to give
+// means no section asking for them.
+function reorder(){
+  if(MODE==='setup'){ORDER=['details'];return;}
+  var o=['basics','logo','pricing','services'];
+  if(wantsDetails()){o.push('details');}
+  o=o.concat(['photos','area','praise','slogan','about','design','gaps']);
+  if(COMMON.length){o.push('common');}
+  o.push('domain');
+  ORDER=o;
+}
+function metaOf(id){
+  if(id!=='details'){return META[id];}
+  if(FAQ_ONLY){return {t:'Your questions and answers',src:PRO?'Drafted for the '+SERVICES_ALL.length+' services on your site':'The questions customers ask most'};}
+  if(MODE==='setup'){return {t:PRO?'Prices, questions and photos':'Prices and photos',src:'For the '+SERVICES_ALL.length+' services on your site'};}
+  if(!PRO){return {t:'Your starting prices',src:'One number per service'};}
+  return {t:'Your services in detail',src:(pricingMode()==='each'?'A starting price and the questions customers ask':'The questions customers ask')+', one service at a time'};
+}
+// Every service they can pick: our standard list, what we found, and any they typed in themselves.
+function allServices(){
+  var added=state&&state.services&&Array.isArray(state.services.added)?state.services.added:[];
+  return SERVICES_ALL.concat(added.filter(function(n){return SERVICES_ALL.indexOf(n)===-1;}));
 }
 
 // Answers to the standard questions that we found on their website or listings, each 'key | quick answer | detail'.
@@ -546,16 +621,20 @@ function fresh(){
       name:P.business_name||'',first:P.first_name||'',last:P.last_name||'',
       phone:formatPhone(P.phone),email:P.email||'',site:bare(P.current_website),
       street:P.mailing_street||'',city:P.mailing_city||'',st:P.mailing_state||'',zip:P.mailing_zip||'',
-      google:P.google_profile||'',facebook:P.facebook||'',instagram:P.instagram||'',yelp:P.yelp||''},
+      google:P.google_profile||'',facebook:P.facebook||'',instagram:P.instagram||'',yelp:P.yelp||'',
+      // their address stays off the website unless they tick the box (it is an office customers can visit)
+      showAddr:false},
     logo:{status:'open',choice:''},
-    services:{status:'open',on:MODE==='setup'?SERVICES_ALL.slice():SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined;}),showAll:!Object.keys(FOUND).length,light:true},
+    pricing:{status:'open',mode:'',minFee:''},
+    services:{status:'open',on:MODE==='setup'?SERVICES_ALL.slice():SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined;}),added:[],draft:'',light:true},
     details:{status:'open',step:0,per:{},dq:'',da:''},
+    photos:{status:'open'},
     area:{status:'open',primary:home,editing:!home,err:'',draft:'',cities:cities},
-    praise:{status:'open',on:[0,1,2].filter(function(i){return i<PRAISE.length;})},
+    praise:{status:'open',on:[0,1,2].filter(function(i){return i<PRAISE.length;}),own:[],draft:''},
     slogan:{status:'open',pick:SLOGANS.length?0:-2,own:''},
     about:{status:'open',editing:!trim(P.bio),edited:false,text:P.bio||''},
     design:{status:'open',pick:''},
-    gaps:{status:'open',step:0,a:{},hidePrices:false},
+    gaps:{status:'open',step:0,a:{}},
     common:{status:'open',a:foundCommon()},
     domain:{status:'open',wrong:false,err:'',name:bare(P.domain),registrar:P.domain_registrar||'',fix:'',help:false,wanted:''}
   };
@@ -580,6 +659,20 @@ function restore(){
   if(!s){return;}
   // Progress saved before this card existed still fits; it just has no answers for it yet.
   if(!s.common||typeof s.common!=='object'||!s.common.a||typeof s.common.a!=='object'){s.common={status:'open',a:{}};}
+  if(!s.pricing||typeof s.pricing!=='object'){
+    // they may already have answered the old pricing questions, which lived under "things only you know"
+    s.pricing={status:'open',mode:s.gaps.hidePrices?'none':'',minFee:typeof s.gaps.a.minFee==='string'?s.gaps.a.minFee:''};
+  }
+  if(['each','min','none'].indexOf(s.pricing.mode)===-1){s.pricing.mode='';}
+  if(typeof s.pricing.minFee!=='string'){s.pricing.minFee='';}
+  if(!s.photos||typeof s.photos!=='object'){s.photos={status:'open'};}
+  if(!Array.isArray(s.services.added)){s.services.added=[];}
+  s.services.added=s.services.added.filter(function(n){return typeof n==='string'&&trim(n);}).slice(0,40);
+  if(typeof s.services.draft!=='string'){s.services.draft='';}
+  if(!Array.isArray(s.praise.own)){s.praise.own=[];}
+  s.praise.own=s.praise.own.filter(function(n){return typeof n==='string'&&trim(n);}).slice(0,12);
+  if(typeof s.praise.draft!=='string'){s.praise.draft='';}
+  if(typeof s.basics.showAddr!=='boolean'){s.basics.showAddr=false;}
   s.sent=false;
   state=s;
 }
@@ -610,11 +703,22 @@ function uploading(){return files.some(function(f){return f.status==='up';});}
 function gapsAnswered(){
   var g=state.gaps;
   return GAPS.filter(function(q){
-    return trim(g.a[q.f])||(q.file&&filesOf('insurance').length)||(q.prices&&g.hidePrices);
+    return trim(g.a[q.f])||(q.file&&filesOf('insurance').length);
   }).length;
 }
 function svcList(){
-  return SERVICES_ALL.filter(function(n){return state.services.on.indexOf(n)>-1;});
+  return allServices().filter(function(n){return state.services.on.indexOf(n)>-1;});
+}
+// What they chose to feature: the ones we found that they kept, then their own.
+function featured(){
+  var s=state.praise;
+  return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).concat(s.own.map(trim)).filter(Boolean);
+}
+// Photos that belong to no service on their list and are not of the team: "other photos of your work".
+function otherPhotos(){
+  var known={};
+  svcList().forEach(function(n){known[n]=true;});
+  return filesOf('photo').filter(function(f){return f.label!=='Team'&&!known[f.label];});
 }
 function curSvc(){
   var list=svcList(),d=state.details;
@@ -665,11 +769,20 @@ function summary(id){
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
       return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We’ll display your business name in a clean, professional font.');
     case 'services':return s.on.length+' services';
+    case 'pricing':
+      var fee=trim(s.minFee)?' \u00b7 Minimum: '+trim(s.minFee):'';
+      return s.mode==='each'?'A starting price for each service'+fee:(s.mode==='min'?'Your minimum visit fee only'+fee:'No pricing on your site');
     case 'details':var st=detailStats();
-      if(FAQ_ONLY){return st.faqs+' questions for your '+st.n+' services';}
-      return st.n+' services, '+st.priced+' with a price, '+st.faqs+' questions, '+st.photos+' photos';
+      if(FAQ_ONLY){return PRO?st.faqs+' questions for your '+st.n+' services':commonAnswers().length+' of '+COMMON.length+' answered';}
+      if(MODE==='setup'){return st.n+' services, '+st.priced+' with a price'+(PRO?', '+st.faqs+' questions':'')+', '+st.photos+' photos';}
+      if(!PRO){return st.priced+' of '+st.n+' services with a starting price';}
+      return st.n+' services, '+(pricingMode()==='each'?st.priced+' with a price, ':'')+st.faqs+' questions';
+    case 'photos':
+      var ph=filesOf('photo').filter(function(f){return f.status==='done';}),sv=svcList();
+      var cov=sv.filter(function(n){return ph.some(function(f){return f.label===n;});}).length;
+      return ph.length?ph.length+(ph.length===1?' photo':' photos')+(sv.length?', covering '+cov+' of your '+sv.length+' services':''):'None yet. You can send them later.';
     case 'area':var n=s.cities.filter(function(c){return c.on;}).length;return trim(s.primary.split(',')[0])+(n?' plus '+n+' nearby '+(n===1?'town':'towns'):'');
-    case 'praise':return s.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean).join(', ')||'Nothing featured';
+    case 'praise':return featured().join(', ')||'Nothing featured';
     case 'slogan':return sloganText()||'No slogan for now';
     case 'about':var t=s.text.replace(/\s+/g,' ');return t.length>70?t.slice(0,70)+'\u2026':t;
     case 'design':return s.pick+' design';
@@ -686,6 +799,13 @@ function inp(id,label,bind,value,extra){
   return '<label for="'+id+'">'+esc(label)+'<input class="inp" id="'+id+'" data-bind="'+bind+'" value="'+esc(value)+'"'+(extra||'')+'></label>';
 }
 
+// The note from our onboarding form, and the one way an address ever shows on a website: they tick the box.
+function addrNote(){
+  var s=state.basics;
+  return '<div class="note"><span>Keep an eye out for a little welcome gift from us! Your address will not be displayed on your website unless it’s an office address.</span>'
+    +'<label class="check" for="f-basics-show"><input type="checkbox" id="f-basics-show" data-check="basics.showAddr"'+(s.showAddr?' checked':'')+'>'
+    +'<span>This is an office customers can visit. Show it on my website.</span></label></div>';
+}
 function bBasics(){
   var s=state.basics;
   if(s.editing){
@@ -700,23 +820,27 @@ function bBasics(){
       +'<div class="two">'+inp('f-basics-city','City','basics.city',s.city,' autocomplete="address-level2"')
       +inp('f-basics-st','State or province','basics.st',s.st,' autocomplete="address-level1"')+'</div>'
       +inp('f-basics-zip','ZIP or postal code','basics.zip',s.zip,' autocomplete="postal-code"')
+      +addrNote()
       +inp('f-basics-google','Google Business Profile link, if you have it','basics.google',s.google,' inputmode="url"')
       +inp('f-basics-facebook','Facebook page','basics.facebook',s.facebook,' inputmode="url"')
       +inp('f-basics-instagram','Instagram','basics.instagram',s.instagram,' inputmode="url"')
       +'</div>'
       +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
-      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Save</button></div>';
+      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="basics">Save changes</button></div>'
+      +'<p class="hint">Saving takes you back to review this section before you approve it.</p>';
   }
   var owner=trim(s.first+' '+s.last);
   var addr=[trim(s.street),[trim(s.city),trim(s.st)].filter(Boolean).join(', '),trim(s.zip)].filter(Boolean).join(', ');
-  function row(k,v){return trim(v)?'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':'';}
+  // Every field shows here, filled in or not, so "Edit" never turns up a field this view did not have.
+  function row(k,v){return '<div><dt>'+k+'</dt>'+(trim(v)?'<dd>'+esc(v)+'</dd>':'<dd class="none">Not added</dd>')+'</div>';}
   return '<dl class="facts">'
     +row('Name',s.name)+row('Owner',owner)+row('Phone',s.phone)+row('Email',s.email)
     +row('Website',s.site)+row('Address',addr)
     +row('Google',bare(s.google))+row('Facebook',bare(s.facebook))+row('Instagram',bare(s.instagram))
     +'</dl>'
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Looks right</button>'
-    +'<button class="btn" data-act="edit" data-id="basics">Fix it</button></div>';
+    +addrNote()
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Approve</button>'
+    +'<button class="btn" data-act="edit" data-id="basics">Edit</button></div>';
 }
 
 function fileTiles(list){
@@ -730,20 +854,20 @@ function fileTiles(list){
       +'</div>';
   }).join('')+'</div>';
 }
-// The same photos, each with a picker for the service it shows. Used by the "Photos of your work" card.
-function tagTiles(list,services){
+// Photos in one of the boxes, each with a picker to move it to another box (a photo we matched to the wrong service).
+function moveTiles(list,services){
   return '<div class="photos tagging">'+list.map(function(f){
     var idx=files.indexOf(f);
     var pic=f.url?'<img class="pimg" src="'+esc(f.url)+'" alt="" data-name="'+esc(f.name)+'">':'<span class="ph" aria-hidden="true">'+esc(f.name)+'</span>';
-    var line=f.status==='up'?'Uploading\u2026':(f.status==='bad'?f.err:(f.source==='website'?'From your website':''));
-    var opts=services.slice();
-    if(f.label&&opts.indexOf(f.label)===-1){opts.push(f.label);}
+    var line=f.status==='up'?'Uploading…':(f.status==='bad'?f.err:(f.source==='website'?'From your website':''));
+    // A photo matched to a service that is not on their list sits in the general box, and says so.
+    var opts=services.slice(),general=f.label!=='Team'&&opts.indexOf(f.label)===-1;
     var pick=f.status==='done'
-      ?'<label class="sr" for="f-tag-'+idx+'">Which service does '+esc(f.name)+' show?</label>'
-        +'<select class="inp tag'+(f.label?'':' todo')+'" id="f-tag-'+idx+'" data-tag="'+idx+'">'
-        +'<option value="">Which service is this?</option>'
+      ?'<label class="sr" for="f-tag-'+idx+'">Which box does '+esc(f.name)+' belong in?</label>'
+        +'<select class="inp tag" id="f-tag-'+idx+'" data-tag="'+idx+'">'
         +opts.map(function(n){return '<option value="'+esc(n)+'"'+(f.label===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')
-        +'<option value="Team">You and your team</option></select>'
+        +'<option value=""'+(general?' selected':'')+'>Other photos of your work</option>'
+        +'<option value="Team"'+(f.label==='Team'?' selected':'')+'>You and your team</option></select>'
       :'';
     return '<div class="ptile'+(f.status==='bad'?' bad':'')+'">'+pic
       +(line?'<span><span class="sr">'+esc(f.name)+': </span><small>'+esc(line)+'</small></span>':'')
@@ -758,28 +882,31 @@ function tagFile(i,label){
   f.label=label||'';
   if(f.id){post({action:'label_file',file_id:f.id,label:f.label}).catch(function(){});}
 }
-function bWorkPhotos(){
-  var list=svcList();
-  var work=filesOf('photo').filter(function(f){return f.label!=='Team';});
-  var good=work.filter(function(f){return f.status==='done';});
-  var covered=list.filter(function(n){return good.some(function(f){return f.label===n;});}).length;
-  var loose=good.filter(function(f){return !f.label;}).length;
-  var pulled=good.filter(function(f){return f.source==='website';}).length;
-  var h='<div class="card" id="card-photos"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of your work</h2>'
-    +'<p class="src">Optional but recommended</p></div>'
-    +'<p class="lead">'+(pulled
-      ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and matched '+(pulled===1?'it':'them')+' to your services. Correct any matches we got wrong and remove photos that aren’t your own work. You can also add more from your phone.'
-      :'Add a batch of job photos from your phone, then match each photo to the service it shows. Real photos help customers see the quality of your work.')+'</p>';
-  if(work.length){
-    h+='<p class="hint" style="margin:0 0 12px">'
-      +(list.length?'You have photos for '+covered+' of your '+list.length+' services.':'')
-      +(loose?' '+loose+(loose===1?' photo still needs':' photos still need')+' to be matched to a service.':'')+'</p>'
-      +tagTiles(work,list)+'<div style="margin-top:12px">';
-  }else{
-    h+='<div>';
+// One box of photos: what it is for, the photos in it, and a button that adds more straight into it.
+function photoBox(id,title,hint,label,list,services){
+  return '<div class="pbox'+(list.length?' has':'')+'"><div class="pbox-head"><h4>'+esc(title)+'</h4>'
+    +'<span>'+(list.length?list.length+(list.length===1?' photo':' photos'):esc(hint||'No photos yet'))+'</span></div>'
+    +(list.length?moveTiles(list,services):'')
+    +'<div>'+fileBtn(id,list.length?'Add more':'Add photos','photo',label,true)+'</div></div>';
+}
+// Every photo in one place, so they can do them all in one go: a box for each of their services, a box for
+// other photos of their work, and a box for them and their team.
+function bPhotos(){
+  var list=svcList(),all=filesOf('photo');
+  var pulled=all.filter(function(f){return f.source==='website'&&f.status==='done';}).length;
+  var h='<p class="lead">'+(pulled
+      ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and sorted '+(pulled===1?'it':'them')+' by service. Move any we got wrong and remove any that aren’t your own work. '
+      :'')
+    +'Real photos of your own work replace the stock photos on your site and show homeowners what you do. Phone photos are fine. Add what you have now, all in one go.</p>';
+  if(list.length){
+    h+='<h3 class="sub first">Your work, by service</h3><div class="pboxes">'
+      +list.map(function(n,k){return photoBox('f-photos-s'+k,n,'',n,all.filter(function(f){return f.label===n;}),list);}).join('')+'</div>';
   }
-  h+=fileBtn('f-work-photos',work.length?'Add more photos':'Add photos','photo','',true)+'</div>'
-    +'<p class="hint">Photos you add inside a service show up here too, already matched.</p></div>';
+  h+='<h3 class="sub'+(list.length?'':' first')+'">Everything else</h3><div class="pboxes">'
+    +photoBox('f-photos-other','Other photos of your work','Good work that doesn’t fit one service','',otherPhotos(),list)
+    +photoBox('f-photos-team','You and your team','People hire people. You by your work truck is ideal.','Team',filesOf('photo','Team'),list)+'</div>';
+  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="photos"'+(uploading()?' disabled':'')+'>Approve</button></div>'
+    +'<p class="hint">No photos handy? Approve this section and email them to us later.</p>';
   return h;
 }
 function fileBtn(id,text,kind,label,multiple,cls){
@@ -793,7 +920,7 @@ function bLogo(){
     var good=mine.filter(function(f){return f.status==='done';}).length;
     return '<p class="lead">Got it! This is the logo we’ll use to design your website.</p>'
       +fileTiles(mine)
-      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Looks right</button>'
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Approve</button>'
       +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
   }
   var hasSite=!!trim(state.basics.site);
@@ -805,26 +932,67 @@ function bLogo(){
     +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I don’t have a logo yet</button>'
     +'</div>'
     +(s.choice==='none'?'<p class="hint">No problem. We’ll display your business name in a clean, professional font.</p>':'')
-    +(s.choice?'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo">Done</button></div>':'');
+    +(s.choice?'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo">Approve</button></div>':'');
 }
 
+// How they want pricing shown, asked near the top because it decides what the later sections ask.
+// Not wanting prices on the site is one tap, with no persuading.
+function bPricing(){
+  var s=state.pricing;
+  var opts=[
+    ['each','Show a starting price for each service','Each service says “Starting at” with your number.'],
+    ['min','Show only my minimum visit fee','One number, so people know the smallest job you take.'],
+    ['none','Don’t show pricing on my site','You’d rather talk price with the customer. No problem.']
+  ];
+  var h='<p class="lead">Some owners want prices on their website and some don’t. Either is fine, and it’s your call.</p>'
+    +'<div class="opts" role="radiogroup" aria-label="Pricing on your website">'+opts.map(function(o){
+      return '<button class="opt" role="radio" aria-checked="'+(s.mode===o[0])+'" data-act="priceMode" data-id="pricing" data-v="'+o[0]+'"><span>'+o[1]+'<small>'+o[2]+'</small></span></button>';
+    }).join('')+'</div>'
+    +'<p class="hint">Worth knowing: a “Starting at” price never commits you to a final price, and we’re seeing Google and AI tools recommend businesses that show pricing more often.</p>';
+  if(s.mode==='each'||s.mode==='min'){
+    var typed=MINS.indexOf(s.minFee)>-1?'':s.minFee;
+    h+='<h3 class="sub">What’s your minimum charge for a visit?</h3><div class="chips">'
+      +MINS.map(function(o){return '<button class="chip" aria-pressed="'+(s.minFee===o)+'" data-act="minSet" data-id="pricing" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>'
+      +'<label class="lbl" for="f-pricing-min" style="margin-top:10px">Or type an amount'
+      +'<input class="inp" id="f-pricing-min" data-bind="pricing.minFee" value="'+esc(typed)+'" placeholder="$" inputmode="decimal"></label>'
+      +(s.mode==='each'?'<p class="hint" style="margin-top:8px">You’ll add a starting price for each service a little further down.</p>':'');
+  }
+  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="pricing"'+(s.mode?'':' disabled')+'>Approve</button></div>'
+    +(s.mode?'':'<p class="hint">Pick one to continue.</p>');
+  return h;
+}
+
+// Where we found a service, in their words ("From your Yelp listing"), or that they added it themselves.
+function svcSource(n){
+  if(FOUND[n]){return 'From '+FOUND[n];}
+  return state.services.added.indexOf(n)>-1?'Added by you':'';
+}
+// Their services on top, each saying where we found it. Underneath, our standard list of common handyman
+// services: tap one and it moves up; tap one of theirs and it moves back down.
 function bServices(){
-  var s=state.services,nFound=Object.keys(FOUND).length;
-  var names=s.showAll?SERVICES_ALL:SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined||s.on.indexOf(n)>-1;});
-  var chips=names.map(function(n){
-    var on=s.on.indexOf(n)>-1;
+  var s=state.services,all=allServices(),nFound=Object.keys(FOUND).length;
+  var mine=all.filter(function(n){return s.on.indexOf(n)>-1;}),rest=all.filter(function(n){return s.on.indexOf(n)===-1;});
+  function chip(n,on){
+    var src=on?svcSource(n):'';
     return '<button class="chip" aria-pressed="'+on+'" data-act="svc" data-id="services" data-v="'+esc(n)+'">'+esc(n)
-      +(FOUND[n]?'<span class="ev">'+esc(FOUND[n])+'</span>':'')+'</button>';
-  }).join('');
+      +(src?'<span class="ev">'+esc(src)+'</span>':'')+'<span class="sr">'+(on?' (on your list, tap to remove)':' (tap to add)')+'</span></button>';
+  }
   var trades=s.on.indexOf('Electrical')>-1||s.on.indexOf('Plumbing')>-1;
   return '<p class="lead">'+(nFound
-      ?'We found these '+nFound+' services. Remove any you don’t want more leads for, and add any we missed.'
+      ?'We found '+nFound+(nFound===1?' service':' services')+' you offer, and each one says where we found it. Tap any you don’t want more leads for to take it off, and add any we missed.'
       :'Tap every service you want on your site.')+'</p>'
-    +'<div class="chips">'+chips+'</div>'
+    +'<h3 class="sub first">Your services ('+mine.length+')</h3>'
+    +(mine.length?'<div class="chips" id="svc-mine">'+mine.map(function(n){return chip(n,true);}).join('')+'</div>'
+                 :'<p class="hint" style="margin-top:0">None yet. Tap any service below to add it.</p>')
+    +'<h3 class="sub">Common handyman services you can add</h3>'
+    +'<p class="hint" style="margin:0 0 10px">This is our standard list, the same for every client. Tap any you offer and it moves up to your services.</p>'
+    +'<div class="chips" id="svc-rest">'+rest.map(function(n){return chip(n,false);}).join('')+'</div>'
+    +'<div class="row" style="margin-top:14px"><label class="lbl" for="f-services-draft" style="flex:1 1 220px">Not on the list? Add your own'
+    +'<input class="inp" id="f-services-draft" data-bind="services.draft" value="'+esc(s.draft)+'" placeholder="Service name"></label>'
+    +'<button class="btn slim" data-act="svcAdd" data-id="services" style="align-self:end">Add</button></div>'
     +(trades?'<div class="note"><span>If you offer electrical or plumbing services, make sure the services you select reflect the work you’re qualified and licensed to do. We’ll list them as light electrical and light plumbing unless you tell us otherwise.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+s.light+'" data-act="light" data-id="services">Minor jobs only</button></div></div>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="services"'+(s.on.length?'':' disabled')+'>Looks right</button>'
-    +(nFound?'<button class="btn" data-act="svcAll" data-id="services">'+(s.showAll?'Show fewer':'Show every service')+'</button>':'')+'</div>';
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="services"'+(s.on.length?'':' disabled')+'>Approve</button></div>';
 }
 
 // One answer per standard question: the quick answer they tapped, plus anything they typed.
@@ -849,91 +1017,113 @@ function commonList(){
   }).join('')+'</div>';
 }
 function bCommon(){
-  return '<p class="lead">These are common questions customers ask before booking a job. Your answers help us build your website and help whoever answers your phone.</p>'
+  return '<p class="lead">These are the questions customers ask before booking a job. We’ll build the FAQ page on your website from your answers, and they help whoever answers your phone.</p>'
     +commonList()
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="common">Done</button></div>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="common">Approve</button></div>'
     +'<p class="hint">Not sure about one? Leave it blank and move on.</p>';
 }
-// Every service's drafted questions on one page, for a client who is only checking their FAQs.
+// One drafted question: the answer to edit, a clear word on whether it is going on their site, and the way to change that.
+function faqItem(f,id,attrs,act,v){
+  return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
+    +'<span class="faq-state">'+(f.on?TICKG+'Approved for your site':'Left off your site')+'</span></div>'
+    +'<label class="lbl" for="'+id+'"><span class="sr">Answer</span>'
+    +'<textarea class="inp faq-a" id="'+id+'" '+attrs+'>'+esc(f.a)+'</textarea></label>'
+    +'<button class="link" data-act="'+act+'" data-id="details" data-v="'+v+'">'+(f.on?'Leave this one off my site':'Put this one back on my site')+'</button></div>';
+}
+// An existing client checking their FAQs: the general questions for everyone, and (on a higher plan, where we
+// build a page per service) the questions we drafted for each service.
 function bFaqList(){
   var list=svcList(),d=state.details,h='';
-  if(!list.length){return '<p class="lead">We don’t have any services on file for you yet. Email '+mail()+' and we’ll help you get them added.</p>';}
   if(COMMON.length){
-    h+='<h3 class="sub">About your business</h3>'
-      +'<p class="hint" style="margin:0 0 10px">These are common questions customers ask. Select an answer and skip any that don’t apply.</p>'+commonList()
-      +'<h3 class="sub" style="margin-top:28px">About each service</h3>';
+    h+=(PRO?'<h3 class="sub first">About your business</h3>':'')
+      +'<p class="hint" style="margin:0 0 10px">These are common questions customers ask. Select an answer and skip any that don’t apply.</p>'+commonList();
   }
-  h+='<p class="lead">Correct any answers that aren’t accurate, turn off questions you don’t want on your website and add any common questions we missed.</p>';
-  list.forEach(function(n,k){
-    var p=ensure(n);
-    h+='<h3 class="sub">'+esc(n)+'</h3>';
-    h+=p.faqs.length?'<div class="faqs">'+p.faqs.map(function(f,i){
-      var id='f-fq-'+k+'-'+i;
-      return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
-        +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="fqToggle" data-id="details" data-v="'+k+':'+i+'">'+(f.on?'Include on my site':'Leave off my site')+'</button></div>'
-        +'<label class="lbl" for="'+id+'"><span class="sr">Answer</span>'
-        +'<textarea class="inp faq-a" id="'+id+'" data-fsvc="'+k+'" data-fq="'+i+'">'+esc(f.a)+'</textarea></label></div>';
-    }).join('')+'</div>':'<p class="hint" style="margin:0">No questions drafted for this one yet. Add yours below.</p>';
-  });
-  h+='<h3 class="sub">Add a question customers ask</h3><div class="faq add">'
-    +'<label class="lbl" for="f-details-dsvc">Which service is it about?'
-    +'<select class="inp" id="f-details-dsvc" data-bind="details.dsvc">'
-    +list.map(function(n,k){return '<option value="'+k+'"'+(String(d.dsvc||0)===String(k)?' selected':'')+'>'+esc(n)+'</option>';}).join('')
-    +'</select></label>'
-    +'<label class="lbl" for="f-details-dq"><span class="sr">Question</span>'
-    +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
-    +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
-    +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
-    +'<div><button class="btn slim" data-act="fqAdd" data-id="details">Add question</button></div></div>';
-  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="details">These look right</button></div>'
+  if(PRO){
+    if(!list.length&&!COMMON.length){return '<p class="lead">We don’t have any services on file for you yet. Email '+mail()+' and we’ll help you get them added.</p>';}
+    if(list.length){
+      h+='<h3 class="sub"'+(COMMON.length?' style="margin-top:28px"':'')+'>About each service</h3>'
+        +'<p class="lead">Correct any answers that aren’t accurate, leave off any questions you don’t want on your website and add any common questions we missed.</p>';
+      list.forEach(function(n,k){
+        var p=ensure(n);
+        h+='<h3 class="sub">'+esc(n)+'</h3>';
+        h+=p.faqs.length?'<div class="faqs">'+p.faqs.map(function(f,i){
+          return faqItem(f,'f-fq-'+k+'-'+i,'data-fsvc="'+k+'" data-fq="'+i+'"','fqToggle',k+':'+i);
+        }).join('')+'</div>':'<p class="hint" style="margin:0">No questions drafted for this one yet. Add yours below.</p>';
+      });
+      h+='<h3 class="sub">Add a question customers ask</h3><div class="faq add">'
+        +'<label class="lbl" for="f-details-dsvc">Which service is it about?'
+        +'<select class="inp" id="f-details-dsvc" data-bind="details.dsvc">'
+        +list.map(function(n,k){return '<option value="'+k+'"'+(String(d.dsvc||0)===String(k)?' selected':'')+'>'+esc(n)+'</option>';}).join('')
+        +'</select></label>'
+        +'<label class="lbl" for="f-details-dq"><span class="sr">Question</span>'
+        +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
+        +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
+        +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
+        +'<div><button class="btn slim" data-act="fqAdd" data-id="details">Add question</button></div></div>';
+    }
+  }else if(!COMMON.length){
+    return '<p class="lead">There’s nothing for you to review here right now. Questions? Email '+mail()+'.</p>';
+  }
+  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="details">Approve</button></div>'
     +'<p class="hint">We won’t add these FAQs to your website until you’ve approved and submitted them. Need to make a change later? Email us.</p>';
   return h;
 }
+// Not on a higher plan: the service-by-service section is just their starting prices, one line per service.
+function bPrices(){
+  var list=svcList();
+  if(!list.length){return '<p class="lead">Pick at least one service in “What you do” first.</p>';}
+  return '<p class="lead">The lowest you’d charge for each kind of job. Your site shows it as a “Starting at” price, so it never commits you to a final price. Not sure about one? Leave it blank.</p>'
+    +'<div class="prices">'+list.map(function(n,k){
+      var p=ensure(n);
+      return '<label class="price" for="f-price-'+k+'"><span>'+esc(n)+'</span>'
+        +'<input class="inp" id="f-price-'+k+'" data-price="'+k+'" value="'+esc(priceOf(p))+'" placeholder="$" inputmode="decimal" aria-label="Starting price for '+esc(n)+'"></label>';
+    }).join('')+'</div>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="details">Approve</button></div>';
+}
 function bDetails(){
   if(FAQ_ONLY){return bFaqList();}
+  if(MODE!=='setup'&&!PRO){return bPrices();}
   var list=svcList(),d=state.details;
-  if(!list.length){return '<p class="lead">Pick at least one service in the card above first.</p>';}
+  if(!list.length){return '<p class="lead">Pick at least one service in “What you do” first.</p>';}
   var name=curSvc(),p=ensure(name),i=d.step,low=name.toLowerCase(),h='';
-  var doneN=list.filter(svcDone).length;
-  h+='<p class="step">Service '+(i+1)+' of '+list.length+' \u00b7 '+doneN+' done</p><ol class="steps">'
+  var doneN=list.filter(svcDone).length,priced=pricingMode()==='each',withPhotos=MODE==='setup';
+  h+='<p class="step">Service '+(i+1)+' of '+list.length+' · '+doneN+' done</p><ol class="steps">'
     +list.map(function(n,k){
       var fin=svcDone(n);
       return '<li><button type="button" class="stepbtn'+(fin?' ok':'')+'"'+(k===i?' aria-current="step"':'')
         +' data-act="dGo" data-id="details" data-v="'+k+'">'+(k+1)+'. '+esc(n)+(fin?'<span class="sr"> (done)</span>':'')+'</button></li>';
     }).join('')+'</ol><p class="q sr">'+esc(name)+'</p>';
 
-  h+='<h3 class="sub" style="margin-top:16px">Starting price for '+esc(low)+'</h3><div class="chips">'
-    +PRICES.map(function(o){
-      return '<button class="chip" aria-pressed="'+(p.min===o)+'" data-act="dPrice" data-id="details" data-v="'+esc(o)+'">'+esc(o)+'</button>';
-    }).join('')+'</div>'
-    +'<label class="lbl" for="f-details-custom" style="margin-top:10px">Or type an amount'
-    +'<input class="inp" id="f-details-custom" data-dbind="custom" value="'+esc(p.custom)+'" placeholder="$" inputmode="decimal"></label>'
-    +'<p class="hint" style="margin-top:8px">Your site shows this as a \u201cStarting at\u201d price.</p>';
-
-  h+='<h3 class="sub">Questions customers ask</h3>';
-  if(p.faqs.length){
-    h+='<p class="hint" style="margin:0 0 10px">We’ve drafted these for you. Review each answer and correct anything that isn’t right.</p><div class="faqs">'
-      +p.faqs.map(function(f,k){
-        return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
-          +'<button class="chip mini" aria-pressed="'+f.on+'" data-act="dFaq" data-id="details" data-v="'+k+'">'+(f.on?'Include on my site':'Leave off my site')+'</button></div>'
-          +'<label class="lbl" for="f-faq-'+k+'"><span class="sr">Answer</span>'
-          +'<textarea class="inp faq-a" id="f-faq-'+k+'" data-dfaq="'+k+'">'+esc(f.a)+'</textarea></label></div>';
-      }).join('')+'</div>';
+  if(priced){
+    h+='<h3 class="sub" style="margin-top:16px">Starting price for '+esc(low)+'</h3><div class="chips">'
+      +PRICES.map(function(o){
+        return '<button class="chip" aria-pressed="'+(p.min===o)+'" data-act="dPrice" data-id="details" data-v="'+esc(o)+'">'+esc(o)+'</button>';
+      }).join('')+'</div>'
+      +'<label class="lbl" for="f-details-custom" style="margin-top:10px">Or type an amount'
+      +'<input class="inp" id="f-details-custom" data-dbind="custom" value="'+esc(p.custom)+'" placeholder="$" inputmode="decimal"></label>'
+      +'<p class="hint" style="margin-top:8px">Your site shows this as a “Starting at” price.</p>';
   }
-  h+='<div class="faq add"><label class="lbl" for="f-details-dq">Add a question you get asked'
-    +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
-    +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
-    +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
-    +'<div><button class="btn slim" data-act="dAddFaq" data-id="details">Add question</button></div></div>';
 
-  var mine=filesOf('photo',name),have=(SETUP.have_photos||[]).indexOf(name)>-1;
-  var noPhotos=MODE!=='setup'?'Real photos of your own work help customers see the quality of what you do.'
-    :(have?'We already have photos for this service. Feel free to add more examples of your work.'
-          :'We don\u2019t have any yet. Phone photos are fine, and before-and-after pairs work best.');
-  h+='<h3 class="sub">Photos of your '+esc(low)+' work'+(MODE==='setup'&&!have?'':' (optional)')+'</h3>'
-    +(mine.length?fileTiles(mine):'<p class="hint" style="margin:0">'+noPhotos+'</p>')
-    +'<div style="margin-top:10px">'+fileBtn('f-details-photos','Add photos from your phone','photo',name,true)+'</div>';
-  if(MODE==='setup'){
+  if(PRO){
+    h+='<h3 class="sub"'+(priced?'':' style="margin-top:16px"')+'>Questions customers ask about '+esc(low)+'</h3>';
+    if(p.faqs.length){
+      h+='<p class="hint" style="margin:0 0 10px">We’ve drafted these for your '+esc(low)+' page. Review each answer and correct anything that isn’t right.</p><div class="faqs">'
+        +p.faqs.map(function(f,k){return faqItem(f,'f-faq-'+k,'data-dfaq="'+k+'"','dFaq',k);}).join('')+'</div>';
+    }
+    h+='<div class="faq add"><label class="lbl" for="f-details-dq">Add a question you get asked'
+      +'<input class="inp" id="f-details-dq" data-bind="details.dq" value="'+esc(d.dq)+'" placeholder="Question"></label>'
+      +'<label class="lbl" for="f-details-da"><span class="sr">Your answer</span>'
+      +'<input class="inp" id="f-details-da" data-bind="details.da" value="'+esc(d.da)+'" placeholder="Your answer"></label>'
+      +'<div><button class="btn slim" data-act="dAddFaq" data-id="details">Add question</button></div></div>';
+  }
+
+  // An existing client's setup page has no photos section of its own, so photos stay with each service there.
+  if(withPhotos){
+    var mine=filesOf('photo',name),have=(SETUP.have_photos||[]).indexOf(name)>-1;
+    h+='<h3 class="sub">Photos of your '+esc(low)+' work'+(have?' (optional)':'')+'</h3>'
+      +(mine.length?fileTiles(mine):'<p class="hint" style="margin:0">'+(have?'We already have photos for this service. Feel free to add more examples of your work.'
+          :'We don’t have any yet. Phone photos are fine, and before-and-after pairs work best.')+'</p>')
+      +'<div style="margin-top:10px">'+fileBtn('f-details-photos','Add photos from your phone','photo',name,true)+'</div>';
     var short=list.filter(function(n){
       return (SETUP.have_photos||[]).indexOf(n)===-1&&!filesOf('photo',n).some(function(f){return f.status==='done';});
     }).length;
@@ -942,13 +1132,12 @@ function bDetails(){
 
   var nx=nextUnfinished(i);
   h+='<div class="actions">'
-    +(nx===-1?'<button class="btn primary" data-act="ok" data-id="details">Done with services</button>'
-             :'<button class="btn primary" data-act="dNext" data-id="details">'+esc(name)+' complete. Next: '+esc(list[nx])+'</button>')
+    +(nx===-1?'<button class="btn primary" data-act="ok" data-id="details">Approve</button>'
+             :'<button class="btn primary" data-act="dNext" data-id="details">'+esc(name)+' done. Next: '+esc(list[nx])+'</button>')
     +'</div>'
-    +'<p class="hint">Tap Done after reviewing a service. You can complete services in any order by selecting a name at the top. '
-    +'Starting prices are helpful but optional. '
-    +(p.faqs.length?'Check the drafted answers for accuracy, and add photos if you have them.':'Questions and photos are optional.')
-    +' Submit the full page when you’re ready for our team to use your details.</p>';
+    +'<p class="hint">You can do your services in any order by picking a name at the top. '
+    +(priced?'Starting prices are helpful but optional. ':'')
+    +(PRO&&p.faqs.length?'Check the drafted answers for accuracy.':'')+'</p>';
   return h;
 }
 
@@ -969,18 +1158,28 @@ function bArea(){
     +'<input class="inp" id="f-area-add" data-bind="area.draft" value="'+esc(s.draft)+'" placeholder="Town name"></label>'
     +'<button class="btn slim" data-act="addCity" data-id="area" style="align-self:end">Add</button></div>'
     +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="area">Looks right</button></div>';
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="area">Approve</button></div>';
 }
 
+// What sets them apart: what their customers say most (from their reviews) plus anything they add themselves.
+// It feeds the About section of their site.
 function bPraise(){
   var s=state.praise;
   var chips=PRAISE.map(function(p,i){
     return '<button class="chip" aria-pressed="'+(s.on.indexOf(i)>-1)+'" data-act="praise" data-id="praise" data-v="'+i+'">'+esc(p.t)
       +(p.ev?'<span class="ev">'+esc(p.ev)+'</span>':'')+'</button>';
+  }).join('')+s.own.map(function(t,i){
+    return '<button class="chip" aria-pressed="true" data-act="praiseDrop" data-id="praise" data-v="'+i+'">'+esc(t)
+      +'<span class="ev">Added by you</span><span class="sr"> (tap to remove)</span></button>';
   }).join('');
-  return '<p class="lead">These are the things your customers bring up most. Pick the ones you want front and center on your site.</p>'
-    +'<div class="chips">'+chips+'</div>'
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="praise">Feature these</button></div>';
+  return '<p class="lead">What makes working with you different from the next handyman? '
+    +(HAS_THEMES?'These are the things your customers bring up most in their reviews. ':(PRAISE.length?'Here’s what we picked up about you. ':''))
+    +(PRAISE.length?'Pick the ones you want front and center on your site, and add anything we missed.':'Add the things you’d want a new customer to know.')+'</p>'
+    +(chips?'<div class="chips">'+chips+'</div>':'')
+    +'<div class="row" style="margin-top:12px"><label class="lbl" for="f-praise-draft" style="flex:1 1 220px">Add your own'
+    +'<input class="inp" id="f-praise-draft" data-bind="praise.draft" value="'+esc(s.draft)+'" placeholder="Same-day callbacks, lifetime workmanship warranty…"></label>'
+    +'<button class="btn slim" data-act="praiseAdd" data-id="praise" style="align-self:end">Add</button></div>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="praise">Approve</button></div>';
 }
 
 function bSlogan(){
@@ -992,7 +1191,7 @@ function bSlogan(){
   return '<div class="opts" role="radiogroup" aria-label="Slogan options">'+opts+'</div>'
     +'<label class="lbl" for="f-slogan-own" style="margin-top:12px">Or write your own'
     +'<input class="inp" id="f-slogan-own" data-bind="slogan.own" value="'+esc(s.own)+'" placeholder="Your slogan"></label>'
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="slogan">'+(s.pick===-2?'Skip the slogan':'Use this one')+'</button></div>';
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="slogan">Approve</button></div>';
 }
 
 function bAbout(){
@@ -1000,13 +1199,14 @@ function bAbout(){
   if(s.editing){
     return '<label class="lbl" for="f-about-text">'+(trim((D.prefill||{}).bio)?'Edit your story':'How did you get started, and what do you want customers to know about you?')
       +'<textarea class="inp" id="f-about-text" data-bind="about.text">'+esc(s.text)+'</textarea></label>'
-      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Save</button></div>';
+      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="about">Save changes</button></div>'
+      +'<p class="hint">Saving takes you back to review this section before you approve it.</p>';
   }
   var paras=s.text.split(/\n\s*\n/).map(function(p){return '<p style="margin-bottom:10px">'+esc(p)+'</p>';}).join('');
   return '<p class="lead quiet">We drafted your story from what we found. Review it before we add it to your About page.</p>'
     +paras
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Sounds like me</button>'
-    +'<button class="btn" data-act="edit" data-id="about">Fix it</button></div>';
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Approve</button>'
+    +'<button class="btn" data-act="edit" data-id="about">Edit</button></div>';
 }
 
 function preview(d,name){
@@ -1018,29 +1218,28 @@ function preview(d,name){
 }
 function bDesign(){
   var s=state.design,name=state.basics.name;
+  // Each design has the link to a live site built with it right underneath, so there is no hunting for the example.
   var thumbs=DESIGNS.map(function(d){
-    return '<button class="thumb" role="radio" aria-checked="'+(s.pick===d.k)+'" data-act="design" data-id="design" data-v="'+d.k+'">'
+    return '<div class="thumb-wrap"><button class="thumb" role="radio" aria-checked="'+(s.pick===d.k)+'" data-act="design" data-id="design" data-v="'+d.k+'">'
       +'<span class="pv '+d.cls+'" aria-hidden="true">'+preview(d,name)
         +(d.img?'<img class="shot" src="'+esc(d.img)+'" alt="" loading="lazy">':'')+'</span>'
       +'<span>'+d.k+'<small>'+(s.pick===d.k?'Selected':'Tap to pick')+'</small></span>'
-      +'</button>';
-  }).join('');
-  var links=DESIGNS.map(function(d){
-    return '<a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">'+d.k+'</a>';
+      +'</button>'
+      +'<a class="pv-link" href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">Preview a live '+d.k+' site<span class="sr"> (opens in a new tab)</span></a></div>';
   }).join('');
   var said=trim((D.found||{}).design_notes);
   return '<p class="lead">Each one is a starting point. We adjust it once your first draft is ready.</p>'
     +'<div class="thumbs" role="radiogroup" aria-label="Site designs">'+thumbs+'</div>'
-    +'<p class="examples"><span>See a real site in each design:</span>'+links+'</p>'
-    +(said?'<div class="note"><span><strong>From our call:</strong> '+esc(said)+'</span></div>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="design"'+(s.pick?'':' disabled')+'>'+(s.pick?'Use '+s.pick:'Pick a design')+'</button></div>';
+    +(said?'<div class="note"><span><strong>Design notes from our call:</strong> '+esc(said)+'</span><span>We’ll work these into your design.</span></div>':'')
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="design"'+(s.pick?'':' disabled')+'>Approve</button></div>'
+    +(s.pick?'':'<p class="hint">Pick a design to continue.</p>');
 }
 
 function bGaps(){
   var g=state.gaps;
   if(g.step>=GAPS.length){g.step=0;}
   var i=g.step,q=GAPS[i],val=g.a[q.f]||'',h='';
-  h+='<p class="step">Question '+(i+1)+' of '+GAPS.length+'</p><p class="q">'+esc(q.q)+'</p>';
+  h+='<p class="step">Question '+(i+1)+' of '+GAPS.length+(q.asked?' \u00b7 Something we noticed while looking up your business':'')+'</p><p class="q">'+esc(q.q)+'</p>';
   if(q.opts){
     h+='<div class="chips">'+q.opts.map(function(o){
       return '<button class="chip" aria-pressed="'+(val===o)+'" data-act="gapSet" data-id="gaps" data-v="'+esc(o)+'">'+esc(o)+'</button>';
@@ -1051,10 +1250,6 @@ function bGaps(){
       +'<input class="inp" id="f-gaps-'+q.f+'" data-gap="'+q.f+'" value="'+esc(q.opts&&q.opts.indexOf(val)>-1?'':val)+'" placeholder="'+esc(q.ph)+'"></label>';
   }
   if(q.note){h+='<div class="note"><span>'+esc(q.note)+'</span></div>';}
-  if(q.prices){
-    h+='<div class="note"><span>Prefer to discuss pricing over the phone? You can choose to keep prices off your website.</span>'
-      +'<div class="chips"><button class="chip" aria-pressed="'+g.hidePrices+'" data-act="hidePrices" data-id="gaps">Keep prices off my site</button></div></div>';
-  }
   if(q.file){
     var mine=filesOf('insurance');
     h+='<div class="note"><span>'+(mine.length?'Thanks! We’ll use the coverage amount from your certificate.':'You can also take a photo of your insurance certificate and upload it here.')+'</span>'
@@ -1063,20 +1258,24 @@ function bGaps(){
   }
   var last=i===GAPS.length-1;
   h+='<div class="actions">'
-    +(last?'<button class="btn primary" data-act="ok" data-id="gaps">Done</button>':'<button class="btn primary" data-act="gapNext" data-id="gaps">Next</button>')
+    +(last?'<button class="btn primary" data-act="ok" data-id="gaps">Approve</button>':'<button class="btn primary" data-act="gapNext" data-id="gaps">Next</button>')
     +(i>0?'<button class="btn" data-act="gapBack" data-id="gaps">Back</button>':'')
     +'</div>'
     +'<p class="hint">Not sure? Leave it blank and move on. We can sort it out later.</p>';
   return h;
 }
 
+// The domain is where new clients worry most ("do I do that? do you?"). The answer is said plainly, in green:
+// they don't have to do anything right now, and we handle the technical part.
 function bDomain(){
   var s=state.domain;
+  var calm='<div class="callout">'+TICKG+'<div><strong>You don’t have to do anything about your domain right now.</strong>';
   if(s.name&&!s.wrong&&!s.help){
     return '<dl class="facts"><div><dt>Domain</dt><dd>'+esc(s.name)+'</dd></div>'
       +(trim(s.registrar)?'<div><dt>Registered at</dt><dd>'+esc(s.registrar)+'</dd></div>':'')+'</dl>'
-      +'<div class="note"><span>We’ll email you the steps to connect your domain'+(trim(s.registrar)?' at '+esc(s.registrar):'')+'. Your current site will stay up until the new one launches.</span></div>'
-      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">That’s my domain</button>'
+      +calm+'<span>We’ve got this covered. We’ll email you a few simple steps to connect it'+(trim(s.registrar)?' at '+esc(s.registrar):'')
+      +', and we handle the technical part. Your current site stays up until the new one launches.</span></div></div>'
+      +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">Approve</button>'
       +'<button class="btn" data-act="domWrong" data-id="domain">Change domain</button></div>';
   }
   return (s.help
@@ -1085,12 +1284,13 @@ function bDomain(){
       :'<label class="lbl" for="f-domain-fix">'+(s.name?'What’s the correct domain?':'What domain should your new website use?')
         +'<input class="inp" id="f-domain-fix" data-bind="domain.fix" value="'+esc(s.fix)+'" placeholder="yourbusiness.com" inputmode="url"></label>')
     +'<div class="chips" style="margin-top:10px"><button class="chip" aria-pressed="'+s.help+'" data-act="domHelp" data-id="domain">I need help choosing one</button></div>'
+    +calm+'<span>'+(s.help?'We’ll suggest a few names and walk you through the rest by email.':'Tell us the name and we’ll email you a few simple steps to connect it. We handle the technical part.')+'</span></div></div>'
     +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">Save</button>'
+    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">Approve</button>'
     +(s.name?'<button class="btn" data-act="domBack" data-id="domain">Go back</button>':'')+'</div>';
 }
 
-var BODY={basics:bBasics,logo:bLogo,services:bServices,details:bDetails,area:bArea,praise:bPraise,slogan:bSlogan,about:bAbout,design:bDesign,gaps:bGaps,common:bCommon,domain:bDomain};
+var BODY={basics:bBasics,logo:bLogo,pricing:bPricing,services:bServices,details:bDetails,photos:bPhotos,area:bArea,praise:bPraise,slogan:bSlogan,about:bAbout,design:bDesign,gaps:bGaps,common:bCommon,domain:bDomain};
 
 /* ---------- the portal menu (shown once this page is no longer a job to finish) ---------- */
 
@@ -1113,12 +1313,18 @@ function menu(on){
   bar.className='bar has-menu';
 }
 var TICK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007CC2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+// The top bar is the client's: their business name leads, and ours steps back to the small line beside it.
 function privateFor(name){
-  var p=document.getElementById('private');
-  if(p){p.textContent=name?'Private portal for '+name:'Your private portal';}
+  var p=document.getElementById('private'),b=document.getElementById('brand');
+  if(b){b.textContent=name||'Handyman Marketing Pros';}
+  if(p){p.textContent=name?'Your private portal, by Handyman Marketing Pros':'Your private portal';}
+}
+function helpHref(name){
+  return 'mailto:'+SUPPORT+'?subject='+encodeURIComponent('Question'+(name?' from '+name:''));
 }
 function footer(name){
-  return '<footer class="foot"><p>Rooting for you, the HMP team</p>'
+  return '<footer class="foot"><p style="color:#012939;font-weight:500">Questions? <a href="'+esc(helpHref(name))+'">Email your marketing team</a>, or reply to any email from us.</p>'
+    +'<p>Rooting for you, the HMP team</p>'
     +'<p class="fine">This link is intended for '+esc(name||'you')+'. Please don\u2019t share it.</p></footer>';
 }
 function day(iso){
@@ -1139,7 +1345,7 @@ function showRecord(d){
 
   function commonCard(ans){
     var rows=(ans.common_faqs||[]).filter(function(q){return q&&trim(q.question)&&trim(q.answer);});
-    return card('Questions every customer asks',list(rows.map(function(q){
+    return card('Frequently asked questions',list(rows.map(function(q){
       return '<li><strong>'+esc(q.question)+'</strong><small>'+esc(q.answer)+'</small></li>';
     })));
   }
@@ -1171,6 +1377,7 @@ function showRecord(d){
   var addr=[a.mailing_street,[a.mailing_city,a.mailing_state].filter(Boolean).join(', '),a.mailing_zip].filter(Boolean).join(', ');
   h+=card('Basics',facts(row('Name',a.business_name)+row('Owner',trim((a.first_name||'')+' '+(a.last_name||'')))+row('Phone',a.phone)
     +row('Email',a.email)+row('Website',a.current_website)+row('Address',addr)
+    +(addr?row('On your site',a.show_address===true?'Your address is shown':'Your address is not shown'):'')
     +row('Google',bare(a.google_profile||''))+row('Facebook',bare(a.facebook||''))+row('Instagram',bare(a.instagram||''))));
 
   var det=a.service_details||{};
@@ -1179,6 +1386,7 @@ function showRecord(d){
     if(x.smallest_job){bits.push('Starting price: '+x.smallest_job);}
     if(nq){bits.push(plural(nq,'question','questions'));}
     if(x.photos){bits.push(plural(x.photos,'photo','photos'));}
+    if(x.found){bits.push('From '+x.found);}
     return '<li><strong>'+esc(n)+'</strong>'+(bits.length?'<small>'+esc(bits.join(', '))+'</small>':'')+'</li>';
   })));
 
@@ -1192,9 +1400,12 @@ function showRecord(d){
   var asked=(a.questions||[]).filter(function(q){return q&&trim(q.answer);}).map(function(q){
     return '<li><strong>'+esc(toYou(q.question))+'</strong><small>'+esc(q.answer)+'</small></li>';
   });
-  var know=facts(row('Minimum',a.minimum_fee)+row('Prices',a.show_prices===false?'Kept off your site':'')
-    +row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number)+row('Job software (CRM)',a.crm));
-  h+=card('Things only you know',know+(asked.length?(know?'<h3 class="sub">Your answers</h3>':'')+list(asked):''));
+  var shown=a.pricing_display==='each'?'A starting price for each service':(a.pricing_display==='minimum'?'Your minimum visit fee only'
+    :(a.pricing_display==='none'||a.show_prices===false?'Kept off your site':''));
+  h+=card('Pricing on your website',facts(row('Pricing',shown)+row('Minimum',a.minimum_fee)));
+  var know=facts(row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number)+row('Software (CRM)',a.crm)
+    +row('Memberships',a.memberships)+row('Certifications',a.certifications)+row('About you',a.personal_notes));
+  h+=card('Your answers to our questions',know+(asked.length?(know?'<h3 class="sub">Your answers</h3>':'')+list(asked):''));
 
   h+=commonCard(a);
 
@@ -1399,6 +1610,7 @@ function showSent(first,business){
 /* ---------- render ---------- */
 
 function render(focusSel){
+  reorder();
   var n=doneCount(),total=ORDER.length,left=total-n,h='';
   var first=trim(state.basics.first)||trim(D.first_name);
 
@@ -1408,26 +1620,35 @@ function render(focusSel){
     +'<section class="top" aria-label="About this page">'
     +(FAQ_ONLY
       ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
-        +'<p>We’ve drafted two questions for each of your services using information from your website. Review the answers and update anything that isn’t accurate. It takes about 10 minutes.</p>'
+        +(PRO?'<p>We’ve drafted two questions for each of your services using information from your website. Review the answers and update anything that isn’t accurate. It takes about 10 minutes.</p>'
+             :'<p>We’ve filled in what we could find for the questions customers ask most. Review the answers and update anything that isn’t accurate. It takes about 5 minutes.</p>')
       :MODE==='setup'
-      ?'<h1>'+(first?esc(first)+', we':'We')+'\u2019ve drafted your service FAQs.</h1>'
-        +'<p>We\u2019ve drafted common questions for each of your services. Set a starting price for each service, review and correct the answers, and add photos for any service that doesn\u2019t have them yet.</p>'
+      ?'<h1>'+(first?esc(first)+', let':'Let')+'’s finish your services.</h1>'
+        +'<p>Set a starting price for each service'+(PRO?', review the answers we drafted':'')+' and add photos for any service that doesn’t have them yet.</p>'
       :D.researched
-      ?'<h1>'+(first?esc(first)+', we':'We')+'\u2019ve filled in what we can for you.</h1>'
-        +'<p>We\u2019ve filled in what we could from your website, reviews and our call with you. Review your details, update anything that isn\u2019t right and approve each section. Set aside about 10 minutes to complete this.</p>'
-      :'<h1>'+(first?esc(first)+', let':'Let')+'\u2019s get your site started.</h1>'
-        +'<p>Review each section and approve it when it looks right. Set aside about 15 minutes to complete this.</p>')
+      ?'<h1>'+(first?esc(first)+', we':'We')+'’ve filled in what we can for you.</h1>'
+        +'<p>We’ve filled in what we could from your website, reviews and our call with you. Review each section, fix anything that isn’t right and approve it. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>'
+      :'<h1>'+(first?esc(first)+', let':'Let')+'’s get your site started.</h1>'
+        +'<p>Go through each section and approve it when it looks right. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>')
     +(foundPhotos&&MODE!=='setup'
       ?'<p class="found-note">We also found '+foundPhotos+(foundPhotos===1?' photo':' photos')+' on your website. '
         +'<button class="link" data-act="toPhotos">See the photos we found</button></p>':'')
     +'</section>';
 
+  // An honest guess at the time left: the service-by-service and photo sections take the longest.
   var mins=0;
-  ORDER.forEach(function(id){if(state[id].status!=='ok'){mins+=(id==='details'?3:0.6);}});
+  ORDER.forEach(function(id){
+    if(state[id].status==='ok'){return;}
+    if(id==='details'){mins+=PRO||MODE==='setup'?Math.max(2,svcList().filter(function(x){return !svcDone(x);}).length*1.5):2;}
+    else if(id==='photos'){mins+=4;}
+    else if(id==='gaps'||id==='common'){mins+=3;}
+    else{mins+=1.2;}
+  });
   // An existing client's progress is counted in services, since that is the whole job.
   var barN=n,barTotal=total,barLeft=left,barWord='approved';
   if(MODE==='setup'){
-    barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;
+    if(FAQ_ONLY&&!PRO){barTotal=1;barN=state.details.status==='ok'?1:0;barLeft=barTotal-barN;barWord='approved';mins=barLeft?5:0;}
+    else{barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;}
   }
   h+='<div class="tape" role="region" aria-label="Progress">'
     +'<div class="tape-label"><span><strong>'+barN+' of '+barTotal+'</strong> '+barWord+'</span><span>'
@@ -1436,19 +1657,23 @@ function render(focusSel){
   for(var i=0;i<barTotal;i++){h+='<div class="inch'+(i<barN?' out':'')+'"></div>';}
   h+='</div></div>';
 
-  // Left: what still needs signing off. Right: what is already taken care of.
+  // Each section in order. One still to approve is open; an approved one folds up right where it is, with a
+  // green check, a line on what they approved and "Edit" to open it again. Nothing moves anywhere else.
   h+='<div class="cols"><main class="list">';
   ORDER.forEach(function(id,idx){
-    var m=META[id];
+    var m=metaOf(id);
     if(state[id].status!=='ok'){
       h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
         +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
+    }else{
+      h+='<section class="card done" id="card-'+id+'"><span class="tick">'+TICKG+'</span>'
+        +'<div><span class="okw">Approved</span><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
+        +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Edit '+esc(m.t)+'">Edit</button></section>';
     }
-    // Photos come straight after the services, signed off or not, so they are not buried at the bottom.
-    if(id==='details'&&MODE!=='setup'){h+=bWorkPhotos();}
   });
+  // An existing client's setup page keeps its own team-photo box; a new client's photos are all in "Your photos".
   var team=filesOf('photo','Team');
-  if(!FAQ_ONLY){
+  if(MODE==='setup'&&!FAQ_ONLY){
   h+='<div class="card" id="card-team"><div class="card-head" style="grid-template-columns:1fr"><h2>Photos of you and your team</h2>'
     +'<p class="src">Optional but recommended</p></div>'
     +'<p class="lead">People hire people. A real photo of you by your work truck or van helps customers put a face to your business.</p>'
@@ -1458,33 +1683,29 @@ function render(focusSel){
 
   var busy=uploading();
   h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(FAQ_ONLY?'One step left':MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to approve'):'All sections approved')+'</h2>'
-    +'<p>'+(left?(FAQ_ONLY?'Review the questions above and select \u201cThese look right\u201d to continue.':MODE==='setup'?'Mark each service done to submit your updates.':'We\u2019ll start building your website once all '+total+' sections are approved and submitted. Complete the remaining sections above to continue.')
-              :(busy?'Your files are still uploading. Please wait until they\u2019re finished.':'Send your details to our team and we\u2019ll take it from here.'))+'</p>'
+    +'<p>'+(left?(FAQ_ONLY?'Review the questions above and select “Approve” to continue.':MODE==='setup'?'Mark each service done to submit your updates.':'We’ll start building your website once all '+total+' sections are approved and submitted. Complete the remaining sections above to continue.')
+              :(busy?'Your files are still uploading. Please wait until they’re finished.':'Send your details to our team and we’ll take it from here.'))+'</p>'
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
-    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending\u2026':(FAQ_ONLY?'Send my FAQs':'Send to our team'))+'</button></div>'
-    +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Once you submit your details, you\u2019ll have access to the rest of your portal: project posts, results and useful links.</p>':'')
-    +'<p style="font-size:14.5px">Your progress is saved, so you can return later or continue on another device. Submit your details when you\u2019re ready for us to start.</p></section>';
+    +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending…':(FAQ_ONLY?'Send my FAQs':'Send to our team'))+'</button></div>'
+    +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Once you submit your details, you’ll have access to the rest of your portal: project posts, results and useful links.</p>':'')
+    +'<p style="font-size:14.5px">Your progress is saved, so you can return later or continue on another device. Submit your details when you’re ready for us to start.</p></section>';
   h+='</main>';
 
-  var doneIds=ORDER.filter(function(id){return state[id].status==='ok';});
   // On an FAQ-only page the full list of what we have lives on Home's checklist, so it is not repeated here.
   var had=FAQ_ONLY?[]:(SETUP.done||[]).map(trim).filter(Boolean);
-  h+='<aside class="side"><div class="side-card"><h2>Sections you\u2019ve approved</h2>'
-    +(doneIds.length||had.length
-      ?'<ul class="taken">'+had.map(function(t){
-          return '<li>'+TICK+'<div><span class="t">'+esc(t)+'</span></div><span></span></li>';
-        }).join('')+doneIds.map(function(id){
-          return '<li class="done" id="card-'+id+'">'+TICK+'<div><span class="t">'+esc(META[id].t)+'</span><p class="sum">'+esc(summary(id))+'</p></div>'
-            +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Change '+esc(META[id].t)+'">Change</button></li>';
-        }).join('')+'</ul>'
-      :'<p>No sections approved yet. Each section you approve will appear here. You can make changes before you submit.</p>')
-    +'</div>'
-    +'<div class="side-card"><h2>Where your answers go</h2><ul class="bul">'
-    +(FAQ_ONLY?'':'<li>Prices go on your pricing page, so homeowners know what to expect before they call. You can keep them off your site if you prefer.</li>')
-    +'<li>FAQs go on your service pages to answer customers\u2019 questions and help Google and AI tools understand your services.</li>'
-    +(FAQ_ONLY?'':'<li>Photos replace stock images with your own work.</li>')+'</ul>'
-    +'<p>Nothing goes live until you\u2019ve signed it off.</p></div>'
-    +'<div class="side-card"><h2>Rather talk it through?</h2><p>Write to '+mail()+' and we\u2019ll help you finish.</p></div>'
+  h+='<aside class="side">'
+    +(had.length?'<div class="side-card"><h2>Already on file</h2><ul class="taken">'+had.map(function(t){
+        return '<li>'+TICKG+'<div><span class="t">'+esc(t)+'</span></div><span></span></li>';
+      }).join('')+'</ul></div>':'')
+    +'<div class="side-card"><h2>How we use your answers</h2>'
+    +(FAQ_ONLY
+      ?'<p>Your answers go on your website’s FAQ page'+(PRO?' and your service pages':'')+'. They answer customers’ questions before they call, and help Google and AI tools understand your business.</p>'
+      :'<p>We’re not filling in a template. We use what you tell us to learn your business, so your website and your marketing sound like you.</p>'
+        +'<p>Your answers shape your website first, then your project posts and the marketing we do for you after launch.</p>')
+    +'<p>Nothing goes live until you’ve approved it.</p></div>'
+    +'<div class="side-card"><h2>Rather talk it through?</h2><p>Stuck on a question, or want a hand finishing? A real person on our team will help.</p>'
+    +'<div><a class="btn primary slim" href="'+esc(helpHref(state.basics.name))+'">Email your marketing team</a></div>'
+    +'<p>Or write to '+mail()+'.</p></div>'
     +'</aside></div>';
   h+=footer(state.basics.name);
 
@@ -1539,13 +1760,18 @@ function confirmCard(id){
   }
   if(id==='design'&&!s.pick){return;}
   if(id==='services'&&!s.on.length){return;}
+  if(id==='pricing'){
+    if(!s.mode){return;}
+    if(s.mode==='none'){s.minFee='';}
+  }
+  if(id==='photos'&&uploading()){return;}
   if(id==='details'){
     var names=svcList();
-    if(!names.length){return;}
-    // Pressing "Done with services" also finishes the service they are looking at.
-    ensure(curSvc()).done=true;
-    // Checking FAQs is one job for every service at once.
-    if(FAQ_ONLY){names.forEach(function(n){ensure(n).done=true;});}
+    if(!names.length&&!FAQ_ONLY){return;}
+    // Approving also finishes the service they are looking at.
+    if(names.length){ensure(curSvc()).done=true;}
+    // Checking FAQs, or filling in a list of starting prices, is one job for every service at once.
+    if(FAQ_ONLY||(MODE!=='setup'&&!PRO)){names.forEach(function(n){ensure(n).done=true;});}
     for(var k=0;k<names.length;k++){
       if(!ensure(names[k]).done){s.step=k;save();render();goTo('card-details');return;}
     }
@@ -1614,17 +1840,23 @@ function removeFile(i){
 /* ---------- sending ---------- */
 
 function collect(){
-  var s=state,b=s.basics,list=svcList(),det={},g=s.gaps.a;
+  var s=state,b=s.basics,list=svcList(),det={},g=s.gaps.a,mode=pricingMode();
   list.forEach(function(n){
     var p=ensure(n);
     det[n]={
-      smallest_job:priceOf(p),
-      faqs:p.faqs.filter(function(f){return f.on&&trim(f.q);}).map(function(f){
+      // a starting price only when they chose to show one for each service
+      smallest_job:mode==='each'?priceOf(p):'',
+      // questions for each service are for clients on a higher plan, where we build a page per service
+      faqs:PRO?p.faqs.filter(function(f){return f.on&&trim(f.q);}).map(function(f){
         return {question:f.q,answer:trim(f.a),written_by:f.own?'client':'drafted'};
-      }),
-      photos:filesOf('photo',n).filter(function(f){return f.status==='done';}).length
+      }):[],
+      photos:filesOf('photo',n).filter(function(f){return f.status==='done';}).length,
+      // where we found it ("your Yelp listing"), or that they added it themselves
+      found:FOUND[n]||(s.services.added.indexOf(n)>-1?'added by the client':'')
     };
   });
+  var otherN=MODE==='setup'?filesOf('photo','').filter(function(f){return f.status==='done';}).length
+                           :otherPhotos().filter(function(f){return f.status==='done';}).length;
   var teamPhotos=filesOf('photo','Team').filter(function(f){return f.status==='done';}).length;
   var hasLogo=filesOf('logo').some(function(f){return f.status==='done';});
   var trades=s.services.on.indexOf('Electrical')>-1||s.services.on.indexOf('Plumbing')>-1;
@@ -1635,6 +1867,8 @@ function collect(){
     business_name:trim(b.name),first_name:trim(b.first),last_name:trim(b.last),
     phone:trim(b.phone),email:trim(b.email).toLowerCase(),current_website:trim(b.site),
     mailing_street:trim(b.street),mailing_city:trim(b.city),mailing_state:trim(b.st),mailing_zip:trim(b.zip),
+    // false unless they ticked "This is an office customers can visit": the address then stays off the website
+    show_address:b.showAddr===true,
     google_profile:trim(b.google),facebook:trim(b.facebook),instagram:trim(b.instagram),yelp:trim(b.yelp),
     logo_choice:hasLogo?'Upload here':(s.logo.choice==='site'?'Pull from my current website':'I do not have a logo'),
     services:list,
@@ -1643,12 +1877,15 @@ function collect(){
     primary_city_state:trim(s.area.primary),
     areas:s.area.cities.filter(function(c){return c.on;}).map(function(c){return c.n;}),
     service_area_sentence:areaSentence(),
-    featured:ORDER.indexOf('praise')>-1?s.praise.on.map(function(i){return PRAISE[i]?PRAISE[i].t:'';}).filter(Boolean):[],
+    featured:ORDER.indexOf('praise')>-1?featured():[],
     slogan:sloganText(),
     bio:trim(s.about.text),
     site_design:s.design.pick,
-    minimum_fee:trim(g.minFee),show_prices:!s.gaps.hidePrices,
+    // 'each' = a starting price per service, 'minimum' = their visit minimum only, 'none' = no pricing on the site
+    pricing_display:mode==='each'?'each':(mode==='min'?'minimum':'none'),
+    minimum_fee:MODE==='setup'||mode==='none'?'':trim(s.pricing.minFee),show_prices:mode!=='none',
     wants_more_of:trim(g.moreOf),insured:trim(g.insured),license_number:trim(g.license),crm:trim(g.crm),
+    memberships:trim(g.groups),certifications:trim(g.certs),personal_notes:trim(g.personal),
     questions:GAPS.filter(function(q){return q.asked;}).map(function(q){return {question:q.asked,answer:trim(g[q.f])};}),
     domain_status:own?DOMAIN_OWN:DOMAIN_HELP,
     domain:own,
@@ -1657,7 +1894,9 @@ function collect(){
     team_photos:teamPhotos,
     common_faqs:COMMON.length?commonAnswers():[],
     parts:MODE==='setup'&&Array.isArray(SETUP.parts)?SETUP.parts.slice():null,
-    work_photos_unmatched:filesOf('photo','').filter(function(f){return f.status==='done';}).length,
+    other_work_photos:otherN,
+    work_photos_unmatched:otherN,
+    services_added:s.services.added.filter(function(n){return list.indexOf(n)>-1;}),
     signed_off:ORDER.slice()
   };
 }
@@ -1707,7 +1946,18 @@ app.addEventListener('click',function(e){
     case 'send':send();return;
     case 'toPhotos':goTo('card-photos');return;
     case 'reopen':
-      s.status='open';save();render();goTo('card-'+id);return;
+      s.status='open';save();render('#card-'+id+' .btn, #card-'+id+' .inp');goTo('card-'+id);return;
+    case 'saveEdit':
+      // Saving an edit shows the section again, with what they changed, ready to approve.
+      if(id==='basics'){
+        if(!trim(s.name)||!trim(s.phone)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(s.email))){
+          s.err='Add your business name, a phone number and a working email to keep going.';
+          save();render();goTo('card-basics');return;
+        }
+        s.err='';
+      }
+      if(id==='about'&&!trim(s.text)){return;}
+      s.editing=false;save();render('#card-'+id+' [data-act="ok"]');goTo('card-'+id);return;
     case 'edit':
       s.editing=true;save();render();
       var first=document.querySelector('#card-'+id+' .inp');
@@ -1759,8 +2009,30 @@ app.addEventListener('click',function(e){
       if(+v>=0&&+v<svcList().length){s.step=+v;}
       s.dq='';s.da='';
       save();render('#card-details .stepbtn[aria-current="step"]');return;
-    case 'svcAll':s.showAll=!s.showAll;break;
+    case 'svcAdd':
+      var typed=trim(s.draft).replace(/\s+/g,' ').slice(0,60);
+      if(typed){
+        // the same service typed again, in any letter case, is the one already on the list
+        var have=allServices().filter(function(x){return x.toLowerCase()===typed.toLowerCase();})[0];
+        if(!have){s.added.push(typed);have=typed;}
+        if(s.on.indexOf(have)===-1){
+          s.on.push(have);
+          if(state.details.status==='ok'){state.details.status='open';}
+        }
+        s.draft='';
+      }
+      sel='#f-services-draft';
+      break;
     case 'light':s.light=!s.light;break;
+    case 'priceMode':s.mode=v;if(v==='none'){s.minFee='';}break;
+    case 'minSet':s.minFee=(s.minFee===v)?'':v;break;
+    case 'praiseAdd':
+      var mineT=trim(s.draft).replace(/\s+/g,' ').slice(0,80);
+      if(mineT&&s.own.indexOf(mineT)===-1&&s.own.length<12){s.own.push(mineT);}
+      s.draft='';
+      sel='#f-praise-draft';
+      break;
+    case 'praiseDrop':s.own.splice(+v,1);sel='#f-praise-draft';break;
     case 'city':s.cities[+v].on=!s.cities[+v].on;break;
     case 'addCity':
       var name=trim(s.draft);
@@ -1777,7 +2049,6 @@ app.addEventListener('click',function(e){
       var f=GAPS[s.step].f;
       s.a[f]=(s.a[f]===v)?'':v;
       break;
-    case 'hidePrices':s.hidePrices=!s.hidePrices;break;
     case 'gapNext':if(s.step<GAPS.length-1){s.step++;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
     case 'gapBack':if(s.step>0){s.step--;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
     case 'domWrong':s.wrong=true;sel='#f-domain-fix';break;
@@ -1826,6 +2097,12 @@ app.addEventListener('input',function(e){
     save();
     return;
   }
+  if(t.dataset.price!==undefined){
+    // a starting price typed into the one-line-per-service list
+    var pn=svcList()[+t.dataset.price];
+    if(pn){var pp=ensure(pn);pp.custom=t.value;pp.min='';save();}
+    return;
+  }
   if(t.dataset.gap){
     state.gaps.a[t.dataset.gap]=t.value;
     var chips=app.querySelectorAll('#card-gaps [data-act="gapSet"]');
@@ -1838,6 +2115,10 @@ app.addEventListener('input',function(e){
   var p=bind.split('.'),s=state[p[0]];
   s[p[1]]=t.value;
   if('edited' in s){s.edited=true;}
+  if(bind==='pricing.minFee'){
+    var mins=app.querySelectorAll('[data-act="minSet"]');
+    for(var m=0;m<mins.length;m++){mins[m].setAttribute('aria-pressed','false');}
+  }
   if(bind==='slogan.own'){
     s.pick=trim(t.value)?-1:(SLOGANS.length?0:-2);
     var opts=app.querySelectorAll('[data-act="slogan"]');
@@ -1847,15 +2128,23 @@ app.addEventListener('input',function(e){
 });
 
 app.addEventListener('keydown',function(e){
-  if(e.key==='Enter'&&e.target&&e.target.id==='f-area-add'){
+  // Enter in an "add one" box presses its Add button.
+  var adds={'f-area-add':'addCity','f-services-draft':'svcAdd','f-praise-draft':'praiseAdd'};
+  if(e.key==='Enter'&&e.target&&adds[e.target.id]){
     e.preventDefault();
-    var btn=app.querySelector('[data-act="addCity"]');
+    var btn=app.querySelector('[data-act="'+adds[e.target.id]+'"]');
     if(btn){btn.click();}
   }
 });
 
 app.addEventListener('change',function(e){
   var t=e.target,kind=t&&t.dataset?t.dataset.file:'';
+  if(state&&!state.sent&&t&&t.dataset&&t.dataset.check){
+    // a tick box (show my office address on my website)
+    var ck=t.dataset.check.split('.');
+    if(state[ck[0]]){state[ck[0]][ck[1]]=!!t.checked;save();}
+    return;
+  }
   if(state&&!state.sent&&t&&t.dataset&&t.dataset.tag!==undefined){
     tagFile(+t.dataset.tag,t.value);
     save();

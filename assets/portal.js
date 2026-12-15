@@ -35,15 +35,16 @@
   function href(path) { return path + (code ? '?k=' + code : ''); }
   function mail() { return el('a', { href: 'mailto:' + SUPPORT }, SUPPORT); }
 
+  // The top bar is the client's: their business name leads, and ours steps back to the small line beside it.
   function header(active, withMenu, businessName) {
     var bar = el('header', { class: 'bar' + (withMenu ? '' : ' plain') }, el('div', { class: 'bar-in' }, [
-      el('a', { class: 'brand', href: href('/') }, 'Handyman Marketing Pros'),
-      el('span', { class: 'private' }, businessName ? 'Private portal for ' + businessName : 'Your private portal')
+      el('a', { class: 'brand', href: href('/') }, businessName || 'Handyman Marketing Pros'),
+      el('span', { class: 'private' }, businessName ? 'Your private portal, by Handyman Marketing Pros' : 'Your private portal')
     ]));
     if (withMenu) {
       bar.appendChild(el('nav', { class: 'nav', 'aria-label': 'Your pages' }, PAGES.map(function (p) {
         return el('a', { href: href(p.path), 'aria-current': p.id === active ? 'page' : null }, p.label);
-      })));
+      }).concat([el('a', { class: 'nav-help', href: '#help' }, 'Get help')])));
     }
     return bar;
   }
@@ -71,9 +72,25 @@
     return fetch(url, o).then(function (res) { done(); return res; }, function (e) { done(); throw e; });
   }
   function soon(text) { return el('span', { class: 'pill soon' }, text || 'Coming soon'); }
+  // An email to our team, with the business name already in the subject line.
+  function mailHref(businessName, about) {
+    return 'mailto:' + SUPPORT + '?subject=' + encodeURIComponent((about || 'Question') + (businessName ? ' from ' + businessName : ''));
+  }
+  // "Get help": one clear way to reach the team, on every page (the menu's "Get help" link jumps here).
+  function help(businessName) {
+    return el('section', { class: 'card help', id: 'help', tabindex: '-1' }, [
+      el('div', null, [
+        el('h2', null, 'Have a question? Ask your marketing team.'),
+        el('p', { class: 'muted' }, 'Ask about your website, your results or what to do next. A real person on our team will read it and write back.')
+      ]),
+      el('div', { class: 'help-go' }, [
+        el('a', { class: 'btn', href: mailHref(businessName) }, 'Email your marketing team'),
+        el('p', { class: 'small-text' }, ['Or write to ', mail(), ', or reply to any email from us.'])
+      ])
+    ]);
+  }
   function footer(businessName) {
     return el('footer', { class: 'foot' }, [
-      el('p', { class: 'lead' }, ['Questions? Reply to any email from us, or write to ', mail(), '.']),
       el('p', null, 'Rooting for you, the HMP team'),
       el('p', { class: 'fine' }, 'This link is intended for ' + (businessName || 'you') + '. Please don\u2019t share it.')
     ]);
@@ -106,7 +123,7 @@
   // Until a new client has sent in their setup, every other page is locked (the server sends no data for it).
   function locked(active) {
     message(active, 'Complete your business setup', [
-      'Your full portal opens once you review and submit your business details. It takes about 10 minutes.'
+      'Your full portal opens once you review and submit your business details. Set aside 20 to 30 minutes.'
     ], el('a', { class: 'btn', href: href('/business/') }, 'Go to my setup'), false);
     window.HMP.go(href('/business/'));
   }
@@ -133,15 +150,26 @@
   // A link is only ever shown or opened when it is a plain https address.
   function https(v) { v = typeof v === 'string' ? v.trim() : ''; return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : ''; }
   // A "Copy link" button (the client's review link, on Home and Results).
-  function copyButton(value) {
-    var btn = el('button', { class: 'btn btn-quiet', type: 'button' }, 'Copy link');
+  function copyIcon() {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    [['aria-hidden', 'true'], ['focusable', 'false'], ['width', '16'], ['height', '16'], ['viewBox', '0 0 24 24'], ['fill', 'none'],
+     ['stroke', 'currentColor'], ['stroke-width', '2.2'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    var back = document.createElementNS(ns, 'path'), front = document.createElementNS(ns, 'rect');
+    back.setAttribute('d', 'M5 15V6a2 2 0 0 1 2-2h9');
+    [['x', '9'], ['y', '8'], ['width', '11'], ['height', '12'], ['rx', '2']].forEach(function (a) { front.setAttribute(a[0], a[1]); });
+    s.appendChild(back); s.appendChild(front);
+    return s;
+  }
+  function copyButton(value, label) {
+    var words = el('span', null, label || 'Copy link');
+    var btn = el('button', { class: 'btn btn-quiet copy', type: 'button' }, [copyIcon(), words]);
     btn.addEventListener('click', function () {
-      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy link'; }, 2500); };
+      var done = function () { words.textContent = 'Copied'; window.setTimeout(function () { words.textContent = label || 'Copy link'; }, 2500); };
       var byHand = function () {
         // Older browsers: select the text in a throwaway box and copy that.
         var t = el('textarea', { readonly: 'readonly', style: 'position:fixed;top:0;left:0;opacity:0' });
         t.value = value; document.body.appendChild(t); t.select();
-        try { if (document.execCommand('copy')) { done(); } } catch (e) { /* the link is on the page to copy by hand */ }
+        try { if (document.execCommand('copy')) { done(); } } catch (e) { /* the button can be pressed again */ }
         document.body.removeChild(t);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(value).then(done, byHand); } else { byHand(); }
@@ -154,7 +182,7 @@
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   // Only a plain number of zero or more counts; anything else from the server is "no number".
   function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
-  // One source's months as rows, oldest first, at most the last 15 months (or the last `max`).
+  // One source's months as rows, oldest first, at most the last 60 months (or the last `max`).
   function rowsOf(src, keys, max) {
     var out = [];
     ((src && Array.isArray(src.months)) ? src.months : []).forEach(function (mo) {
@@ -165,7 +193,7 @@
       keys.forEach(function (k) { row[k] = num(mo[k]); });
       out.push(row);
     });
-    return out.slice(-(max || 15));
+    return out.slice(-(max || 60));
   }
   function lastWith(rows, key) {
     for (var i = rows.length - 1; i >= 0; i--) { if (rows[i][key] !== null) { return i; } }
@@ -178,6 +206,13 @@
     if (!src || src.available !== true) { return null; }
     var rows = rowsOf(src, keys);
     return lastWith(rows.slice(-12), key) >= 0 ? rows : null;
+  }
+  // The rows from the first month that has a number: the whole time we have numbers for, never a blank run in
+  // front. At least `min` months are kept (12), so a new client's graph has a full year's width to grow into.
+  function sinceStart(rows, key, min) {
+    var first = rows.findIndex(function (r) { return r[key] !== null; });
+    if (first < 0) { return rows.slice(-(min || 12)); }
+    return rows.slice(Math.min(first, Math.max(rows.length - (min || 12), 0)));
   }
   // The latest 3 months against the same 3 months a year earlier. Null unless all six months have a number.
   function compare(rows, key) {
@@ -233,6 +268,6 @@
     day: day, weekday: weekday, monthsSince: monthsSince, SUPPORT: SUPPORT,
     fmt: fmt, lastWith: lastWith, source: source, compare: compare, compareText: compareText,
     verdict: verdict, compareLine: compareLine,
-    https: https, copyButton: copyButton, rowsOf: rowsOf
+    https: https, copyButton: copyButton, rowsOf: rowsOf, sinceStart: sinceStart, help: help, mailHref: mailHref
   };
 })();

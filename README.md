@@ -33,6 +33,8 @@ To unlock a client by hand (for example, they onboarded by phone):
 | Project posts | `/posts/` | `posts/index.html` | Live. |
 | Results | `/results/` | `results/index.html` | Live: website, Google profile, Google review, AI Receptionist, Local Services Ads and digital billboard ad graphs for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. |
 
+Every page has the client's own business name in the top bar (ours is the small line beside it), a "Get help" link in the menu, and a "Have a question? Ask your marketing team" card with one button that opens an email to support with their business name in the subject.
+
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
 Every page follows the dashboard mockup section by section. A section with real data behind it works;
@@ -45,40 +47,69 @@ Project posts and Your business pages carry their own copy of the same styles.
 ### Your business (onboarding: "We did our homework")
 
 When an order arrives, the HMP Brain looks the business up and saves what it found. Until the client
-sends it, this page is their punch list: they sign off each card ("Looks right") or fix it, the card
-moves to "Sections you’ve approved" in the side column, a progress bar tracks how far they are, and "Send
-to our team" unlocks when every card is signed off. There is no menu on it, so they finish in one
-sitting; until they send it, the menu shows the other pages with a padlock. Their answers are saved to
+sends it, this page is their punch list. A progress bar tracks how far they are, and "Send to our team"
+unlocks when every section is approved. There is no menu on it, so they finish in one sitting; until they
+send it, the menu shows the other pages with a padlock. Their answers are saved to
 `onboarding_profiles.answers`. Uploaded logos, photos and insurance certificates go to the private
-`onboarding-uploads` storage bucket and are listed in `onboarding_files` (service photos carry the
-service name in `label`).
+`onboarding-uploads` storage bucket and are listed in `onboarding_files`.
 
-After they send it, the page shows what they signed off, read-only, with the portal menu.
+After they send it, the page shows what they approved, read-only, with the portal menu.
 
-- **Progress is saved as they go, in two places:** on their device straight away, and in the database
-  (`onboarding_profiles.draft`) a moment after they stop typing, so they can start on a phone and finish
-  on a computer. The page uses whichever copy was saved last. Sending the answers clears it.
-- **A service is finished when they press Done on it.** A price is welcome but not required.
-- **Photos of your work:** one card where they add a batch of photos and pick the service each one shows.
-  It is the same pool as the photos added inside a service and the team photos: a photo's `label` in
-  `onboarding_files` is the service name, `Team`, or empty when they have not said yet.
+- **One way to approve, everywhere.** Every section has one "Approve" button. An approved section folds
+  up where it is, with a green check, a line on what they approved and "Edit" to open it again. Nothing
+  moves to another part of the page. Where a section has fields to edit (the basics, their story), "Edit"
+  opens them and "Save changes" goes back to the review, ready to approve.
+- **The sections, in order:** basics, logo, pricing, what you do, (service by service), photos, where you
+  work, what sets you apart, slogan, story, design, a few quick questions, frequently asked questions,
+  domain. The order is built by `reorder()` and follows their answers (see pricing below).
+- **Their address is never shown on their website unless they tick the box** "This is an office customers
+  can visit. Show it on my website." (off to start; sent as `show_address`). The note above it is the one
+  from the old onboarding form.
+- **Pricing comes near the top**, because it decides what is asked later: a starting price for each service
+  (`pricing_display: "each"`), their minimum visit fee only (`"minimum"`), or no pricing on the site
+  (`"none"`, and `show_prices: false`). The minimum visit fee is asked there too (`minimum_fee`).
+- **What you do:** their services are on top, each saying where we found it ("From your Yelp listing"; the
+  research's `evidence`, sent back as `service_details.<service>.found`). Underneath is our standard list
+  (the `onboarding_services` table), labelled as the same for every client: tapping one moves it up, tapping
+  one of theirs moves it back down. They can type in a service that is not on the list (`services_added`).
+- **Service by service** is only there when it has something to ask:
+  - **Clients on a higher plan** (the page-request rule: $399 a month or more for the plan itself; the page
+    is told with `pro` from `portal_business`) go through each service: a starting price (if they chose to
+    show one for each) and the questions we drafted for that service. We build a page per service for them.
+    Each drafted question says "Approved for your site" or "Left off your site".
+  - **Everyone else** gets questions for the business as a whole only (the FAQ section). If they chose a
+    starting price for each service, this section is a short list, one price per line. Otherwise it is
+    left out.
+- **A service is finished when they press the button under it.** A price is welcome but not required.
+- **Your photos: every photo ask in one section.** A box for each of their services, one for other photos
+  of their work, and one for them and their team. A photo's `label` in `onboarding_files` is the service
+  name, `Team`, or empty for the general box. Each photo has a picker to move it to another box.
 - **Photos we find for them:** when a new client's research is ready, the `onboarding-photos` function reads
   up to 5 pages of their current website, keeps the real job and team photos (not logos, badges or stock
-  photos), matches each to a service and stores up to 12 (`onboarding_files.source = 'website'`). The
-  client sees them in the photo card as "From your website", can change the service, or press "Not my
-  work" to remove one. `onboarding_profiles.photos_status` and `photos_note` say what happened.
+  photos), matches each to a service and stores up to 12 (`onboarding_files.source = 'website'`). They
+  arrive in the matching boxes marked "From your website"; "Not my work" removes one.
+  `onboarding_profiles.photos_status` and `photos_note` say what happened.
 - **Previews:** every picture on file is shown from a link that works for six hours and only for that
   file. If a preview cannot load, the tile shows the file name instead.
-- **Questions every customer asks** (how soon can you come out, are estimates free, how can I pay and so
+- **What sets you apart** is what their customers say most (from their reviews) plus anything they add in
+  their own words. It is sent as `featured`.
+- **Progress is saved as they go, in two places:** on their device straight away, and in the database
+  (`onboarding_profiles.draft`) a moment after they stop typing, so they can start on a phone and finish
+  on a computer. The page uses whichever copy was saved last. Sending the answers clears it. Progress saved
+  before a section existed still loads.
+- **Frequently asked questions** (how soon can you come out, are estimates free, how can I pay and so
   on) come from the `standard_faqs` table: the question, quick answers to tap, and a hint for the text
-  box. New clients get them as their own card after "things only you know"; an existing client's FAQ
-  check shows them first, above the per-service questions. Answers are saved as `common_faqs`. To change
+  box. Every client gets them, new or existing. Answers are saved as `common_faqs`. To change
   the set, edit that table; no page changes. Where the research finds an answer on the client's own
   website or listings, it arrives filled in and marked "We found this", and becomes theirs once they
   change it. It never fills in a dollar amount.
-- The services a client can pick come from the `onboarding_services` table.
-- The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
-- The standing "things only you know" questions are the first five entries of `GAPS` in `setup()`. The fifth asks which job software (CRM) they use; it is saved as `crm` in their answers.
+- The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. Each design has "Preview a live <name> site" right under it. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
+- **A few quick questions** are the entries of `GAPS` in `setup()`: jobs they want more of, insurance, license
+  numbers, their software or CRM (`crm`), memberships (`memberships`), certifications (`certifications`) and
+  anything personal they want customers to know (`personal_notes`). Up to three questions the research wrote
+  for that one business follow, marked "Something we noticed while looking up your business".
+- **The domain section says plainly that they do not have to do anything about their domain right now**:
+  we email the steps and handle the technical part.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
 
 ### The checklist on Home
@@ -149,15 +180,15 @@ under "Then, make it even better".
 
 ### Your links on Home
 
-- **Ask for a review** shows the client's `google_review_link` from `clients`, with a copy button.
-  With no link on file it says "Coming soon".
+- **Ask for a review** has a "Copy review link" button for the client's `google_review_link` from `clients`
+  (the link itself is not printed). With no link on file it says "Coming soon".
 - **Add a service or city page** opens the page request form for clients paying $399 a month or more
   for their plan itself: `monthly_fee`, divided by 12 when `billing_cycle` is annual, less $199 when the
   plan includes the AI Receptionist add-on (`client_plan_fee`). For everyone else the tile is greyed
   out and says "Available on higher plans".
 
 - **Their marketing hub.** A client with email marketing set up has a hub at `marketing.<their domain>`.
-  When it is there, "Ask for a review" gains a "Add to the review request automation" button (`/review-request`) and a
+  When it is there, "Ask for a review" gains a "Send a review request" button (`/review-request`) and a
   "Your monthly newsletter" tile appears (`/`). Nobody types this in: the `portal-hub-check` function asks
   each higher-plan client's hub once a day and notes the answer in `portal_marketing_hubs`. The links show
   while the hub has answered in the last 4 days.
@@ -167,19 +198,27 @@ $50 a month, since those are the clients who get that report.
 
 ### The numbers on Results
 
-The Results page shows a client's own numbers, from `portal_results(code)` in the HMP Brain. **Everything is a
-12-month graph. No month is ever shown as a number on its own**, because the message is the long-term trend,
-not any single month. The only numbers in words are the latest 3 months against the same 3 a year earlier.
+The Results page shows a client's own numbers, from `portal_results(code)` in the HMP Brain. **Every graph
+starts with the month the client started with us** (`clients.client_since`), or with the first month we have
+numbers for if that is later. `portal_first_month(client_id, end_month)` sets the window for every section:
+never fewer than 15 months (so the latest 3 can be compared with a year earlier), never more than 60. Website
+numbers go back to December 2023; Google profile and ads numbers to June 2025. **No month is ever shown as a
+number on its own**, because the message is the long-term trend. The numbers in words are the latest 3 months
+against the same 3 a year earlier, and totals for the whole time shown.
+
+Every section ends with **"What you can do"**: one line on how the client can move those numbers. A client
+of two years or more whose search line is flat or down is also told why a line levels off and where the next
+gains come from.
 
 | Section | What it shows | Where it comes from |
 |---|---|---|
-| People who found you by searching | Visits from Google and other search engines (no ads): the last 12 months as the main graph, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
-| All visits to your website | Every visit, as a smaller grey graph beside the main one, with why it is not the headline | Google Analytics, all channels |
-| Your Google profile | A 12-month graph each for times seen, calls started, clicks to the website and requests for directions | Their Google Business Profile |
-| Your Google reviews | New reviews each month (12 months), their total number of reviews over up to 5 years, their rating and count on Google today, what people are saying about them, and every review | The reviews the weekly review sweep saves (`client_events`, `review_received`) and `clients.gbp_rating` / `gbp_review_count` |
-| Your AI Receptionist | Leads captured each month, calls answered by kind (about a job, existing customers, other callers, spam and hang-ups), calls answered outside business hours, what callers are asking for, and the recent leads | The receptionist's calls in `call_transcripts`, for clients who have had a call in the last three complete months |
-| Your Local Services Ads | Leads each month by kind (phone calls, messages, bookings, not charged), what Google charged each month, what a lead cost, and calls answered against missed | Their Google Ads account(s), for clients whose Local Services Ads ran in one of the last three months |
-| Your digital billboard ads | Times the ads were seen, people who saw them, visits to the website from the ads, and what Google charged each month | The display (retargeting) campaigns in their Google Ads account(s), for clients whose ads ran in one of the last three months |
+| Website visits from search | Visits from Google and other search engines (no ads) as the main graph, and the latest 3 months against the same 3 a year earlier | Google Analytics, channel "Organic Search" |
+| All visits to your website | Every visit, as a second graph in the same section (in colour, not grey), with why it is not the headline. It is not drawn on the main graph: all visits run several times higher and would flatten the search line | Google Analytics, all channels |
+| Your Google profile | A graph each for times seen, calls started and clicks to the website. Requests for directions are not shown | Their Google Business Profile |
+| Your Google reviews | New reviews each month, their total number of reviews over up to 5 years, their rating and count on Google today, a flag for low ratings in the last three months, what people are saying about them, and who has reviewed them | The reviews the weekly review sweep saves (`client_events`, `review_received`) and `clients.gbp_rating` / `gbp_review_count` |
+| Your AI Receptionist | Leads captured each month, calls answered by kind (new leads, existing customers, other callers, spam and hang-ups) with each kind's share, calls after hours, what callers are asking for, and the recent leads | The receptionist's calls in `call_transcripts`, for clients who have had a call in the last three complete months |
+| Your Local Services Ads | Boxes for total leads, total spend, average spend a month and average cost per lead; then leads each month by kind (phone calls, messages, bookings, not charged), what Google charged each month, what a lead cost, and calls answered against missed | Their Google Ads account(s), for clients whose Local Services Ads ran in one of the last three months |
+| Your digital billboard ads | Times the ads were shown, people who saw them, visits to the website from the ads, and what Google charged each month, with a plain explanation of what the ads are for | The display (retargeting) campaigns in their Google Ads account(s), for clients whose ads ran in one of the last three months |
 
 - The numbers are pulled once a month into `metrics_monthly` by three n8n workflows (Client Metrics, for Google
   profiles, for GA4 and for Google Ads), on the 5th. The page always shows the newest month those pulls have delivered.
@@ -192,7 +231,6 @@ not any single month. The only numbers in words are the latest 3 months against 
 - **Comparisons** are the latest 3 months against the same 3 months a year earlier, in plain words, good
   news or bad. Under a full year of numbers there is no comparison. From almost nothing, the page says
   "Up from 6" with no percentage.
-- The directions graph only appears for a business that has had a request for directions.
 - **Reviews** come from `portal_results_reviews(client_id)`. They show for clients whose full review list we hold
   (their profile is in our Google Business Profile account) and whom the weekly sweep has checked in the last
   15 days. A review counts in the month it was written. A new month appears after the first Monday sweep that
@@ -202,7 +240,7 @@ not any single month. The only numbers in words are the latest 3 months against 
   the running total stays a line. Both are drawn by `lineChart`; `bars: true` picks bars.
 - **A word on the last three months.** `portal_results_reviews` also returns `last_13_weeks`, the number of
   reviews written in the last 91 days. With none, the reviews card shows a nudge with their review link
-  ("Copy link", and "Add to the review request automation" with a marketing hub). With 13 or more (one a week), it says
+  ("Copy review link", and "Send a review request" with a marketing hub). With 13 or more (one a week), it says
   "Keep up the great work!" Anything between says nothing.
 - **Replies.** Each review says "You replied", or offers "Reply now" (to `https://business.google.com/reviews`,
   where a signed-in owner answers reviews; `REPLY_URL` at the top of the page's script). `portal_reviews` sends
@@ -217,16 +255,18 @@ not any single month. The only numbers in words are the latest 3 months against 
   longer lists (deleted by the reviewer, or removed by Google) is marked `gone_at` by the Monday sweep and left
   out; nothing is deleted, and the mark comes off if the review returns. The sweep only marks when it was
   handed the whole list (as many reviews as Google says the profile has).
-- **All your reviews** (a card of its own, after the summary) lists every review, newest first: who wrote it,
-  stars, when, "You replied" or "Reply now", and their words. Five show to start, then ten more at a
-  time. A long review shows its opening lines with "Read more". It comes
-  from `portal_reviews(code)` through `view=reviews`, asked for after the page is up; if that call fails the
-  graphs stay and a line says so.
+- **Who's reviewed you** (a card of its own, after the summary) lists who wrote each review, the stars, when,
+  and "You replied" or "Not replied yet" with "Reply now". Reviews waiting for a reply come first, then the
+  rest, newest first. Five show to start, then ten more at a time. The reviews' words are not repeated in the
+  list ("What people are saying about you" is the read on those). It comes from `portal_reviews(code)`
+  through `view=reviews`, asked for after the page is up; if that call fails the graphs stay and a line says so.
+- **Low ratings.** When a review from the last three months has 3 stars or fewer, a note above the summary
+  says how many, from whom, and links to where they reply.
 - **The AI Receptionist** numbers come from `portal_results_receptionist(client_id)`, and everything the portal
   shows or counts about calls reads from `client_receptionist_calls(client_id)`: one row per call, with its
   kind, whether it is a hot lead, its summary, and whether it came outside business hours.
-  - A call's kind comes from the type the receptionist's workflow gives it: Lead and Hot Lead are "about a
-    job", Existing Customer is "existing customers", Hang-Up and Likely Spam are "spam and hang-ups", and
+  - A call's kind comes from the type the receptionist's workflow gives it: Lead and Hot Lead are "new
+    leads", Existing Customer is "existing customers", Hang-Up and Likely Spam are "spam and hang-ups", and
     everything else is "other callers". Rows with no transcript and no summary are not calls and are left out.
   - HMP's own test calls are left out: a contact with an HMP email, a call that names HMP, and any other call
     from one of those phone numbers.
@@ -234,12 +274,14 @@ not any single month. The only numbers in words are the latest 3 months against 
     the calls answered.
   - **Business hours are Monday to Friday, 9am to 5pm, for everyone for now**, in the client's own time zone.
     We hold no time zone per client, so `client_time_zone(client_id)` reads the state from `clients.city`
-    ("Springfield, IL, USA") and falls back to Central. "Outside business hours" counts real callers only, not spam
-    or hang-ups. To give clients their own hours later, change the last line of `client_receptionist_calls`.
+    ("Springfield, IL, USA") and falls back to Central. "Calls after hours" counts every real caller (new
+    leads, existing customers and other callers), not spam or hang-ups, and the graph's heading says so. To give
+    clients their own hours later, change the last line of `client_receptionist_calls`.
   - Months are complete months in the client's time zone, starting with their first call, so the graphs are
     short until the service has run a while. The section shows once there is a call in one of the last three
     complete months.
-  - Calls answered by kind is a stacked bar graph (`stackChart`) with a legend; the other two are bars.
+  - Calls answered by kind is a stacked bar graph (`stackChart`) with a legend, and under it each kind's
+    share of all calls answered; the other two are bars.
 - **The ads sections** come from `portal_results_ads(client_id)`, sent as `lsa` and `retargeting` in the same
   numbers call. Nothing else is asked for, and a client who runs neither kind of ad sees neither section.
   - **Which ad accounts are a client's** is the `ads_accounts` table: every account under the HMP Google Ads
@@ -268,8 +310,8 @@ not any single month. The only numbers in words are the latest 3 months against 
   - A section shows while its ads ran in one of the last three months, and its graphs start with the first month
     they ran. A client whose Local Services Ads are on the page is not shown the "Need leads right away?" tip.
 - **Recent leads** and **What callers are asking for** come from `portal_calls(code)` through `view=calls`, asked
-  for after the page is up. A lead shows the caller's name, the date, "Hot lead", "Outside business hours" and
-  the call summary. **No phone numbers and no transcripts are sent to the page.** The summaries can still
+  for after the page is up. A lead is one line (the caller's name, the date, "Hot lead", "After hours"); the
+  call summary opens on a tap. The card says how many leads it covers and since when. **No phone numbers and no transcripts are sent to the page.** The summaries can still
   hold what a caller said about themselves (an address, for one), so this part is for the client's eyes only,
   like the rest of their portal link.
 - **What callers are asking for** is written by the `portal-call-themes` function (Claude) and saved in
@@ -294,11 +336,14 @@ not any single month. The only numbers in words are the latest 3 months against 
   - **On hold until the portal goes live.** No cron job calls it yet, so only the test client has a summary.
     When it is switched on it should run like `portal-call-themes`: hourly on the 1st to the 3rd of the month.
   - Until a client's summary exists, their page shows the review list without it.
+- **More we can do for you** (after the three ways to get more out of their marketing) lists the services a
+  client does not have: the AI Receptionist, and a higher plan for a client below the page-request fee. Each
+  has one link that opens an email to support. No prices are shown.
 - Graphs are drawn by the page as plain SVG (no chart library). Hovering, tapping or the arrow keys read out
   any month, and each section has a "See the numbers" table with every month.
 - If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
 - **Home's "Your results" card** shows a small trend for each thing the client has numbers for: visits from
-  search over 12 months with the comparison line (or, with no website numbers, how often their Google profile
+  search since they started with us, with the comparison line (or, with no website numbers, how often their Google profile
   was seen); their Google reviews over the years with their rating and count today; and, with an AI
   Receptionist, their leads a month since their first call. It loads after the rest of Home; with no numbers,
   or if that call fails, the card keeps its general wording.
@@ -316,8 +361,9 @@ client's portal, and a profile with `active = false` is kept but never shown.
     {"services": ["Drywall Repair", "Light Plumbing"],   -- the service pages on their site, by their names
      "parts": ["faqs"]}                                  -- what the page is for
 
-- `"parts": ["faqs"]` is an **FAQ check**: every service's drafted questions on one page, with no prices
-  and no photos. The client fixes answers, switches questions off, adds their own and sends.
+- `"parts": ["faqs"]` is an **FAQ check**, with no prices and no photos: the general questions for every
+  client, and for a client on a higher plan every service's drafted questions as well. The client fixes
+  answers, leaves questions off, adds their own and sends.
 - On Home, a checklist item whose key is in `parts` shows a button to that page instead of "how to
   send it" (today: `faqs`).
 - When the client sends it, the keys in `parts` move from `need` to `done` in their `portal_checklists`
