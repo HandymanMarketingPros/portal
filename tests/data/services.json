@@ -47,7 +47,7 @@
    "kind": "plan",
    "name": "Pro plan",
    "price": 499,
-   "tagline": "Everything in Core SEO, plus more ways to reach new customers and stay in front of past ones.",
+   "tagline": "More ways to reach new customers and stay in front of past ones.",
    "best_for": "Growing businesses and premium-priced owner-operators.",
    "features": [
     {
@@ -82,7 +82,7 @@
    "kind": "addon",
    "name": "AI Receptionist",
    "price": 199,
-   "tagline": "Answers your phone and your website chat around the clock, so you don't lose a job because you were up a ladder.",
+   "tagline": "Answers your phone and your website chat around the clock, so you don’t lose a job because you were up a ladder.",
    "best_for": "Can be added to any plan.",
    "features": [
     {

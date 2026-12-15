@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=be521117dc">
+<link rel="stylesheet" href="/assets/portal.css?v=a97d0cfa48">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -355,17 +355,24 @@
     ]);
   }
   // The step after project posts and reviews, for a client who already does both: go deeper with city and
-  // service pages. A Pro client goes to the page request form (the one way page requests come in); if the
-  // server sent no form link, they email us instead. Anyone else is told the Pro plan is the next step.
+  // service pages. Shown once, under website visits, because pages are what bring more specific searches.
+  // - A client whose plan includes pages goes to the page request form (the one way page requests come in);
+  //   if the server sent no form link, they email us instead. Their plan is not named: some of them are on an
+  //   earlier plan with a different name.
+  // - Anyone else is told which plan is the next step and sent to Your services, where that plan is laid out.
+  //   The plan's name comes from the server (the portal_plans table), so a rename never leaves this line behind.
   function deeper(who) {
     var pro = who && who.pro === true, name = who && who.name, pageForm = who && who.pageForm;
+    var plan = who && typeof who.proPlan === 'string' ? who.proPlan.trim().slice(0, 40) : '';
+    if (plan && !/plan$/i.test(plan)) { plan += ' plan'; }
     return el('p', { class: 'next' }, [
       el('strong', { class: 'ask' }, 'Already sending four project posts a month and getting five-star reviews every week?'),
       'It may be time to go deeper and target more specific services and areas. ',
-      pro ? 'That’s what your Pro plan is for: request a page for each city and service you want more work in. '
-          : 'That’s the next step, and it’s what our Pro plan does: a page for each service and city you want to grow in. ',
-      pro && pageForm ? el('a', { href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
-        : el('a', { href: H.mailHref(name, pro ? 'City and service pages I want next' : 'Question about the Pro plan') }, pro ? 'Send us your list' : 'Ask about the Pro plan')
+      pro ? 'Your plan includes city and service pages: request a page for each city and service you want more work in. '
+          : 'That’s the next step, and it’s what ' + (plan ? 'our ' + plan : 'a higher plan') + ' does: a page for each service and city you want to grow in. ',
+      pro ? (pageForm ? el('a', { href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
+                      : el('a', { href: H.mailHref(name, 'City and service pages I want next') }, 'Send us your list'))
+          : el('a', { href: H.href('/services/') + '#more' }, plan ? 'See what’s in the ' + plan : 'See the plans')
     ]);
   }
   // The months a graph covers, in words ("February 2024 to November 2026").
@@ -402,7 +409,7 @@
     ]);
   }
 
-  function profileSection(all, info) {
+  function profileSection(all) {
     var rows = H.sinceStart(all, 'seen');
     var tiles = [
       { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views', one: 'view' },
@@ -422,7 +429,7 @@
           el('p', null, compareLine(compare(all, t.key), t.unit, t.one))
         ]);
       })),
-      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.', null, deeper(info)),
+      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.'),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month'),
       el('p', { class: 'small-text' }, 'Showing ' + spanOf(rows) + '.')
     ]);
@@ -585,7 +592,7 @@
     return el('section', { class: 'card', id: 'lsa', style: 'gap:18px' }, [
       el('div', { class: 'sec-head' }, el('div', null, [
         el('h2', { style: 'font-size:22px' }, 'Your Local Services Ads'),
-        el('p', { class: 'muted' }, 'Local Services Ads can show your business near the top of Google. You pay for leads, not clicks.')
+        el('p', { class: 'muted' }, 'Local Services Ads can show your business near the top of Google. You pay Google for leads, not clicks.')
       ])),
       el('p', { class: 'strong' }, span + ':'),
       el('ul', { class: 'kpis', 'aria-label': 'Your Local Services Ads, ' + span.toLowerCase() }, [
@@ -938,24 +945,25 @@
       ])
     ]);
 
-    // Services they don't have yet, each with one way to ask about it. Left out for a client who has them all.
-    var ask = function (about, label) { return el('a', { class: 'more end', href: H.mailHref(name, about) }, label); };
+    // Services they don't have yet. Each one points to Your services, the one place that lays out what a plan
+    // or add-on includes, what it costs today and how to ask about it. Left out for a client who has them all.
+    var see = function (label) { return el('a', { class: 'more end', href: H.href('/services/') + '#more' }, label); };
     var extras = [
       hasRec ? null : el('li', null, [
         el('h3', null, 'AI Receptionist'),
         el('p', null, 'Answers every call, day or night, takes down what the caller needs and screens out spam, so you don’t lose a job because you were up a ladder.'),
-        ask('Question about the AI Receptionist', 'Ask about adding it')
+        see('See what it includes')
       ]),
       d.pro === true ? null : el('li', null, [
         el('h3', null, 'A higher plan'),
         el('p', null, 'Local Services Ads, a monthly newsletter to your past customers, digital billboard ads and new service and city pages, all run for you.'),
-        ask('Question about upgrading my plan', 'Ask about upgrading')
+        see('See the plans')
       ])
     ].filter(Boolean);
     var more = extras.length ? el('section', { class: 'sec' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
         el('h2', { class: 'out' }, 'More we can do for you'),
-        el('p', { class: 'muted' }, 'Not part of your plan today. Ask and we’ll tell you what it would take.')
+        el('p', { class: 'muted' }, 'Not part of your plan today. See what each one includes, and what it costs, on the Your services page.')
       ]),
       el('ul', { class: 'tiles cards' }, extras)
     ]) : null;
@@ -993,8 +1001,8 @@
         el('h1', null, early ? 'We’re building your marketing foundation.' : any ? 'Your numbers, month by month.' : 'Your results will appear here.')
       ]),
       story, retry,
-      hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name, pageForm: H.https(links.page_request) }) : null,
-      hasGbp ? profileSection(gbp, { pro: d.pro === true, name: name, pageForm: H.https(links.page_request) }) : null,
+      hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name, pageForm: H.https(links.page_request), proPlan: d.pro_plan }) : null,
+      hasGbp ? profileSection(gbp) : null,
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,

@@ -49,6 +49,8 @@ a{color:#265D84;text-underline-offset:3px}a:hover{color:#012939}
 .nav a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid transparent}
 .nav a:hover{color:#FFFFFF}
 .nav a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}
+.nav .nav-help{margin-left:auto;color:#F7C71E}
+.nav .nav-help:hover{color:#FFFFFF}
 .nav .locked{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#8FA9B8;border-bottom:3px solid transparent;cursor:not-allowed}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px 56px}
 a.btn{text-decoration:none}
@@ -83,7 +85,8 @@ a.btn{text-decoration:none}
    space beside a long form is never empty. When the columns stack on a small screen the side goes full width. */
 .cols .list{flex:999 1 480px;min-width:0;margin-top:0}
 .side{flex:1 1 320px;min-width:0;display:grid;gap:24px;align-self:stretch;align-content:start}
-.side-card.stay{position:sticky;top:88px}
+.side-card.stay{position:sticky;top:88px;scroll-margin-top:88px}
+.side-card:focus{outline:none}
 .side-card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:24px;display:grid;gap:10px;overflow-wrap:anywhere}
 .side-card h2{font-weight:700;font-size:18px;line-height:1.25}
 .side-card p,.side-card li{color:#555555;font-size:15px}
@@ -105,6 +108,16 @@ a.btn{text-decoration:none}
 .stepbtn[aria-current="step"]{background:#012939;color:#FFFFFF}
 .stepbtn[aria-current="step"].ok::after{color:#F7C71E}
 .foot{margin-top:32px;display:grid;gap:8px;color:#555555;font-size:15px}
+/* "Get help": the same card as on every other page, so the menu's Get help link always has somewhere to land */
+.card.help{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;border:2px solid #265D84;margin-top:24px;scroll-margin-top:16px}
+.card.help:focus{outline:none}
+.card.help>div:first-child{flex:1 1 380px;min-width:0;display:grid;gap:6px}
+.card.help h2{font-weight:700;font-size:22px;line-height:1.25}
+.card.help p{color:#555555;font-size:16px}
+.card.help .help-go{flex:0 1 auto;display:grid;gap:8px;justify-items:start}
+.card.help .help-go .btn{flex:none}
+.card.help .help-go p{font-size:14px}
+.state .card.help{margin-top:16px}
 .foot .fine{font-size:14px}
 
 .card{background:#FFFFFF;border:1px solid #E0E4E8;border-radius:12px;padding:28px 32px;scroll-margin-top:76px}
@@ -947,7 +960,7 @@ function bPricing(){
     ['min','Show only my minimum visit fee','One number, so people know the smallest job you take.'],
     ['none','Don’t show pricing on my site','You’d rather talk price with the customer. No problem.']
   ];
-  var h='<p class="lead">Some owners want prices on their website and some don’t. Either is fine, and it’s your call.</p>'
+  var h='<p class="lead">Some owners want prices on their website and some don’t. Either is fine.</p>'
     +'<div class="opts" role="radiogroup" aria-label="Pricing on your website">'+opts.map(function(o){
       return '<button class="opt" role="radio" aria-checked="'+(s.mode===o[0])+'" data-act="priceMode" data-id="pricing" data-v="'+o[0]+'"><span>'+o[1]+'<small>'+o[2]+'</small></span></button>';
     }).join('')+'</div>'
@@ -1311,7 +1324,9 @@ function menu(on){
       return '<span class="locked" aria-disabled="true" title="Opens when you submit your business details">'+LOCK+m[0]+'<span class="sr"> (locked until you submit your business details)</span></span>';
     }
     return '<a href="'+esc(portalHref(m[1]))+'"'+(m[1]==='/business/'?' aria-current="page"':'')+'>'+m[0]+'</a>';
-  }).join('');
+  }).join('')
+    // Every state that shows the menu also has an element with id "help" for this to land on (see helpCard).
+    +'<a class="nav-help" href="#help">Get help</a>';
   nav.removeAttribute('hidden');
   bar.className='bar has-menu';
 }
@@ -1325,8 +1340,16 @@ function privateFor(name){
 function helpHref(name){
   return 'mailto:'+SUPPORT+'?subject='+encodeURIComponent('Question'+(name?' from '+name:''));
 }
-function footer(name){
-  return '<footer class="foot"><p style="color:#012939;font-weight:500">Questions? <a href="'+esc(helpHref(name))+'">Email your marketing team</a>, or reply to any email from us.</p>'
+// "Get help": one clear way to reach the team, the same card as on the other pages. The menu's Get help link
+// jumps to it. The sign-off form has its own help card beside the sections (id "help"), so it skips this one.
+function helpCard(name){
+  return '<section class="card help" id="help" tabindex="-1" aria-labelledby="help-h"><div><h2 id="help-h">Have a question? Ask your marketing team.</h2>'
+    +'<p>Ask about your business details, your website or what to do next. A real person on our team will read it and write back.</p></div>'
+    +'<div class="help-go"><a class="btn primary" href="'+esc(helpHref(name))+'">Email your marketing team</a>'
+    +'<p>Or write to '+mail()+', or reply to any email from us.</p></div></section>';
+}
+function footer(name,hasHelp){
+  return (hasHelp?'':helpCard(name))+'<footer class="foot">'
     +'<p>Rooting for you, the HMP team</p>'
     +'<p class="fine">This link is intended for '+esc(name||'you')+'. Please don\u2019t share it.</p></footer>';
 }
@@ -1433,7 +1456,7 @@ function showNone(d){
   plain('Your business',[
     '<span class="pill">Coming soon</span>',
     'This page will show the details we have on file for '+esc(d.business_name||'your business')+': your services, service areas, story and logo.',
-    'Need something changed in the meantime? Email '+mail()+'.']);
+    'Need something changed in the meantime? Email '+mail()+'.'],helpCard(d.business_name));
 }
 
 /* ---------- existing clients: everything we know about the business ---------- */
@@ -1545,7 +1568,7 @@ function showProfile(d){
       +'<div class="actions"><a class="btn primary" style="flex:0 0 auto" href="'+esc(review)+'">Review your drafted FAQs</a></div>',
       drafted+' drafted');
     banner='<section class="banner" aria-label="To review"><div><span class="tagline">1 thing to review</span>'
-      +'<h2>We’ve drafted '+plural(drafted,'FAQ','FAQs')+' for you</h2><p>About 10 minutes. Your other details are filled in.</p></div>'
+      +'<h2>We’ve drafted '+plural(drafted,'FAQ','FAQs')+' for you</h2><p>About '+(d.pro===true?'10':'5')+' minutes. Your other details are filled in.</p></div>'
       +'<a class="btn primary" href="'+esc(review)+'">Review your FAQs</a></section>';
   }else if(F.state==='sent'){
     sec('faqs','Your FAQs','Your FAQs','',
@@ -1592,7 +1615,7 @@ function showError(){
 function showPreparing(d){
   plain((d.first_name?d.first_name+', we':'We')+'’re gathering your business details',[
     'We’re gathering information about '+esc(d.business_name||'your business')+' to save you time. This usually takes a minute or two.',
-    'Keep this page open. It’ll update automatically.']);
+    'Keep this page open. It’ll update automatically.'],d.locked?helpCard(d.business_name):'');
 }
 function showSent(first,business){
   app.innerHTML='<section class="top" aria-label="About this page">'
@@ -1607,7 +1630,8 @@ function showSent(first,business){
         +'<li><span>Your first website draft will be ready within 1 to 2 weeks. From there, we’ll work with you on changes until you’re happy with it.</span></li>'
         +'<li><span>Your portal home shows a few essential steps we need your help with, including access to your Google Business Profile and domain. Each takes a few minutes and helps us prepare for launch.</span></li>')
     +'</ol><p>Need to add or change something? Email '+mail()+'.</p>'
-    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">'+(MODE==='setup'?'Go to your portal':'View essential steps')+'</a></div></section>';
+    +'<div class="actions" style="margin-top:0"><a class="btn primary" href="'+esc(portalHref('/'))+'">'+(MODE==='setup'?'Go to your portal':'View essential steps')+'</a></div></section>'
+    +helpCard(business);
 }
 
 /* ---------- render ---------- */
@@ -1706,11 +1730,11 @@ function render(focusSel){
       :'<p>We’re not filling in a template. We use what you tell us to learn your business, so your website and your marketing sound like you.</p>'
         +'<p>Your answers shape your website first, then your project posts and the marketing we do for you after launch.</p>')
     +'<p>Nothing goes live until you’ve approved it.</p></div>'
-    +'<div class="side-card stay"><h2>Rather talk it through?</h2><p>Stuck on a question, or want a hand finishing? A real person on our team will help.</p>'
+    +'<div class="side-card stay" id="help" tabindex="-1"><h2>Rather talk it through?</h2><p>Stuck on a question, or want a hand finishing? A real person on our team will help.</p>'
     +'<div><a class="btn primary slim" href="'+esc(helpHref(state.basics.name))+'">Email your marketing team</a></div>'
     +'<p>Or write to '+mail()+'.</p></div>'
     +'</aside></div>';
-  h+=footer(state.basics.name);
+  h+=footer(state.basics.name,true);
 
   app.innerHTML=h;
 

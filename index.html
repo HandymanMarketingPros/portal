@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=be521117dc">
+<link rel="stylesheet" href="/assets/portal.css?v=a97d0cfa48">
 <!--
   HMP client portal: Home
   Lives at https://portal.handymanmarketingpros.com/
@@ -308,7 +308,7 @@
     return el('section', { class: 'hero', 'aria-label': 'Where you stand' }, el('div', { class: 'wrap' }, [
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you have ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' left to get the most out of your marketing.' : 'you’re all caught up!'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, project posts, useful links and guides picked for you.'
-        : (list.need.length ? 'One-time basics that make your website more real and more trusted. Each one helps everything else we do for you.'
+        : (list.need.length ? 'One-time basics that only you can give us. Each one helps everything else we do for you.'
                             : (list.waiting.length ? 'You’ve done your part, and we’re finishing the rest on our side.'
                                                    : 'Nice work! Your checklist is complete. Find your project posts, links, results and helpful guides below.'))),
       // With no checklist on file for this client, the bar keeps its place without made-up numbers.
@@ -481,9 +481,11 @@
           el('h3', null, 'Add a service or city page'),
           el('p', null, 'Tell us about a service you want more leads for or a town you serve, and we’ll build a page for it.'),
           pageForm ? el('a', { class: 'btn btn-quiet end', href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
-                   : el('span', { class: 'pill soon end' }, 'Available on higher plans')
+                   : el('a', { class: 'more end', href: H.href('/services/') + '#more' }, 'Included in a higher plan. See the plans')
         ])
       ]),
+      el('p', { class: 'note' }, ['Your plan: see everything it includes on ',
+        el('a', { href: H.href('/services/') }, 'Your services'), '.']),
       el('p', { class: 'note' }, ['Billing: update your card or download a receipt in the ',
         el('a', { href: BILLING, target: '_blank', rel: 'noopener noreferrer' }, 'billing portal'),
         '. It has its own login, so sign in with your billing email.'])

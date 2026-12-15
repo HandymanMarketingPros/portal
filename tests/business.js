@@ -95,7 +95,9 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(Array.from(p.d.querySelectorAll('main.list [data-act="ok"]')).every(b => b.textContent === 'Approve') && !/Looks right|Fix it|Sounds like me|Feature these|Use this one/.test(p.text()), 'every section is approved with the same button');
   ok(p.d.querySelector('[data-act="send"]').disabled, 'send is locked until everything is approved');
   const lockedNav = p.d.getElementById('nav');
-  ok(!lockedNav.hasAttribute('hidden') && lockedNav.querySelectorAll('a').length === 1 && lockedNav.querySelector('a').textContent === 'Your business' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 4, 'until it is sent, every other page shows as locked and cannot be opened');
+  ok(!lockedNav.hasAttribute('hidden') && Array.from(lockedNav.querySelectorAll('a')).map(a => a.textContent).join('|') === 'Your business|Get help' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 4, 'until it is sent, every other page shows as locked and cannot be opened');
+  { const help = p.d.getElementById('help');
+    ok(lockedNav.querySelector('a.nav-help').getAttribute('href') === '#help' && help && help.classList.contains('side-card') && help.querySelector('h2').textContent === 'Rather talk it through?' && p.d.querySelectorAll('#help').length === 1 && !p.d.querySelector('.card.help') && !/Questions\?/.test(p.d.querySelector('footer').textContent), 'get help: on the sign-off form the menu link lands on the help card beside the sections, and nothing repeats it at the bottom'); }
   ok(p.d.getElementById('brand').getAttribute('href') === '/business/?k=' + code && p.d.getElementById('send').textContent.includes('you’ll have access to the rest of your portal'), 'locked: the name stays on this page and the send box says what unlocks');
 
   /* basics: edit, save (back to the review), then approve */
@@ -290,9 +292,9 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(a.questions.length === 2 && a.questions[0].question === 'Are you still a certified Andersen installer?' && a.questions[0].answer === 'Yes' && a.questions[1].answer === '', 'specific questions');
   ok(a.domain_status === 'I have already purchased a domain.' && a.domain === 'samplehomeservices.net' && a.domain_registrar === 'GoDaddy', 'domain');
   ok(a.signed_off.length === 13 && a.signed_off.indexOf('pricing') === 2 && a.signed_off.indexOf('photos') > -1 && a.team_photos === 0 && a.other_work_photos === 0, 'every section approved');
-  ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && p.text().includes('1 to 2 weeks') && !p.d.querySelector('section.card'), 'closing page');
+  ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && p.text().includes('1 to 2 weeks') && p.d.querySelectorAll('section.card').length === 1 && p.d.querySelector('section.card.help#help a.btn').textContent === 'Email your marketing team', 'closing page, with the help card under it');
   ok(p.saved() === null, 'device copy cleared after sending');
-  ok(p.d.getElementById('nav').querySelectorAll('a').length === 5 && !p.d.getElementById('nav').querySelector('.locked') && p.d.querySelector('a.btn[href="/?k=' + code + '"]'), 'after sending: the whole menu unlocks, with a way into the portal');
+  ok(p.d.getElementById('nav').querySelectorAll('a').length === 6 && !p.d.getElementById('nav').querySelector('.locked') && p.d.querySelector('a.btn[href="/?k=' + code + '"]'), 'after sending: the whole menu unlocks, with a way into the portal');
 
   /* not on a higher plan: no questions per service; starting prices are a short list, and only if they want prices shown */
   {
@@ -356,7 +358,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* an existing client who is not locked keeps the full menu */
   p = await open({ respond: () => res(Object.assign(ready(), { locked: false })) });
-  ok(p.d.getElementById('nav').querySelectorAll('a').length === 5 && !p.d.getElementById('send').textContent.includes('unlocks the rest'), 'not locked: full menu, no unlock line');
+  ok(p.d.getElementById('nav').querySelectorAll('a').length === 6 && !p.d.getElementById('send').textContent.includes('unlocks the rest'), 'not locked: full menu, no unlock line');
   p = await open({ respond: () => res({ state: 'preparing', locked: true, first_name: 'Joe', business_name: 'Sample Home Services' }) });
   ok(p.d.getElementById('nav').querySelectorAll('.locked').length === 4 && p.text().includes('gathering your business details'), 'locked while we are still researching');
 
@@ -370,7 +372,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       found: { service_faqs: ['Drywall Repair | Do you match texture? | Yes, most textures.', 'Landscape Irrigation | Do you fix sprinklers? | Yes.'], questions: ['ignored in setup?'] },
       service_list: SERVICES, files: [] });
   } });
-  ok(!p.err && p.d.querySelectorAll('section.card').length === 1 && p.card('details') && p.d.getElementById('nav').querySelectorAll('a').length === 5, 'setup: one card, full menu' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
+  ok(!p.err && p.d.querySelectorAll('section.card').length === 1 && p.card('details') && p.d.getElementById('nav').querySelectorAll('a').length === 6, 'setup: one card, full menu' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
   ok(steps() === '1. Drywall Repair*|2. Light Plumbing|3. Landscape Irrigation' && p.text().includes('0 of 3 services done') && p.d.querySelectorAll('.inch').length === 3, 'setup: their own service names, progress counted in services');
   ok(Array.from(p.d.querySelectorAll('.taken li')).map(l => l.textContent).join('|') === 'Hero photo|Google Business Profile access' && !p.d.querySelector('.taken button') && p.d.querySelector('.taken').parentNode.querySelector('h2').textContent === 'Already on file' && p.d.getElementById('card-team'), 'setup: what we already have is listed, and the team photos keep their own box here');
   ok(p.card('details').textContent.includes('We don’t have any yet') && p.card('details').textContent.includes('2 of your 3 services still need photos') && p.card('details').textContent.includes('Starting at') && p.card('details').querySelectorAll('.faq:not(.add)').length === 1, 'setup: starting-at price, drafted question, photos needed');
@@ -592,7 +594,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p = await open({ respond: () => res({ error: 'not_found' }, 404) });
   ok(p.text().includes('This link isn’t working') && p.text().includes('support@handymanmarketingpros.com'), 'unknown code');
   p = await open({ respond: () => res({ state: 'submitted', first_name: 'Joe', business_name: 'Sample Home Services' }) });
-  ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && !p.d.querySelector('section.card'), 'already sent, no record on file: closing page');
+  ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && p.d.querySelectorAll('section.card').length === 1 && p.d.querySelector('section.card.help#help'), 'already sent, no record on file: closing page');
   p = await open({ respond: () => res({ state: 'submitted', first_name: 'Joe', business_name: 'Sample Home Services', submitted_on: '2026-12-01',
     answers: { version: 2, business_name: 'Sample Home <b>Services</b>', first_name: 'Joe', last_name: 'Sample', phone: '(815) 555-0106', email: 'joe@example.com',
       services: ['Doors', 'Painting'], service_details: { Doors: { smallest_job: '$150', faqs: [{ question: 'q', answer: 'a' }], photos: 2 }, Painting: { smallest_job: 'Just my visit minimum', faqs: [], photos: 0 } },
@@ -603,14 +605,14 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       domain_status: 'I have already purchased a domain.', domain: 'samplehomeservices.net', domain_registrar: 'GoDaddy' },
     files: [{ kind: 'logo', label: '', name: 'logo.png' }, { kind: 'photo', label: 'Doors', name: 'a.jpg' }, { kind: 'photo', label: 'Doors', name: 'b.jpg' }] }) });
   const nav = p.d.getElementById('nav');
-  ok(!p.err && !nav.hasAttribute('hidden') && nav.querySelectorAll('a').length === 5 && nav.querySelector('[aria-current="page"]').textContent === 'Your business', 'after sending: the portal menu appears' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
-  ok(Array.from(nav.querySelectorAll('a')).every(a => a.getAttribute('href').endsWith('?k=' + code)), 'every menu link keeps the code');
+  ok(!p.err && !nav.hasAttribute('hidden') && Array.from(nav.querySelectorAll('a')).map(a => a.textContent).join('|') === 'Home|Your business|Project posts|Results|Your services|Get help' && nav.querySelector('[aria-current="page"]').textContent === 'Your business', 'after sending: the portal menu appears' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
+  ok(Array.from(nav.querySelectorAll('a:not(.nav-help)')).every(a => a.getAttribute('href').endsWith('?k=' + code)) && nav.querySelector('a.nav-help').getAttribute('href') === '#help' && p.d.querySelectorAll('#help').length === 1 && p.d.querySelector('section.card.help#help a.btn').getAttribute('href').startsWith('mailto:support@handymanmarketingpros.com?subject='), 'every menu link keeps the code, and Get help lands on the help card');
   ok(p.text().includes('These are the business details you approved on Dec 1') && !p.d.querySelector('#app input, #app textarea, #app button'), 'the record is read-only');
   ok(p.text().includes('Starting price: $150, 1 question, 2 photos') && p.text().includes('Kept off your site') && p.text().includes('samplehomeservices.net') && p.text().includes('2 files'), 'record shows what they approved');
   ok(!p.d.querySelector('#app b') && p.text().includes('Sample Home <b>Services</b>'), 'record text is never treated as HTML');
   ok(p.text().includes('Your next steps') && p.text().includes('portal home'), 'not-built part says coming soon');
   p = await open({ respond: () => res({ state: 'none', first_name: 'Sam', business_name: 'Sample Handyman Solutions' }) });
-  ok(!p.d.getElementById('nav').hasAttribute('hidden') && p.text().includes('Coming soon') && p.text().includes('Sample Handyman Solutions'), 'a client with no profile sees the menu and coming soon');
+  ok(!p.d.getElementById('nav').hasAttribute('hidden') && p.text().includes('Coming soon') && p.text().includes('Sample Handyman Solutions') && p.d.querySelector('section.card.help#help') && p.d.querySelector('#nav a.nav-help'), 'a client with no profile sees the menu, coming soon and a way to get help');
   p = await open({ respond: () => res({ state: 'preparing', first_name: 'Joe', business_name: 'Sample Home Services' }) });
   ok(p.text().includes('Joe, we’re gathering your business details'), 'still researching: waits');
   p = await open({ respond: () => res({}, 500) });
@@ -630,6 +632,11 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(!q.err && q.d.querySelector('#app h1').textContent === 'Your business' && menuOf(q) === 'The basics|What you do|Where you work|Your reputation|Your brand|Your expert|Your FAQs4 drafted|Online listings', 'profile: an existing client lands on everything we know, section by section: ' + menuOf(q) + (q.err ? ' ' + (q.err.stack || q.err) : ''));
     ok(q.d.querySelectorAll('.prof-menu a').length === q.d.querySelectorAll('.prof-main section.card').length && Array.from(q.d.querySelectorAll('.prof-menu a')).every(a => q.d.getElementById(a.getAttribute('href').slice(1))), 'profile: every menu entry points at a section on the page');
     ok(!q.d.querySelector('#app input, #app textarea, #app select, #app button') && q.text().includes('See something that’s wrong or out of date?'), 'profile: nothing is edited in place, and it says how to get something fixed');
+    ok(q.d.querySelector('#nav a.nav-help').getAttribute('href') === '#help' && q.d.querySelectorAll('#help').length === 1 && q.d.querySelector('section.card.help#help h2').textContent === 'Have a question? Ask your marketing team.' && !/Questions\?/.test(q.d.querySelector('footer').textContent), 'profile: Get help in the menu lands on the same help card as the other pages');
+    // the time it says the FAQ review takes matches what the review page itself says for their plan
+    ok(q.d.querySelector('.banner p').textContent === 'About 5 minutes. Your other details are filled in.', 'profile: the FAQ review is about 5 minutes when it is the general questions only');
+    { const pro = await open({ respond: () => res(Object.assign(copy(sample), { pro: true })) });
+      ok(pro.d.querySelector('.banner p').textContent === 'About 10 minutes. Your other details are filled in.', 'profile: and about 10 minutes when each service has questions too'); }
     ok(q.text().includes('(555) 010-0199') && q.text().includes('With us sinceFebruary 2024') && q.text().includes('In business12 years'), 'profile: the basics, with the phone number and dates written for people');
     { const rows = Array.from(q.d.querySelectorAll('#p-services .p-row:not(.h)')), hidden = q.d.querySelector('#p-services details.p-more');
       ok(rows.length === 8 && rows[0].textContent === 'Drywall RepairNot yet1 drafted' && rows[1].textContent === 'DoorsOn file1 drafted' && hidden && !hidden.hasAttribute('open') && hidden.querySelector('summary').textContent === 'Show the other 2 services' && hidden.querySelectorAll('.p-row').length === 2, 'profile: six services show, with their photo and FAQs; the rest are one tap away: ' + rows.slice(0, 2).map(r => r.textContent).join(' / ')); }

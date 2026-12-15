@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=be521117dc">
+<link rel="stylesheet" href="/assets/portal.css?v=a97d0cfa48">
 <!--
   HMP client portal: Your services
   Lives at https://portal.handymanmarketingpros.com/services/
@@ -49,10 +49,11 @@
       return f && typeof f === 'object' ? { title: text(f.title), benefit: text(f.benefit) } : null;
     }).filter(function (f) { return f && f.title; });
   }
-  // Features with what each one does for them. "slim" keeps the titles only (the other plans' cards).
-  function featList(list, slim) {
-    return el('ul', { class: 'feats' + (slim ? ' slim' : '') }, list.map(function (f) {
-      return el('li', null, slim ? f.title : [el('strong', null, f.title), f.benefit ? el('span', null, f.benefit) : null]);
+  // Features, each with one line on what it does for them. The same list for their own plan and for the others:
+  // a feature name on its own ("Advanced SEO and AI optimization") tells an owner nothing.
+  function featList(list) {
+    return el('ul', { class: 'feats' }, list.map(function (f) {
+      return el('li', null, [el('strong', null, f.title), f.benefit ? el('span', null, f.benefit) : null]);
     }));
   }
   function price(v) {
@@ -86,7 +87,7 @@
       text(o.tagline) ? el('p', null, text(o.tagline)) : null,
       !addon && text(o.best_for) ? el('p', { class: 'small-text' }, 'Best for: ' + text(o.best_for)) : null,
       baseName ? el('p', { class: 'small-text plus' }, 'Everything in ' + baseName + ', plus:') : null,
-      list.length ? featList(list, true) : null,
+      list.length ? featList(list) : null,
       el('a', { class: 'more end', href: H.mailHref(name, 'Question about ' + (addon ? 'adding the ' + title : 'the ' + title)) }, addon ? 'Ask about adding it' : 'Ask about this plan')
     ]);
   }

@@ -35,7 +35,7 @@ To unlock a client by hand (for example, they onboarded by phone):
 
 | Your services | `/services/` | `services/index.html` | Live: the client's plan and add-ons with what each part does for them, then the other plans we offer with today's prices. |
 
-Every page has the client's own business name in the top bar (ours is the small line beside it), a "Get help" link in the menu, and a "Have a question? Ask your marketing team" card with one button that opens an email to support with their business name in the subject.
+Every page has the client's own business name in the top bar (ours is the small line beside it), a "Get help" link in the menu, and a "Have a question? Ask your marketing team" card with one button that opens an email to support with their business name in the subject. On Your business the sign-off form's help card sits beside the sections and follows the reader down the page ("Rather talk it through?"); every other state of that page has the same card as the other pages. The menu's "Get help" link always lands on one of them.
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
 
@@ -172,6 +172,8 @@ under "Then, make it even better".
 | `domain_access` Domain | everyone whose site has not launched | gives us access, then taps "I've done this" |
 | `google_ads` Google Ads account | $399 or more a month, the page-request rule | "Yes, I do" asks for their Customer ID, with a diagram of where to find it, so we can request access from our manager account; "No, I don't" means we create one |
 
+- A client who chose "only my minimum" or "no pricing" in onboarding (`answers.pricing_display`) is never
+  shown the `pricing` item, even when it is in their `need` list (`portal_checklist` leaves it out).
 - **New clients** get their essentials by themselves the moment they send their sign-off (`portal_steps` works
   them out from their plan). **Existing clients** get one only when the team adds its key to the `need` list
   in their `portal_checklists` row, because we do not record who already gave Ads or domain access.
@@ -207,7 +209,8 @@ under "Then, make it even better".
 - **Add a service or city page** opens the page request form for clients paying $399 a month or more
   for their plan itself: `monthly_fee`, divided by 12 when `billing_cycle` is annual, less $199 when the
   plan includes the AI Receptionist add-on (`client_plan_fee`). For everyone else the tile is greyed
-  out and says "Available on higher plans".
+  out and links to Your services ("Included in a higher plan. See the plans").
+- Under the tiles, **"Your plan"** links to Your services, and **"Billing"** to the billing portal.
 
 - **Their marketing hub.** A client with email marketing set up has a hub at `marketing.<their domain>`.
   When it is there, "Ask for a review" gains a "Send a review request" button (`/review-request`) and a
@@ -228,9 +231,17 @@ numbers go back to December 2023; Google profile and ads numbers to June 2025. *
 number on its own**, because the message is the long-term trend. The numbers in words are the latest 3 months
 against the same 3 a year earlier, and totals for the whole time shown.
 
-Every section ends with **"What you can do"**: one line on how the client can move those numbers. A client
-of two years or more whose search line is flat or down is also told why a line levels off and where the next
-gains come from.
+Every section ends with a coaching card: the goal as a question ("Want more website traffic?"), then
+**"What you can do"**, one line on how the client can move those numbers. A client of two years or more whose
+search line is flat or down is also told why a line levels off and where the next gains come from.
+
+The website section's card has one more step, for a client who already sends project posts and gets reviews:
+go deeper with city and service pages. It shows once, there, because pages are what bring more specific
+searches. A client whose plan includes pages (the page-request rule) gets a "Request a page" link to the page
+request form, and their plan is not named, since some of them are on an earlier plan with another name.
+Everyone else is told which plan is the next step and sent to Your services. That plan's name is
+`pro_plan` in the Home data, read from the `portal_plans` row with key `pro`, so renaming the plan there
+changes this line too. No page has a plan name written into it.
 
 | Section | What it shows | Where it comes from |
 |---|---|---|
@@ -360,7 +371,8 @@ gains come from.
   - Until a client's summary exists, their page shows the review list without it.
 - **More we can do for you** (after the three ways to get more out of their marketing) lists the services a
   client does not have: the AI Receptionist, and a higher plan for a client below the page-request fee. Each
-  has one link that opens an email to support. No prices are shown.
+  links to Your services, the one place that lays out what a plan or add-on includes, what it costs today
+  and how to ask about it.
 - Graphs are drawn by the page as plain SVG (no chart library). Hovering, tapping or the arrow keys read out
   any month, and each section has a "See the numbers" table with every month.
 - If the numbers cannot be loaded, the rest of the page still shows, with "Try again".
