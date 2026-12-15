@@ -280,10 +280,12 @@
           ? (open > 1 ? 'Tap a step to see why it matters and how to complete it.' : 'See why this step matters and how to complete it.')
           : (waiting ? 'We’re finishing the rest on our side.' : 'Every step on your list is done. Nice work.'))
       ]),
-      // Why the nice-to-haves are worth doing, said once: real beats generic. No promise of a quick win.
+      // Why the steps are worth doing, said once. The list mixes two kinds of step: things only the owner has
+      // (photos, answers, prices) and things only the owner can open up for us (an account, a customer list),
+      // so the words cover both. No promise of a quick win.
       nice.length ? el('div', { class: 'why wide' }, [
         el('h3', null, 'Why these are worth a few minutes'),
-        el('p', null, 'There’s a lot of generic, copy-and-paste content online. Your own photos, answers and prices show that a real business is behind your website. Homeowners trust that, and so do Google and AI tools when they decide who to recommend.'),
+        el('p', null, 'Each step is something only you can give us. Some are your own photos, answers and prices, which show homeowners, Google and AI tools that a real business is behind your website. Others let us in, like access to an account or your customer email list, so we can set that part up for you.'),
         el('p', null, 'None of these is a quick fix on its own. They’re one-time basics that make everything else we do for you work better over time.')
       ]) : null,
       split ? group('First, the essentials', 'Start here. These steps help us launch your website and set up the services in your plan.') : null,
