@@ -33,6 +33,8 @@ To unlock a client by hand (for example, they onboarded by phone):
 | Project posts | `/posts/` | `posts/index.html` | Live. |
 | Results | `/results/` | `results/index.html` | Live: website, Google profile, Google review, AI Receptionist, Local Services Ads and digital billboard ad graphs for clients who have them; the "first months" page (what to expect, what speeds it up) for everyone else. |
 
+| Your services | `/services/` | `services/index.html` | Live: the client's plan and add-ons with what each part does for them, then the other plans we offer with today's prices. |
+
 Every page has the client's own business name in the top bar (ours is the small line beside it), a "Get help" link in the menu, and a "Have a question? Ask your marketing team" card with one button that opens an email to support with their business name in the subject.
 
 `onboarding/index.html` only forwards old `/onboarding/` links to `/business/`.
@@ -43,6 +45,23 @@ shows sample numbers.
 
 `assets/portal.css` and `assets/portal.js` hold the shared look and menu for Home and Results. The
 Project posts and Your business pages carry their own copy of the same styles.
+
+### Your services (plans)
+
+Everything on this page comes from one table in the HMP Brain, `portal_plans`: each plan's name, monthly
+price, one-line description, who it suits and its features (a list of `{title, benefit}`). To rename a plan,
+change a price or reword a benefit, edit that row. No page or function changes.
+
+- `includes` names the plan another one builds on (the Pro plan includes Core SEO), so a Pro client sees
+  what Pro adds and then everything in Core SEO.
+- `offered = false` keeps a plan out of "what else we offer" (Hosting Only). Clients on it still see it.
+- `portal_plan_key()` turns a client's plan name (`clients.plan_tier`) into a row: any name with "Pro" or
+  "Growth" is the Pro plan, "Core" is Core SEO, and so on. A "Legacy" plan matches none, and that client
+  sees "You're on one of our earlier plans" with a button to ask what is in it, plus every current plan.
+- A client has the AI Receptionist when their plan name says so or it took a call for them in the last
+  three months.
+- The client's own plan never shows a price (many pay an earlier rate). Other plans show today's price.
+- Nothing can be bought on the page. Every "Ask about" link opens an email to support.
 
 ### Your business (onboarding: "We did our homework")
 

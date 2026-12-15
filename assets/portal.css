@@ -208,6 +208,22 @@ h2.out{font-size:22px}
 /* what the client can do about a number, under a results section */
 .do{align-self:stretch;background:#F2F9FD;border-left:4px solid #007CC2;border-radius:0 8px 8px 0;padding:12px 16px;font-size:15px;color:#012939}
 .do strong{font-weight:600}
+/* Your services: what is in a plan, each line ticked in green, and the other plans as cards */
+.feats{display:flex;flex-direction:column;gap:14px}
+.feats li{position:relative;padding-left:34px;display:flex;flex-direction:column;gap:2px}
+.feats li::before{content:"";position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#E2F3EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6.5 11.5l3 3 6-6.5' fill='none' stroke='%230A5C45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
+.feats strong{font-weight:600}
+.feats span{color:#555555;font-size:15px}
+.feats.slim{gap:8px;align-self:stretch}
+.feats.slim li,.tiles .feats.slim li{font-size:15px;padding:0 0 0 28px;border:0;border-radius:0;display:block}
+.feats.slim li::before{width:18px;height:18px;background-size:18px;top:2px}
+.pill.yours{align-self:flex-start;background:#E2F3EC;color:#0A5C45}
+.tiles.plans{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.tiles.plans .price{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#012939}
+.tiles.plans .plus{font-weight:500;color:#012939}
+.fold.plans-fold>summary{font-weight:500;color:#265D84;padding:8px 0}
+.fold.plans-fold>summary::after{margin-left:0}
+.plans-fold>ul{margin-top:12px}
 .do .ask{display:block;font-family:Poppins,Arial,sans-serif;font-size:16px;margin-bottom:2px}
 .do .next{margin-top:10px;padding-top:10px;border-top:1px solid #D3E6F1}
 .do .next .ask{font-family:inherit;font-size:15px}

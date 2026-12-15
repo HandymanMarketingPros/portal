@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23012939'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23F7C71E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#012939">
+<title>Your services | Handyman Marketing Pros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/assets/portal.css?v=00da6ca17f">
+<!--
+  HMP client portal: Your services
+  Lives at https://portal.handymanmarketingpros.com/services/
+
+  Two calls: view=home (who they are, and whether the portal is still locked) and view=services (their plan,
+  their add-ons and the other plans we offer). The plan names, prices, features and benefits all come from the
+  portal_plans table in the HMP Brain, so a rename or a price change is an edit to a row there, not to this page.
+
+  What it shows:
+  - Their plan: every feature with one line on what it does for them. A plan that builds on another (Pro on
+    Core SEO) lists what it adds first, then everything in the plan underneath it.
+  - Their add-ons (the AI Receptionist), the same way.
+  - A client on an earlier plan we no longer sell gets a short note and one way to ask what is in it.
+  - "If you're curious": plans above theirs and add-ons they don't have, each with its current monthly price
+    and one link to ask about it. Plans below theirs are folded away under "See our other plans".
+  Nothing here can be bought or changed from the page. Every "Ask about" link opens an email to our team.
+  Text from the server is always set as text, never as HTML.
+-->
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
+<script src="/assets/portal.js?v=db2c37fd0e"></script>
+<script>
+(function () {
+  'use strict';
+
+  var H = window.HMP, el = H.el;
+  var API = 'https://ofrfuxsjaijetceldrmv.supabase.co/functions/v1/portal';
+
+  function text(v) { return typeof v === 'string' ? v.trim() : ''; }
+  // A feature list from the server: only entries with a title are kept, and only their two text fields are read.
+  function feats(list) {
+    return (Array.isArray(list) ? list : []).map(function (f) {
+      return f && typeof f === 'object' ? { title: text(f.title), benefit: text(f.benefit) } : null;
+    }).filter(function (f) { return f && f.title; });
+  }
+  // Features with what each one does for them. "slim" keeps the titles only (the other plans' cards).
+  function featList(list, slim) {
+    return el('ul', { class: 'feats' + (slim ? ' slim' : '') }, list.map(function (f) {
+      return el('li', null, slim ? f.title : [el('strong', null, f.title), f.benefit ? el('span', null, f.benefit) : null]);
+    }));
+  }
+  function price(v) {
+    return typeof v === 'number' && isFinite(v) && v > 0 ? '$' + H.fmt(v) + ' a month' : '';
+  }
+
+  // The plan they are on, or an add-on they have: the name, one line on what it is, then what is in it.
+  function mine(label, p) {
+    var own = feats(p.features), base = p.base && typeof p.base === 'object' ? feats(p.base.features) : [];
+    var baseName = base.length ? text(p.base.name) : '';
+    return el('section', { class: 'card', id: 'plan-' + text(p.key).replace(/[^a-z0-9_-]/gi, '') }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('span', { class: 'pill yours' }, label),
+        el('h2', { class: 'big' }, text(p.name)),
+        text(p.tagline) ? el('p', { class: 'muted', style: 'font-size:17px' }, text(p.tagline)) : null
+      ]),
+      baseName ? el('h3', null, 'What the ' + text(p.name) + ' adds') : null,
+      own.length ? featList(own) : null,
+      baseName ? el('h3', null, 'Plus everything in ' + baseName) : null,
+      baseName ? featList(base) : null
+    ]);
+  }
+
+  // One of the other plans or add-ons: what it is, who it suits, what it costs today, and one way to ask.
+  function other(o, name) {
+    var list = feats(o.features), baseName = text(o.base_name), cost = price(o.price);
+    var title = text(o.name), addon = o.kind === 'addon';
+    return el('li', null, [
+      el('h3', null, title),
+      cost ? el('p', { class: 'price' }, cost + (addon ? ', added to any plan' : '')) : null,
+      text(o.tagline) ? el('p', null, text(o.tagline)) : null,
+      !addon && text(o.best_for) ? el('p', { class: 'small-text' }, 'Best for: ' + text(o.best_for)) : null,
+      baseName ? el('p', { class: 'small-text plus' }, 'Everything in ' + baseName + ', plus:') : null,
+      list.length ? featList(list, true) : null,
+      el('a', { class: 'more end', href: H.mailHref(name, 'Question about ' + (addon ? 'adding the ' + title : 'the ' + title)) }, addon ? 'Ask about adding it' : 'Ask about this plan')
+    ]);
+  }
+
+  function render(d, s) {
+    var name = d.business_name || '', first = text(d.first_name);
+    var plan = s.plan && typeof s.plan === 'object' && text(s.plan.name) ? s.plan : null;
+    var addons = (Array.isArray(s.addons) ? s.addons : []).filter(function (a) { return a && text(a.name); });
+    var more = (Array.isArray(s.more) ? s.more : []).filter(function (o) { return o && text(o.name); });
+    // Up front: plans above theirs and add-ons they don't have. Plans below theirs are folded away.
+    // A client whose plan we couldn't place (an earlier plan) sees every current plan up front.
+    var front = more.filter(function (o) { return !plan || o.kind === 'addon' || o.higher === true; });
+    var rest = more.filter(function (o) { return front.indexOf(o) === -1; });
+
+    var earlier = plan ? null : el('section', { class: 'card', id: 'plan-earlier' }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('span', { class: 'pill yours' }, 'Your plan'),
+        el('h2', { class: 'big' }, 'You’re on one of our earlier plans'),
+        el('p', { class: 'muted', style: 'font-size:17px' }, 'We no longer sell it, so what’s included is specific to you. Nothing about your plan has changed. Ask us and we’ll send you a rundown of everything in it.')
+      ]),
+      el('div', null, el('a', { class: 'btn', href: H.mailHref(name, 'What’s included in my plan?') }, 'Ask what’s in my plan'))
+    ]);
+
+    var curious = more.length ? el('section', { class: 'sec', id: 'more' }, [
+      el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
+        el('h2', { class: 'out' }, plan ? 'If you’re curious: what else we offer' : 'The plans we offer today'),
+        el('p', { class: 'muted' }, 'No pressure. This is here so you know what’s available if you ever want more.')
+      ]),
+      front.length ? el('ul', { class: 'tiles cards plans' }, front.map(function (o) { return other(o, name); })) : null,
+      rest.length ? el('details', { class: 'fold plans-fold' }, [
+        el('summary', null, 'See our other plans'),
+        el('ul', { class: 'tiles cards plans' }, rest.map(function (o) { return other(o, name); }))
+      ]) : null,
+      el('p', { class: 'small-text' }, 'Prices are our current monthly rates, with no setup fees. What you pay today may be different. Ads on Google (Local Services Ads and digital billboard ads) are billed to you by Google, separate from your plan. Ask us and we’ll tell you exactly what a change would look like for you.')
+    ]) : null;
+
+    H.show('services', el('main', { class: 'wrap' }, [
+      el('div', { class: 'intro' }, [
+        el('span', { class: 'eyebrow' }, 'Your services'),
+        el('h1', null, (first ? first + ', here’s' : 'Here’s') + ' what’s in your plan.'),
+        el('p', { class: 'lede' }, 'Everything we do for you, in plain words, and what each part does for your business.')
+      ]),
+      plan ? mine('Your plan', plan) : earlier
+    ].concat(addons.map(function (a) { return mine('Your add-on', a); })).concat([
+      curious, H.help(name), H.footer(name)
+    ])), true, name);
+  }
+
+  function fail() {
+    var btn = el('button', { class: 'btn', type: 'button' }, 'Try again');
+    btn.addEventListener('click', load);
+    H.message('services', 'We couldn’t load your page', ['Check your connection and try again.', ['If it keeps happening, email ', H.mail(), '.']], btn, false);
+  }
+
+  function get(view) {
+    return H.timed(API + '?view=' + view + '&k=' + encodeURIComponent(H.code), { method: 'GET', cache: 'no-store', referrerPolicy: 'no-referrer' });
+  }
+
+  function load() {
+    if (!H.code) { H.notFound('services'); return; }
+    H.message('services', 'Loading your page…', [], null, false);
+    var services = get('services').then(function (res) { if (!res.ok) { throw new Error('unavailable'); } return res.json(); });
+    services.catch(function () { /* handled below, with the page call */ });
+    get('home').then(function (res) {
+      if (res.status === 404) { return null; }
+      if (!res.ok) { throw new Error('unavailable'); }
+      return res.json();
+    }).then(function (d) {
+      if (!d) { H.notFound('services'); return; }
+      if (d.locked) { H.locked('services'); return; }
+      return services.then(function (s) {
+        if (!s || s.state === 'locked') { H.locked('services'); return; }
+        render(d, s);
+      });
+    }).catch(fail);
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

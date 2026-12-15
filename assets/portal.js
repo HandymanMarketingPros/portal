@@ -8,7 +8,8 @@
     { id: 'home', label: 'Home', path: '/' },
     { id: 'business', label: 'Your business', path: '/business/' },
     { id: 'posts', label: 'Project posts', path: '/posts/' },
-    { id: 'results', label: 'Results', path: '/results/' }
+    { id: 'results', label: 'Results', path: '/results/' },
+    { id: 'services', label: 'Your services', path: '/services/' }
   ];
 
   var code = (function () {

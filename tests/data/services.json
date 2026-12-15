@@ -1,0 +1,146 @@
+{
+ "state": "ok",
+ "plan": {
+  "key": "core",
+  "name": "Core SEO",
+  "tagline": "Your website, plus the ongoing work that helps homeowners find you on Google and in AI tools.",
+  "features": [
+   {
+    "title": "A professionally designed website",
+    "benefit": "Built for handyman businesses and written around your services, so visitors know what you do and how to reach you."
+   },
+   {
+    "title": "Fast, secure hosting and edits any time",
+    "benefit": "We host your site and keep it secure. Need something changed? Tell us and we update it."
+   },
+   {
+    "title": "Search engine optimization (SEO)",
+    "benefit": "Ongoing work to help you show up when homeowners nearby search Google for your services."
+   },
+   {
+    "title": "AI optimization",
+    "benefit": "Helps AI tools like ChatGPT understand your business and recommend it."
+   },
+   {
+    "title": "Monthly project posts",
+    "benefit": "Send us photos of finished jobs and we turn them into posts on your website and your Google profile."
+   },
+   {
+    "title": "Online footprint buildout",
+    "benefit": "We list your business accurately across the directories and sites that Google checks."
+   },
+   {
+    "title": "Google Business Profile optimization",
+    "benefit": "We tune up the listing people see on Google Search and Maps."
+   },
+   {
+    "title": "Monthly reporting",
+    "benefit": "Your numbers, updated every month."
+   }
+  ],
+  "base": null
+ },
+ "addons": [],
+ "more": [
+  {
+   "key": "website",
+   "kind": "plan",
+   "name": "Website",
+   "price": 189,
+   "tagline": "A professional website that we host and keep up to date for you.",
+   "best_for": "Businesses in rural areas with little online competition, or anyone who wants a solid starting point.",
+   "features": [
+    {
+     "title": "A professionally designed website",
+     "benefit": "Built for handyman businesses and written around your services, so visitors know what you do and how to reach you."
+    },
+    {
+     "title": "SEO and AI foundation",
+     "benefit": "Your site is set up so Google and AI tools can read it and understand your business."
+    },
+    {
+     "title": "Fast, secure hosting",
+     "benefit": "We host your site, keep it secure and keep it running."
+    },
+    {
+     "title": "Edits any time",
+     "benefit": "Need something changed? Tell us and we update your site."
+    },
+    {
+     "title": "Google Business Profile optimization",
+     "benefit": "We tune up the listing people see on Google Search and Maps."
+    },
+    {
+     "title": "Monthly reporting",
+     "benefit": "Your numbers, updated every month."
+    }
+   ],
+   "base_name": null,
+   "higher": false
+  },
+  {
+   "key": "pro",
+   "kind": "plan",
+   "name": "Pro plan",
+   "price": 499,
+   "tagline": "Everything in Core SEO, plus more ways to reach new customers and stay in front of past ones.",
+   "best_for": "Growing businesses and premium-priced owner-operators.",
+   "features": [
+    {
+     "title": "Advanced SEO and AI optimization",
+     "benefit": "More of the work that helps you rank and get recommended, aimed at the services and areas you want most."
+    },
+    {
+     "title": "City and service pages",
+     "benefit": "A page for each service and city you want to grow in, so you show up for more specific searches."
+    },
+    {
+     "title": "Monthly email campaigns",
+     "benefit": "A monthly newsletter to your past customers, written and sent for you, so they think of you first."
+    },
+    {
+     "title": "Digital billboard ads",
+     "benefit": "Your ad follows people who visited your website as they browse other sites, so they remember you."
+    },
+    {
+     "title": "Automated Google review builder",
+     "benefit": "Add a customer and we send the review request and the follow-ups for you."
+    },
+    {
+     "title": "Google Local Services Ads",
+     "benefit": "We set up and manage your ads at the top of Google, where you pay per lead."
+    }
+   ],
+   "base_name": "Core SEO",
+   "higher": true
+  },
+  {
+   "key": "receptionist",
+   "kind": "addon",
+   "name": "AI Receptionist",
+   "price": 199,
+   "tagline": "Answers your phone and your website chat around the clock, so you don't lose a job because you were up a ladder.",
+   "best_for": "Can be added to any plan.",
+   "features": [
+    {
+     "title": "Trained on your business",
+     "benefit": "It knows your services, your area and how you work."
+    },
+    {
+     "title": "Phone and website chat",
+     "benefit": "It answers calls and chats with visitors on your website."
+    },
+    {
+     "title": "Flexible call answering",
+     "benefit": "You choose which calls it answers."
+    },
+    {
+     "title": "Transcripts and ongoing tuning",
+     "benefit": "Every conversation is written up for you, and we keep improving how it answers."
+    }
+   ],
+   "base_name": null,
+   "higher": false
+  }
+ ]
+}

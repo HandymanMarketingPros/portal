@@ -95,7 +95,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(Array.from(p.d.querySelectorAll('main.list [data-act="ok"]')).every(b => b.textContent === 'Approve') && !/Looks right|Fix it|Sounds like me|Feature these|Use this one/.test(p.text()), 'every section is approved with the same button');
   ok(p.d.querySelector('[data-act="send"]').disabled, 'send is locked until everything is approved');
   const lockedNav = p.d.getElementById('nav');
-  ok(!lockedNav.hasAttribute('hidden') && lockedNav.querySelectorAll('a').length === 1 && lockedNav.querySelector('a').textContent === 'Your business' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 3, 'until it is sent, every other page shows as locked and cannot be opened');
+  ok(!lockedNav.hasAttribute('hidden') && lockedNav.querySelectorAll('a').length === 1 && lockedNav.querySelector('a').textContent === 'Your business' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 4, 'until it is sent, every other page shows as locked and cannot be opened');
   ok(p.d.getElementById('brand').getAttribute('href') === '/business/?k=' + code && p.d.getElementById('send').textContent.includes('you’ll have access to the rest of your portal'), 'locked: the name stays on this page and the send box says what unlocks');
 
   /* basics: edit, save (back to the review), then approve */
@@ -292,7 +292,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(a.signed_off.length === 13 && a.signed_off.indexOf('pricing') === 2 && a.signed_off.indexOf('photos') > -1 && a.team_photos === 0 && a.other_work_photos === 0, 'every section approved');
   ok(p.text().includes('Thanks, Joe! We’ve received your business details.') && p.text().includes('1 to 2 weeks') && !p.d.querySelector('section.card'), 'closing page');
   ok(p.saved() === null, 'device copy cleared after sending');
-  ok(p.d.getElementById('nav').querySelectorAll('a').length === 4 && !p.d.getElementById('nav').querySelector('.locked') && p.d.querySelector('a.btn[href="/?k=' + code + '"]'), 'after sending: the whole menu unlocks, with a way into the portal');
+  ok(p.d.getElementById('nav').querySelectorAll('a').length === 5 && !p.d.getElementById('nav').querySelector('.locked') && p.d.querySelector('a.btn[href="/?k=' + code + '"]'), 'after sending: the whole menu unlocks, with a way into the portal');
 
   /* not on a higher plan: no questions per service; starting prices are a short list, and only if they want prices shown */
   {
@@ -356,9 +356,9 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* an existing client who is not locked keeps the full menu */
   p = await open({ respond: () => res(Object.assign(ready(), { locked: false })) });
-  ok(p.d.getElementById('nav').querySelectorAll('a').length === 4 && !p.d.getElementById('send').textContent.includes('unlocks the rest'), 'not locked: full menu, no unlock line');
+  ok(p.d.getElementById('nav').querySelectorAll('a').length === 5 && !p.d.getElementById('send').textContent.includes('unlocks the rest'), 'not locked: full menu, no unlock line');
   p = await open({ respond: () => res({ state: 'preparing', locked: true, first_name: 'Joe', business_name: 'Sample Home Services' }) });
-  ok(p.d.getElementById('nav').querySelectorAll('.locked').length === 3 && p.text().includes('gathering your business details'), 'locked while we are still researching');
+  ok(p.d.getElementById('nav').querySelectorAll('.locked').length === 4 && p.text().includes('gathering your business details'), 'locked while we are still researching');
 
   /* an existing client's setup page: only prices, questions and photos, for the services on their site */
   let sent2 = null;
@@ -370,7 +370,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       found: { service_faqs: ['Drywall Repair | Do you match texture? | Yes, most textures.', 'Landscape Irrigation | Do you fix sprinklers? | Yes.'], questions: ['ignored in setup?'] },
       service_list: SERVICES, files: [] });
   } });
-  ok(!p.err && p.d.querySelectorAll('section.card').length === 1 && p.card('details') && p.d.getElementById('nav').querySelectorAll('a').length === 4, 'setup: one card, full menu' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
+  ok(!p.err && p.d.querySelectorAll('section.card').length === 1 && p.card('details') && p.d.getElementById('nav').querySelectorAll('a').length === 5, 'setup: one card, full menu' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
   ok(steps() === '1. Drywall Repair*|2. Light Plumbing|3. Landscape Irrigation' && p.text().includes('0 of 3 services done') && p.d.querySelectorAll('.inch').length === 3, 'setup: their own service names, progress counted in services');
   ok(Array.from(p.d.querySelectorAll('.taken li')).map(l => l.textContent).join('|') === 'Hero photo|Google Business Profile access' && !p.d.querySelector('.taken button') && p.d.querySelector('.taken').parentNode.querySelector('h2').textContent === 'Already on file' && p.d.getElementById('card-team'), 'setup: what we already have is listed, and the team photos keep their own box here');
   ok(p.card('details').textContent.includes('We don’t have any yet') && p.card('details').textContent.includes('2 of your 3 services still need photos') && p.card('details').textContent.includes('Starting at') && p.card('details').querySelectorAll('.faq:not(.add)').length === 1, 'setup: starting-at price, drafted question, photos needed');
@@ -603,7 +603,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       domain_status: 'I have already purchased a domain.', domain: 'samplehomeservices.net', domain_registrar: 'GoDaddy' },
     files: [{ kind: 'logo', label: '', name: 'logo.png' }, { kind: 'photo', label: 'Doors', name: 'a.jpg' }, { kind: 'photo', label: 'Doors', name: 'b.jpg' }] }) });
   const nav = p.d.getElementById('nav');
-  ok(!p.err && !nav.hasAttribute('hidden') && nav.querySelectorAll('a').length === 4 && nav.querySelector('[aria-current="page"]').textContent === 'Your business', 'after sending: the portal menu appears' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
+  ok(!p.err && !nav.hasAttribute('hidden') && nav.querySelectorAll('a').length === 5 && nav.querySelector('[aria-current="page"]').textContent === 'Your business', 'after sending: the portal menu appears' + (p.err ? ' ' + (p.err.stack || p.err) : ''));
   ok(Array.from(nav.querySelectorAll('a')).every(a => a.getAttribute('href').endsWith('?k=' + code)), 'every menu link keeps the code');
   ok(p.text().includes('These are the business details you approved on Dec 1') && !p.d.querySelector('#app input, #app textarea, #app button'), 'the record is read-only');
   ok(p.text().includes('Starting price: $150, 1 question, 2 photos') && p.text().includes('Kept off your site') && p.text().includes('samplehomeservices.net') && p.text().includes('2 files'), 'record shows what they approved');
