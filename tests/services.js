@@ -35,31 +35,33 @@ async function open(respond, search) {
   ok(p.d.querySelectorAll('h1').length === 1 && p.d.querySelector('h1').textContent === 'Sam, here’s what’s in your plan.' && p.d.querySelector('nav [aria-current="page"]').textContent === 'Your services' && p.d.querySelector('.brand').textContent === 'Dynamic <b>Co</b>' && !p.d.querySelector('.brand b'), 'their page: first name in the heading, Your services lit in the menu, their business name as text');
   { const card = p.d.getElementById('plan-core'), items = Array.from(card.querySelectorAll('.feats li'));
     ok(card.querySelector('.pill.yours').textContent === 'Your plan' && card.querySelector('h2').textContent === 'Core SEO' && items.length === 8 && items[4].querySelector('strong').textContent === 'Monthly project posts' && items[4].querySelector('span').textContent.startsWith('Send us photos of finished jobs') && !card.querySelector('h3') && !/\$\d/.test(card.textContent), 'your plan: its name, every feature with what it does for them, and no price on their own plan'); }
-  { const front = Array.from(p.d.querySelectorAll('#more > ul.plans > li')), fold = p.d.querySelector('#more details.plans-fold');
-    ok(p.d.querySelector('#more h2').textContent === 'If you’re curious: what else we offer' && front.map(li => li.querySelector('h3').textContent).join('|') === 'Pro plan|AI Receptionist' && fold && !fold.hasAttribute('open') && fold.querySelector('summary').textContent === 'See our other plans' && Array.from(fold.querySelectorAll('li h3')).map(h => h.textContent).join('|') === 'Website', 'other plans: the plan above theirs and the add-on up front, the plan below theirs folded away');
+  { const front = Array.from(p.d.querySelectorAll('#more > ul.plans > li'));
+    ok(p.d.querySelector('#more h2').textContent === 'If you’re curious: what else we offer' && front.map(li => li.querySelector('h3').textContent).join('|') === 'Pro plan|AI Receptionist' && !p.d.querySelector('#more details') && !p.text().includes('See our other plans'), 'other plans: the plan above theirs and the add-on they don’t have, nothing folded away');
     ok(front[0].querySelector('.price').textContent === '$499 a month' && front[0].querySelector('.plus').textContent === 'Everything in Core SEO, plus:' && front[0].querySelectorAll('.feats.slim li').length === 6 && !front[0].querySelector('.feats span') && front[0].textContent.includes('Best for: Growing businesses') && front[0].querySelector('a.more').textContent === 'Ask about this plan' && front[0].querySelector('a.more').getAttribute('href') === subject('Question about the Pro plan'), 'a higher plan: today’s price, what it adds, who it suits and one link to ask about it');
     ok(front[1].querySelector('.price').textContent === '$199 a month, added to any plan' && front[1].querySelector('a.more').textContent === 'Ask about adding it' && front[1].querySelector('a.more').getAttribute('href') === subject('Question about adding the AI Receptionist') && !front[1].textContent.includes('Best for:'), 'an add-on they don’t have: its price and one link to ask about adding it');
     ok(p.text().includes('What you pay today may be different.') && p.text().includes('billed to you by Google, separate from your plan') && !p.d.querySelector('#more button') && p.d.getElementById('help') && p.text().includes('Rooting for you, the HMP team'), 'the fine print says prices are today’s rates and ad costs are separate; nothing can be bought from the page; help and footer are there'); }
 
-  // A Pro client with the receptionist: what Pro adds, then everything in Core SEO, then the add-on; nothing higher to show
-  { const s = sample(), core = s.plan, pro = s.more[1], rec = s.more[2];
+  // A Pro client with the receptionist: what Pro adds, then everything in Core SEO, then the add-on; nothing more to show
+  { const s = sample(), core = s.plan, pro = s.more[0], rec = s.more[1];
     const mine = { state: 'ok', plan: { key: 'pro', name: pro.name, tagline: pro.tagline, features: pro.features, base: { name: core.name, features: core.features } },
       addons: [{ key: 'receptionist', name: rec.name, tagline: rec.tagline, features: rec.features }],
-      more: [Object.assign({}, s.more[0]), { key: 'core', kind: 'plan', name: 'Core SEO', price: 299, tagline: core.tagline, best_for: 'Startup and young handyman businesses.', features: core.features, base_name: null, higher: false }] };
+      more: [] };
     p = await open(both(sam, mine));
     const card = p.d.getElementById('plan-pro');
     ok(!p.err && Array.from(card.querySelectorAll('h3')).map(h => h.textContent).join('|') === 'What the Pro plan adds|Plus everything in Core SEO' && card.querySelectorAll('.feats').length === 2 && card.querySelectorAll('.feats li').length === 14, 'Pro: what it adds comes first, then everything in Core SEO');
     ok(p.d.getElementById('plan-receptionist').querySelector('.pill.yours').textContent === 'Your add-on' && p.d.getElementById('plan-receptionist').querySelectorAll('.feats li').length === 4, 'an add-on they have is shown the same way as their plan');
-    ok(!p.d.querySelector('#more > ul.plans') && Array.from(p.d.querySelectorAll('#more details li h3')).map(h => h.textContent).join('|') === 'Website|Core SEO', 'a client on the top plan with every add-on sees the other plans only if they open them'); }
+    ok(!p.d.getElementById('more') && !p.text().includes('If you’re curious') && p.d.getElementById('help'), 'a client on the top plan with every add-on is offered nothing more'); }
 
   // A client on an earlier plan: no feature list we can't stand behind, one way to ask, and every current plan up front
-  { const s = sample(); s.plan = null; s.more.forEach(o => { o.higher = false; });
+  { const s = sample(); s.plan = null;
+    s.more.unshift({ key: 'website', kind: 'plan', name: 'Website', price: 189, tagline: 'A professional website that we host and keep up to date for you.', best_for: 'A solid starting point.', features: [{ title: 'Edits any time', benefit: 'Tell us and we update your site.' }], base_name: null },
+                   { key: 'core', kind: 'plan', name: 'Core SEO', price: 299, tagline: 'x', best_for: 'y', features: [], base_name: null });
     p = await open(both(sam, s));
     ok(!p.err && p.d.getElementById('plan-earlier').querySelector('h2').textContent === 'You’re on one of our earlier plans' && p.d.querySelector('#plan-earlier a.btn').getAttribute('href') === subject('What’s included in my plan?') && !p.d.querySelector('#plan-earlier .feats'), 'an earlier plan: a short note and one way to ask what is in it');
-    ok(p.d.querySelector('#more h2').textContent === 'The plans we offer today' && p.d.querySelectorAll('#more > ul.plans > li').length === 3 && !p.d.querySelector('#more details'), 'an earlier plan: every current plan is shown up front'); }
+    ok(p.d.querySelector('#more h2').textContent === 'The plans we offer today' && Array.from(p.d.querySelectorAll('#more > ul.plans > li h3')).map(h => h.textContent).join('|') === 'Website|Core SEO|Pro plan|AI Receptionist' && !p.d.querySelector('#more details'), 'an earlier plan: every current plan is shown'); }
 
   // Text from the server is text, odd data is ignored
-  { const s = sample(); s.plan.name = '<img src=x onerror=1>'; s.plan.features = [{ title: '<b>x</b>', benefit: 5 }, null, 'nope', { benefit: 'no title' }]; s.more[1].price = '499'; s.more[1].features = 'x';
+  { const s = sample(); s.plan.name = '<img src=x onerror=1>'; s.plan.features = [{ title: '<b>x</b>', benefit: 5 }, null, 'nope', { benefit: 'no title' }]; s.more[0].price = '499'; s.more[0].features = 'x';
     p = await open(both(sam, s));
     ok(!p.err && !p.d.querySelector('main img') && !p.d.querySelector('.feats b') && p.d.querySelectorAll('.card .feats li').length === 1 && !p.d.querySelector('#more > ul.plans > li .price') === false && p.d.querySelectorAll('#more > ul.plans > li')[0].querySelector('.price') === null, 'server text is shown as text, and a price or feature list that is not what we expect is left out'); }
 

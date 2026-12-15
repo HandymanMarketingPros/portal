@@ -55,9 +55,12 @@ change a price or reword a benefit, edit that row. No page or function changes.
 - `includes` names the plan another one builds on (the Pro plan includes Core SEO), so a Pro client sees
   what Pro adds and then everything in Core SEO.
 - `offered = false` keeps a plan out of "what else we offer" (Hosting Only). Clients on it still see it.
+- "What else we offer" lists only the plans above the client's own (by `sort_order`) and add-ons they don't
+  have. Plans below theirs are never sent. A client on the top plan with every add-on sees no such section.
 - `portal_plan_key()` turns a client's plan name (`clients.plan_tier`) into a row: any name with "Pro" or
   "Growth" is the Pro plan, "Core" is Core SEO, and so on. A "Legacy" plan matches none, and that client
-  sees "You're on one of our earlier plans" with a button to ask what is in it, plus every current plan.
+  sees "You're on one of our earlier plans" with a button to ask what is in it, plus every current plan
+  (the one case where lower plans are shown).
 - A client has the AI Receptionist when their plan name says so or it took a call for them in the last
   three months.
 - The client's own plan never shows a price (many pay an earlier rate). Other plans show today's price.

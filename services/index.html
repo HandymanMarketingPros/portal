@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=00da6ca17f">
+<link rel="stylesheet" href="/assets/portal.css?v=be521117dc">
 <!--
   HMP client portal: Your services
   Lives at https://portal.handymanmarketingpros.com/services/
@@ -26,7 +26,7 @@
   - Their add-ons (the AI Receptionist), the same way.
   - A client on an earlier plan we no longer sell gets a short note and one way to ask what is in it.
   - "If you're curious": plans above theirs and add-ons they don't have, each with its current monthly price
-    and one link to ask about it. Plans below theirs are folded away under "See our other plans".
+    and one link to ask about it. Plans below theirs are not shown (the server leaves them out).
   Nothing here can be bought or changed from the page. Every "Ask about" link opens an email to our team.
   Text from the server is always set as text, never as HTML.
 -->
@@ -96,10 +96,8 @@
     var plan = s.plan && typeof s.plan === 'object' && text(s.plan.name) ? s.plan : null;
     var addons = (Array.isArray(s.addons) ? s.addons : []).filter(function (a) { return a && text(a.name); });
     var more = (Array.isArray(s.more) ? s.more : []).filter(function (o) { return o && text(o.name); });
-    // Up front: plans above theirs and add-ons they don't have. Plans below theirs are folded away.
-    // A client whose plan we couldn't place (an earlier plan) sees every current plan up front.
-    var front = more.filter(function (o) { return !plan || o.kind === 'addon' || o.higher === true; });
-    var rest = more.filter(function (o) { return front.indexOf(o) === -1; });
+    // "more" is already the right list: plans above theirs and add-ons they don't have, or every current plan
+    // for a client on an earlier plan. Plans below theirs never arrive.
 
     var earlier = plan ? null : el('section', { class: 'card', id: 'plan-earlier' }, [
       el('div', { style: 'display:flex;flex-direction:column;gap:6px' }, [
@@ -115,11 +113,7 @@
         el('h2', { class: 'out' }, plan ? 'If you’re curious: what else we offer' : 'The plans we offer today'),
         el('p', { class: 'muted' }, 'No pressure. This is here so you know what’s available if you ever want more.')
       ]),
-      front.length ? el('ul', { class: 'tiles cards plans' }, front.map(function (o) { return other(o, name); })) : null,
-      rest.length ? el('details', { class: 'fold plans-fold' }, [
-        el('summary', null, 'See our other plans'),
-        el('ul', { class: 'tiles cards plans' }, rest.map(function (o) { return other(o, name); }))
-      ]) : null,
+      el('ul', { class: 'tiles cards plans' }, more.map(function (o) { return other(o, name); })),
       el('p', { class: 'small-text' }, 'Prices are our current monthly rates, with no setup fees. What you pay today may be different. Ads on Google (Local Services Ads and digital billboard ads) are billed to you by Google, separate from your plan. Ask us and we’ll tell you exactly what a change would look like for you.')
     ]) : null;
 

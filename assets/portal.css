@@ -221,9 +221,6 @@ h2.out{font-size:22px}
 .tiles.plans{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .tiles.plans .price{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:18px;color:#012939}
 .tiles.plans .plus{font-weight:500;color:#012939}
-.fold.plans-fold>summary{font-weight:500;color:#265D84;padding:8px 0}
-.fold.plans-fold>summary::after{margin-left:0}
-.plans-fold>ul{margin-top:12px}
 .do .ask{display:block;font-family:Poppins,Arial,sans-serif;font-size:16px;margin-bottom:2px}
 .do .next{margin-top:10px;padding-top:10px;border-top:1px solid #D3E6F1}
 .do .next .ask{font-family:inherit;font-size:15px}

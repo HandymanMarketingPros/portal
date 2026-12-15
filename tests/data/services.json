@@ -43,42 +43,6 @@
  "addons": [],
  "more": [
   {
-   "key": "website",
-   "kind": "plan",
-   "name": "Website",
-   "price": 189,
-   "tagline": "A professional website that we host and keep up to date for you.",
-   "best_for": "Businesses in rural areas with little online competition, or anyone who wants a solid starting point.",
-   "features": [
-    {
-     "title": "A professionally designed website",
-     "benefit": "Built for handyman businesses and written around your services, so visitors know what you do and how to reach you."
-    },
-    {
-     "title": "SEO and AI foundation",
-     "benefit": "Your site is set up so Google and AI tools can read it and understand your business."
-    },
-    {
-     "title": "Fast, secure hosting",
-     "benefit": "We host your site, keep it secure and keep it running."
-    },
-    {
-     "title": "Edits any time",
-     "benefit": "Need something changed? Tell us and we update your site."
-    },
-    {
-     "title": "Google Business Profile optimization",
-     "benefit": "We tune up the listing people see on Google Search and Maps."
-    },
-    {
-     "title": "Monthly reporting",
-     "benefit": "Your numbers, updated every month."
-    }
-   ],
-   "base_name": null,
-   "higher": false
-  },
-  {
    "key": "pro",
    "kind": "plan",
    "name": "Pro plan",
@@ -111,8 +75,7 @@
      "benefit": "We set up and manage your ads at the top of Google, where you pay per lead."
     }
    ],
-   "base_name": "Core SEO",
-   "higher": true
+   "base_name": "Core SEO"
   },
   {
    "key": "receptionist",
@@ -139,8 +102,7 @@
      "benefit": "Every conversation is written up for you, and we keep improving how it answers."
     }
    ],
-   "base_name": null,
-   "higher": false
+   "base_name": null
   }
  ]
 }
