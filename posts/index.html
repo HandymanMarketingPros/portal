@@ -441,7 +441,10 @@ html,body{margin:0;background:#F5F7FA}
       el('ul', { class: 'bullets' }, [
         el('li', null, 'Want more of one kind of job? Send more of those projects.'),
         el('li', null, 'Want more work in one town? Send more projects from that town, even the small ones.')
-      ])
+      ]),
+      // Jason's tip (Dec 15): a job whose photos don't show where it was can be listed under a town they want.
+      // Kept to towns they actually serve.
+      el('p', { class: 'muted' }, [el('strong', null, 'Pro tip: '), 'When the photos don’t show where a job was, like an interior door repair, you can list it under a town you serve and want more work in.'])
     ]);
     var why = el('section', { class: 'card small', 'aria-labelledby': 'hmp-why' }, [
       el('h2', { id: 'hmp-why' }, 'Why it matters'),
