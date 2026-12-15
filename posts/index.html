@@ -434,6 +434,15 @@ html,body{margin:0;background:#F5F7FA}
         el('li', null, 'The customer’s review, if they left one')
       ])
     ]);
+    // The one piece of coaching: what you send is what you get more of, by kind of job and by town.
+    var more = el('section', { class: 'card small', 'aria-labelledby': 'hmp-more' }, [
+      el('h2', { id: 'hmp-more' }, 'Get more of the work you want'),
+      el('p', { class: 'muted' }, 'What you send steers what comes in. Google and AI tools match you to searches for the kinds of jobs and the towns your project posts show.'),
+      el('ul', { class: 'bullets' }, [
+        el('li', null, 'Want more of one kind of job? Send more of those projects.'),
+        el('li', null, 'Want more work in one town? Send more projects from that town, even the small ones.')
+      ])
+    ]);
     var why = el('section', { class: 'card small', 'aria-labelledby': 'hmp-why' }, [
       el('h2', { id: 'hmp-why' }, 'Why it matters'),
       el('p', { class: 'muted' }, 'Project posts help homeowners see the quality of your work and help Google understand the services you offer and the areas you serve. They build on each other over time. Your real job details are what make them valuable, and we need your input to create them.')
@@ -441,7 +450,7 @@ html,body{margin:0;background:#F5F7FA}
 
     main.appendChild(el('div', { class: 'cols' }, [
       el('div', { class: 'col-main' }, [comingUp, publishedCard]),
-      el('aside', { class: 'col-side' }, [how, good, why])
+      el('aside', { class: 'col-side' }, [how, more, good, why])
     ]));
 
     // "Get help": the same card as on every other page.

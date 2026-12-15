@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=b7da99aa91">
+<link rel="stylesheet" href="/assets/portal.css?v=4b24b16cf3">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -345,9 +345,22 @@
   }
 
   // ---------- the sections ----------
-  // What the client can do about the numbers in a section: one plain line, the same look everywhere.
-  function todo(text, link) {
-    return el('p', { class: 'do' }, [el('strong', null, 'What you can do: '), text].concat(link ? [' ', link] : []));
+  // What the client can do about the numbers in a section, the same look everywhere. It opens with the goal
+  // as a question ("Want more website traffic?") so the advice reads as the answer to what they are asking.
+  function todo(goal, text, link) {
+    return el('p', { class: 'do' }, [el('strong', { class: 'ask' }, goal), el('strong', null, 'What you can do: '), text].concat(link ? [' ', link] : []));
+  }
+  // The step after project posts and reviews, for a client who already does both: go deeper with city and
+  // service pages. A Pro client is asked for their list. Anyone else is told the Pro plan is the next step.
+  function deeper(who) {
+    var pro = who && who.pro === true, name = who && who.name;
+    return el('p', { class: 'do next' }, [
+      el('strong', { class: 'ask' }, 'Already sending four project posts a month and getting five-star reviews every week?'),
+      'It may be time to go deeper and target more specific services and areas. ',
+      pro ? 'That’s what your Pro plan is for: send us the cities and services you want pages for next. '
+          : 'That’s the next step, and it’s what our Pro plan does: a page for each service and city you want to grow in. ',
+      el('a', { href: H.mailHref(name, pro ? 'City and service pages I want next' : 'Question about the Pro plan') }, pro ? 'Send us your list' : 'Ask about the Pro plan')
+    ]);
   }
   // The months a graph covers, in words ("February 2024 to November 2026").
   function spanOf(rows) { return rows[0].name + ' ' + rows[0].y + ' to ' + rows[rows.length - 1].name + ' ' + rows[rows.length - 1].y; }
@@ -371,8 +384,9 @@
       el('p', { class: 'muted' }, compareLine(cmp, 'visits from search', 'visit from search')),
       early ? null : el('p', { class: 'note' }, 'SEO builds over time. Look at the trend across several months, not just one.'),
       levelled ? el('p', { class: 'note' }, 'A line that has levelled off isn’t a bad sign once you’ve been with us a while. There are only so many searches in your area each month, and a business that already shows up for most of them stops climbing. The next gains usually come from new service and city pages, a steady flow of project posts and fresh reviews.') : null,
-      todo('Send us project posts regularly and keep asking for reviews. Both give Google new, real proof of the work you do and where you do it.',
+      todo('Want more website traffic?', 'Send us project posts regularly and keep asking for reviews. Both give Google new, real proof of the work you do and where you do it.',
         info.form ? el('a', { href: info.form, target: '_blank', rel: 'noopener noreferrer' }, 'Send a project post') : null),
+      deeper(info),
       hasAll ? el('div', { class: 'rec-main' }, [
         el('h3', null, 'All visits to your website'),
         lineChart(rows, 'total', 'total visits', 'All visits to your website', { small: true, color: TEAL, one: 'total visit', years: true }),
@@ -383,7 +397,7 @@
     ]);
   }
 
-  function profileSection(all) {
+  function profileSection(all, info) {
     var rows = H.sinceStart(all, 'seen');
     var tiles = [
       { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views', one: 'view' },
@@ -403,7 +417,8 @@
           el('p', null, compareLine(compare(all, t.key), t.unit, t.one))
         ]);
       })),
-      todo('New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.'),
+      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.'),
+      deeper(info),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month'),
       el('p', { class: 'small-text' }, 'Showing ' + spanOf(rows) + '.')
     ]);
@@ -582,7 +597,7 @@
         el('p', { class: 'muted' }, compareLine(compare(all, 'total'), 'leads', 'lead'))
       ]),
       el('ul', { class: 'tiles stats' + (tiles.length === 2 ? ' two' : '') }, tiles),
-      todo(hasCalls && answered < calls
+      todo('Want more leads from your ads?', hasCalls && answered < calls
         ? 'Answer every call from your ads, or call back within minutes. A caller who gets no answer usually moves on to the next business on the list.'
         : 'Keep answering calls from your ads quickly, and keep your Google reviews coming. Both help your ad show more often.'),
       table(rows, [
@@ -974,8 +989,8 @@
         el('h1', null, early ? 'We’re building your marketing foundation.' : any ? 'Your numbers, month by month.' : 'Your results will appear here.')
       ]),
       story, retry,
-      hasWeb ? websiteSection(web, early, { form: form }) : null,
-      hasGbp ? profileSection(gbp) : null,
+      hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name }) : null,
+      hasGbp ? profileSection(gbp, { pro: d.pro === true, name: name }) : null,
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,

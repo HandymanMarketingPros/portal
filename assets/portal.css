@@ -208,6 +208,8 @@ h2.out{font-size:22px}
 /* what the client can do about a number, under a results section */
 .do{align-self:stretch;background:#F2F9FD;border-left:4px solid #007CC2;border-radius:0 8px 8px 0;padding:12px 16px;font-size:15px;color:#012939}
 .do strong{font-weight:600}
+.do.next{background:#FFFBEA;border-left-color:#F7C71E;margin-top:-8px}
+.do .ask{display:block;font-family:Poppins,Arial,sans-serif;font-size:16px;margin-bottom:2px}
 /* totals for the whole time shown, in a row of boxes */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
 .kpis li{background:#F5F7FA;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
