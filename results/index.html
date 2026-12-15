@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=4b24b16cf3">
+<link rel="stylesheet" href="/assets/portal.css?v=91aa78eb1a">
 <!--
   HMP client portal: Results
   Lives at https://portal.handymanmarketingpros.com/results/
@@ -347,14 +347,18 @@
   // ---------- the sections ----------
   // What the client can do about the numbers in a section, the same look everywhere. It opens with the goal
   // as a question ("Want more website traffic?") so the advice reads as the answer to what they are asking.
-  function todo(goal, text, link) {
-    return el('p', { class: 'do' }, [el('strong', { class: 'ask' }, goal), el('strong', null, 'What you can do: '), text].concat(link ? [' ', link] : []));
+  // One coaching card per section: an optional follow-on step (see deeper) sits inside the same card.
+  function todo(goal, text, link, next) {
+    return el('div', { class: 'do' }, [
+      el('p', null, [el('strong', { class: 'ask' }, goal), el('strong', null, 'What you can do: '), text].concat(link ? [' ', link] : [])),
+      next || null
+    ]);
   }
   // The step after project posts and reviews, for a client who already does both: go deeper with city and
   // service pages. A Pro client is asked for their list. Anyone else is told the Pro plan is the next step.
   function deeper(who) {
     var pro = who && who.pro === true, name = who && who.name;
-    return el('p', { class: 'do next' }, [
+    return el('p', { class: 'next' }, [
       el('strong', { class: 'ask' }, 'Already sending four project posts a month and getting five-star reviews every week?'),
       'It may be time to go deeper and target more specific services and areas. ',
       pro ? 'That’s what your Pro plan is for: send us the cities and services you want pages for next. '
@@ -385,8 +389,7 @@
       early ? null : el('p', { class: 'note' }, 'SEO builds over time. Look at the trend across several months, not just one.'),
       levelled ? el('p', { class: 'note' }, 'A line that has levelled off isn’t a bad sign once you’ve been with us a while. There are only so many searches in your area each month, and a business that already shows up for most of them stops climbing. The next gains usually come from new service and city pages, a steady flow of project posts and fresh reviews.') : null,
       todo('Want more website traffic?', 'Send us project posts regularly and keep asking for reviews. Both give Google new, real proof of the work you do and where you do it.',
-        info.form ? el('a', { href: info.form, target: '_blank', rel: 'noopener noreferrer' }, 'Send a project post') : null),
-      deeper(info),
+        info.form ? el('a', { href: info.form, target: '_blank', rel: 'noopener noreferrer' }, 'Send a project post') : null, deeper(info)),
       hasAll ? el('div', { class: 'rec-main' }, [
         el('h3', null, 'All visits to your website'),
         lineChart(rows, 'total', 'total visits', 'All visits to your website', { small: true, color: TEAL, one: 'total visit', years: true }),
@@ -417,8 +420,7 @@
           el('p', null, compareLine(compare(all, t.key), t.unit, t.one))
         ]);
       })),
-      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.'),
-      deeper(info),
+      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.', null, deeper(info)),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month'),
       el('p', { class: 'small-text' }, 'Showing ' + spanOf(rows) + '.')
     ]);
