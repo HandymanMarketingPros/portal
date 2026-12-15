@@ -355,15 +355,17 @@
     ]);
   }
   // The step after project posts and reviews, for a client who already does both: go deeper with city and
-  // service pages. A Pro client is asked for their list. Anyone else is told the Pro plan is the next step.
+  // service pages. A Pro client goes to the page request form (the one way page requests come in); if the
+  // server sent no form link, they email us instead. Anyone else is told the Pro plan is the next step.
   function deeper(who) {
-    var pro = who && who.pro === true, name = who && who.name;
+    var pro = who && who.pro === true, name = who && who.name, pageForm = who && who.pageForm;
     return el('p', { class: 'next' }, [
       el('strong', { class: 'ask' }, 'Already sending four project posts a month and getting five-star reviews every week?'),
       'It may be time to go deeper and target more specific services and areas. ',
-      pro ? 'That’s what your Pro plan is for: send us the cities and services you want pages for next. '
+      pro ? 'That’s what your Pro plan is for: request a page for each city and service you want more work in. '
           : 'That’s the next step, and it’s what our Pro plan does: a page for each service and city you want to grow in. ',
-      el('a', { href: H.mailHref(name, pro ? 'City and service pages I want next' : 'Question about the Pro plan') }, pro ? 'Send us your list' : 'Ask about the Pro plan')
+      pro && pageForm ? el('a', { href: pageForm, target: '_blank', rel: 'noopener noreferrer' }, 'Request a page')
+        : el('a', { href: H.mailHref(name, pro ? 'City and service pages I want next' : 'Question about the Pro plan') }, pro ? 'Send us your list' : 'Ask about the Pro plan')
     ]);
   }
   // The months a graph covers, in words ("February 2024 to November 2026").
@@ -991,8 +993,8 @@
         el('h1', null, early ? 'We’re building your marketing foundation.' : any ? 'Your numbers, month by month.' : 'Your results will appear here.')
       ]),
       story, retry,
-      hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name }) : null,
-      hasGbp ? profileSection(gbp, { pro: d.pro === true, name: name }) : null,
+      hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name, pageForm: H.https(links.page_request) }) : null,
+      hasGbp ? profileSection(gbp, { pro: d.pro === true, name: name, pageForm: H.https(links.page_request) }) : null,
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,
