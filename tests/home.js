@@ -69,6 +69,39 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
         photos_have: ['Doors', 'TV <b>Mounting</b>'], photos_need: ['Caulking', 'Drywall Repair', 'Painting'] }
     ] };
   const withList = (list, extra) => Object.assign(joe({ state: 'none' }), { checklist: list }, extra || {});
+
+  // Not sending project posts: the server puts one high-priority step on the list. It is a habit, not a one-time
+  // item, so it has its own heading, its own way to act, and none of the "I've done this" buttons.
+  {
+    const postsStep = { key: 'project_posts', priority: 'high', title: 'Send project posts, and make it a monthly routine', time: '10 to 15 minutes a month',
+      why: 'Your last project post went out on October 3, and nothing is lined up.\nEvery finished job you send becomes a project post on your website. A steady flow, month after month, is what adds up.',
+      how: 'Take a few photos on every job. Then pick one day a month and send that month’s jobs in one sitting.' };
+    const cardOf = (q) => q.d.querySelector('main > section.card'), groupsOf = (q) => Array.from(cardOf(q).querySelectorAll('.group h3')).map(h => h.textContent).join('|');
+    const titlesOf = (q) => Array.from(cardOf(q).querySelectorAll('ul.checks')).map(ul => Array.from(ul.querySelectorAll(':scope > li h3')).map(h => h.textContent.replace('To do: ', '')).join('+')).join('|');
+
+    // the only step on their list
+    let q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep], waiting: [], done: [] }, { posts: { available: true } }), postsData));
+    ok(!q.err && q.d.querySelector('.hero h1').textContent === 'Hi Joe, you have 1 step left to get the most out of your marketing.' && q.d.querySelector('.hero .lede').textContent === 'One habit worth building. It helps everything else we do for you.', 'project posts step: the top of Home talks about a habit, not one-time basics' + (q.err ? ' ' + q.err.stack : ''));
+    ok(groupsOf(q) === 'High priority' && cardOf(q).querySelector('.group p').textContent === 'The one to keep doing. A little each month adds up.' && titlesOf(q) === 'Send project posts, and make it a monthly routine' && !cardOf(q).querySelector('.why.wide') && !cardOf(q).querySelector('.tag'), 'project posts step: it sits under High priority, with no "one-time basics" block when it is the only step');
+    { const li = cardOf(q).querySelector('ul.checks > li'), body = li.querySelector('.step-body'), links = Array.from(body.querySelectorAll('a'));
+      ok(li.querySelector('details.step').hasAttribute('open') && li.querySelector('.top .small-text').textContent === '10 to 15 minutes a month' && body.querySelectorAll('p')[0].textContent === 'Your last project post went out on October 3, and nothing is lined up.' && body.querySelectorAll('p')[0].className === 'now' && body.querySelectorAll('p.now').length === 1 && body.querySelector('p.how').textContent.startsWith('How to do it: Take a few photos on every job.'), 'project posts step: it is open, opens with where they stand today, and says how to make it a routine');
+      ok(links.map(a => a.textContent).join('|') === 'Send a project post|How project posts work' && links[0].classList.contains('btn') && links[0].getAttribute('href') === 'https://handymanmarketingpros.com/upload?email=joe%2Bx%40example.com&website=https%3A%2F%2Fsamplehomeservices.net%2F' && links[0].getAttribute('target') === '_blank' && links[1].getAttribute('href') === '/posts/?k=' + code && !body.querySelector('button'), 'project posts step: one button opens their project post form, one link explains the page, and there is nothing to tick by hand'); }
+
+    // with launch essentials and one-time recommendations around it
+    const must = { key: 'gbp_access', priority: 'must', title: 'Add our team as a Manager of your Google Business Profile', why: 'So we can keep it up to date.', how: 'Follow the guide.', time: 'About 3 minutes' };
+    q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [must, postsStep].concat(sam.need.slice(0, 2)), waiting: [], done: ['Domain access'] }, { posts: { available: true } }), postsData));
+    ok(!q.err && groupsOf(q) === 'First, the essentials|High priority|Recommended next steps' && titlesOf(q) === 'Add our team as a Manager of your Google Business Profile|Send project posts, and make it a monthly routine|Your most-asked questions (FAQs)+A “Starting at” price for each service', 'project posts step: essentials first, then High priority, then the one-time recommendations');
+    { const kids = Array.from(cardOf(q).children), at = (sel) => kids.findIndex(k => k.matches(sel)), heads = kids.filter(k => k.matches('.group'));
+      ok(at('.why.wide') > kids.indexOf(heads[2]) && at('.why.wide') < kids.indexOf(cardOf(q).querySelectorAll('ul.checks')[2]) && q.d.querySelector('.hero .lede').textContent === 'Things only you can give us. Each one helps everything else we do for you.' && cardOf(q).querySelectorAll('details.step[open]').length === 1 && cardOf(q).querySelector('ul.checks details.step[open] h3').textContent.includes('Google Business Profile'), 'project posts step: the "one-time basics" block sits with the recommendations it describes, and only the first step starts open'); }
+
+    // no essentials: it leads the list
+    q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep].concat(sam.need), waiting: [], done: [] }, { posts: { available: true } }), postsData));
+    ok(!q.err && groupsOf(q) === 'High priority|Recommended next steps' && cardOf(q).querySelector('ul.checks > li .tag').textContent === 'Start here' && cardOf(q).querySelector('ul.checks > li h3').textContent === 'To do: Send project posts, and make it a monthly routine' && q.d.querySelector('.hero h1').textContent.includes('you have 4 steps left'), 'project posts step: with no essentials it is the place to start');
+
+    // the form is not open for them yet: the step still explains itself
+    q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep], waiting: [], done: [] }), { state: 'not_yet' }));
+    ok(!q.err && Array.from(cardOf(q).querySelectorAll('ul.checks .step-body a')).map(a => a.textContent).join('|') === 'How project posts work', 'project posts step: without a form link there is no send button, only the link that explains project posts');
+  }
   p = await open('/index.html', '/', '?k=' + code, two(withList(sam), postsData));
   ok(p.d.querySelector('.hero h1').textContent === 'Hi Joe, you have 3 steps left to get the most out of your marketing.' && p.d.querySelector('.hero .lede').textContent === 'One-time basics that only you can give us. Each one helps everything else we do for you.' && !/need from you|waiting on|get it to us/i.test(p.text()), 'home: with steps open, the page talks about what the client gets, not what we need: ' + p.d.querySelector('.hero h1').textContent);
   ok(p.d.querySelector('.why.wide h3').textContent === 'Why these are worth a few minutes' && p.d.querySelector('.why.wide').textContent.includes('None of these is a quick fix on its own.') && p.d.querySelector('.why.wide').textContent.includes('one-time basics') && p.d.querySelector('.why.wide').textContent.includes('Others let us in, like access to an account or your customer email list') && p.d.querySelector('.done li svg').getAttribute('stroke') === '#0A5C45', 'home: the steps say once why they matter, without promising a quick win, and what is done is ticked in green');

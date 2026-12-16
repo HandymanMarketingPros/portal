@@ -55,6 +55,8 @@ change a price or reword a benefit, edit that row. No page or function changes.
 - `includes` names the plan another one builds on (the Pro plan includes Core SEO), so a Pro client sees
   what Pro adds and then everything in Core SEO.
 - `offered = false` keeps a plan out of "what else we offer" (Hosting Only). Clients on it still see it.
+- `project_posts = true` marks a plan that includes project posts. Clients on such a plan who have none
+  going out get the "send project posts" step on Home (see "The checklist on Home").
 - "What else we offer" lists only the plans above the client's own (by `sort_order`) and add-ons they don't
   have. Plans below theirs are never sent. A client on the top plan with every add-on sees no such section.
 - `portal_plan_key()` turns a client's plan name (`clients.plan_tier`) into a row: any name with "Pro" or
@@ -145,6 +147,25 @@ need: `key`, `title` (while needed), `done_title` (once ticked), `why`, `how`, `
 `resource_id` (a row in `resources`; its type, title and link are shown) and `sort_order` (lower
 shows first; the first open item is tagged "Needed first"). Change the wording here and every
 client's page follows. To start asking for something new, add a row.
+
+**Project posts: the one step nobody keeps a list for.** A client who is not sending project posts gets
+"Send project posts, and make it a monthly routine" under its own **High priority** heading, after any launch
+essentials and ahead of the one-time recommendations. It is worked out from their own posts every time the
+page loads (`portal_project_posts_state`), and it clears itself when they send.
+
+- **Not sending** means nothing is lined up and no project post has gone out in the last 30 days. The step
+  opens with where they stand ("Your last project post went out on October 3, and nothing is lined up." or
+  "You haven't sent a project post yet."), then why a steady flow matters and how to make it a routine, with
+  a "Send a project post" button (their form) and a link to the Project posts page.
+- **Who gets it:** clients on a plan with `project_posts = true` in `portal_plans` (Core SEO and the Pro
+  plan today), and clients on an earlier plan who have sent project posts before. To switch it on or off
+  for a plan, change that one value.
+- **Not before the website is live:** it waits for a launch date on file, or a first post, or 45 days with us.
+- **Sending** shows as a tick ("Project posts going out regularly") on a list that already has something on
+  it. It never makes a list by itself, so a client whose other steps have not been worked out is not told
+  their checklist is complete.
+- The wording is the `project_posts` row in `portal_requirements` (`priority = 'high'`). The client cannot
+  tick it by hand: only essentials (`priority = 'must'`) can be answered.
 
 **`portal_checklists`: one row per client, saying which items apply.** `items` looks like this:
 

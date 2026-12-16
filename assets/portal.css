@@ -165,6 +165,7 @@ h2.out{font-size:22px}
 [hidden]{display:none!important}
 .checks p{color:#555555;font-size:15px;max-width:760px}
 .checks p.how{color:#012939}
+.checks p.now{color:#012939;font-weight:500}
 .checks .more{padding:4px 0}
 .svc{align-self:stretch;margin:4px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 24px}
 .svc li{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:500}

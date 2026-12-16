@@ -25,6 +25,8 @@ const posts = {
 
 const PAGES = [
   { name: 'Home (existing client)', url: '/?k=' + CODE, home: home },
+  // not sending project posts: the high-priority step, on top of their other steps
+  { name: 'Home (not sending project posts)', url: '/?k=' + CODE, home: Object.assign({}, home, { checklist: { waiting: [], done: home.checklist.done, need: [{ key: 'project_posts', priority: 'high', title: 'Send project posts, and make it a monthly routine', time: '10 to 15 minutes a month', why: 'Your last project post went out on October 3, and nothing is lined up.\nEvery finished job you send becomes a project post on your website. A steady flow, month after month, is what adds up.', how: 'Take a few photos on every job. Then pick one day a month and send that month’s jobs in one sitting.' }].concat(home.checklist.need) } }) },
   { name: 'Home (new client)', url: '/?k=' + CODE, home: newHome, posts: { state: 'not_yet' } },
   { name: 'Home (new client with essentials)', url: '/?k=' + CODE, home: data('home-essentials'), posts: { state: 'not_yet' } },
   { name: 'Your business (new client sign-off)', url: '/business/?k=' + CODE },
