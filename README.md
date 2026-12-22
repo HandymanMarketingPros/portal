@@ -186,6 +186,17 @@ any service is in `photos_need`, ticked once none is. Text that is not a key is 
 a one-off item for one client works too ("Title: note"). Delete the row and the client's Home goes
 back to the general page.
 
+**Photos for each service are uploaded right in the step.** Every service in `photos_need` has an "Add photos"
+button on Home (JPG, PNG, WebP or HEIC, up to 25 MB each). Photos upload as they are picked, to the private
+`onboarding-uploads` bucket under `portal/<client id>/`, with a row in `portal_photos`. "Send my photos" makes one
+batch (`portal_photo_sends`), moves those services to `photos_have`, and the `portal-photos` function makes one
+Website Updates task with the photos attached, named by service and left unassigned for the Brief Builder.
+
+- Uploaded but never sent: the `portal-photos` cron job (every 10 minutes) sends them once nothing new has
+  been added for 2 hours. It also retries any batch whose task or attachments did not finish; `note` on the
+  batch says what happened.
+- To ask a client for photos, list the services in `photos_need`. Nothing else to set up.
+
 ### Essentials and nice-to-haves
 
 Each step on the master list (`portal_requirements`) has a `priority`: `must` (needed to launch, or to start a

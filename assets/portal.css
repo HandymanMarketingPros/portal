@@ -365,3 +365,16 @@ h2.out{font-size:22px}
   .nums table{font-size:14px}
   .nums th,.nums td{padding-left:8px}
 }
+/* photos a client adds for a service, on Home */
+.uploads{align-self:stretch;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.up-row{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.add-photo{min-height:40px;padding:6px 14px;border:2px solid #265D84;border-radius:6px;background:#FFFFFF;color:#265D84;font:700 14px Poppins,Arial,sans-serif;cursor:pointer}
+.add-photo:hover{background:#F5F7FA;color:#012939}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.svc .thumbs li{display:flex;flex-direction:column;gap:2px;width:96px;align-items:flex-start;font-weight:400}
+.thumbs img,.thumbs .ph{width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid #8A959E;background:#F5F7FA}
+.thumbs .ph{display:grid;place-items:center;color:#555555;font-size:13px}
+.thumbs .small-text{overflow-wrap:anywhere;font-size:13px}
+.thumbs .bad .small-text{color:#B3261E}
+.thumb-x{border:0;background:none;padding:4px 0;min-height:28px;color:#265D84;font:500 14px Roboto,Arial,sans-serif;text-decoration:underline;cursor:pointer}
+.checks p.thanks,p.thanks{background:#E3F3EE;color:#0A5C45;font-weight:500;border-radius:8px;padding:14px 18px;margin:0}

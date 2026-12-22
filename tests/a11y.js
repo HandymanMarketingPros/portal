@@ -66,6 +66,7 @@ const server = http.createServer((req, res) => {
         const u = rq.url();
         const ok = (d) => rq.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(d) });
         if (u.includes('/functions/v1/onboarding')) { return rq.method() === 'GET' ? ok(pg.business || business) : ok({ ok: true }); }
+        if (u.includes('/functions/v1/portal-photos')) { return ok({ photos: [{ id: '1', service: 'Caulking', name: 'tub.jpg', url: '' }] }); }
         if (u.includes('/functions/v1/portal')) { return u.includes('view=home') ? ok(pg.home || home) : u.includes('view=resources') ? ok(resources) : u.includes('view=results') ? ok(pg.results || results) : u.includes('view=reviews') ? ok(reviews) : u.includes('view=calls') ? ok(data('calls')) : u.includes('view=services') ? ok(data('services')) : ok(pg.posts || posts); }
         if (u.startsWith('http://localhost:' + PORT)) { return rq.continue(); }
         return rq.abort();   // fonts and anything else off this machine

@@ -108,6 +108,36 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep, replyStep], waiting: [], done: [] }, { posts: { available: true } }), postsData));
     ok(!q.err && cardOf(q).querySelector('.group p').textContent === 'The ones to keep doing. A little each month adds up.' && q.d.querySelector('.hero .lede').textContent === 'Habits worth building. They help everything else we do for you.', 'two habits on the list: the wording is plural');
 
+    // photos for each service: add, a refused file, remove, send, and what was left from last time
+    {
+      const store = 'https://ofrfuxsjaijetceldrmv.supabase.co/storage/v1/object/', sent = [];
+      const photoStep = { key: 'service_photos', title: 'Show your own work for every service', why: 'Real photos help.', how: 'Add a photo.', photos_have: ['Doors'], photos_need: ['Flooring', 'Painting'] };
+      const homeData = withList({ need: [photoStep], waiting: [], done: [] });
+      q = await open('/index.html', '/', '?k=' + code, (u, o) => {
+        if (u.includes('/portal-photos')) {
+          const b = o && o.body ? JSON.parse(o.body) : null;
+          if (!b) { return res({ photos: [{ id: 'old', service: 'Painting', name: 'wall.jpg', url: store + 'sign/x' }, { id: 'odd', service: 'Painting', name: 'bad.jpg', url: 'https://evil.example/x' }, { id: 'no', service: 'Roofing', name: 'r.jpg', url: '' }] }); }
+          sent.push(b);
+          if (b.action === 'upload_url') { return b.name.endsWith('.txt') ? res({ error: 'file_type' }, 400) : res({ ok: true, id: 'new1', upload_url: store + 'upload/sign/y' }); }
+          return res({ ok: true, photos: 3 });
+        }
+        if (u.startsWith(store)) { sent.push({ put: u, method: o.method }); return res({}); }
+        return two(homeData, postsData)(u);
+      });
+      const rowsOf = () => Array.from(q.d.querySelectorAll('.uploads > .svc > li')), sendBtn = () => q.d.querySelector('.uploads > .btn');
+      ok(!q.err && rowsOf()[1].querySelectorAll('.thumbs li').length === 2 && rowsOf()[1].querySelectorAll('.thumbs img').length === 1 && !sendBtn().hidden && !q.text().includes('r.jpg'), 'photos: ones uploaded earlier come back, and only our own storage is shown');
+      const pickFiles = async (i, list) => { const inp = rowsOf()[i].querySelector('input[type=file]'); Object.defineProperty(inp, 'files', { configurable: true, value: list }); inp.dispatchEvent(new q.w.Event('change')); };
+      const file = (name, type, size) => ({ name, type, size });
+      await pickFiles(0, [file('floor.heic', '', 5000), file('notes.txt', 'text/plain', 10), file('huge.jpg', 'image/jpeg', 30 * 1024 * 1024)]);
+      ok(sendBtn().disabled, 'photos: nothing can be sent while one is uploading');
+      await tick();
+      ok(sent.some(x => x.put && x.method === 'PUT') && sent.filter(x => x.action === 'upload_url').length === 2 && rowsOf()[0].querySelectorAll('.bad').length === 2 && rowsOf()[0].textContent.includes('isn’t a photo') && rowsOf()[0].textContent.includes('over 25 MB') && q.d.querySelector('.uploads [role=status]').textContent === '3 photos ready to send.', 'photos: a good one uploads; a wrong type and one too large say why');
+      rowsOf()[1].querySelectorAll('.thumb-x')[1].dispatchEvent(new q.w.Event('click'));
+      ok(sent.some(x => x.action === 'remove' && x.id === 'odd') && rowsOf()[1].querySelectorAll('.thumbs li').length === 1, 'photos: one can be removed before sending');
+      sendBtn().dispatchEvent(new q.w.Event('click')); await tick(80);
+      ok(sent[sent.length - 1].action === 'send' && q.d.querySelector('.thanks').textContent === 'Thank you! We got your 3 photos. Our team will add them to your website.', 'photos: sending says thank you and redraws the list');
+    }
+
     // the form is not open for them yet: the step still explains itself
     q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep], waiting: [], done: [] }), { state: 'not_yet' }));
     ok(!q.err && Array.from(cardOf(q).querySelectorAll('ul.checks .step-body a')).map(a => a.textContent).join('|') === 'How project posts work', 'project posts step: without a form link there is no send button, only the link that explains project posts');
@@ -124,10 +154,10 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
   const guide = lis[0].querySelector('a.more');
   ok(guide && guide.textContent === 'Guide: How to Quickly Create <b>FAQs</b>' && guide.getAttribute('href') === 'https://handymanmarketingpros.com/create-faqs-for-website-and-ai/' && guide.getAttribute('target') === '_blank' && guide.getAttribute('rel') === 'noopener noreferrer' && !lis[0].querySelector('a.more b') && !lis[1].querySelector('a.more') && lis[2].querySelector('a.more').textContent.startsWith('Article: '), 'home: each item links one of our resources, as text, and unsafe links are dropped');
   const svc = Array.from(card.querySelectorAll('.svc li')).map(li => (li.querySelector('.box.on') ? '[x] ' : '[ ] ') + li.textContent);
-  ok(svc.join('|') === '[ ] To do: Caulking|[ ] To do: Drywall Repair|[ ] To do: Painting|[x] Done: Doors|[x] Done: TV <b>Mounting</b>' && !card.querySelector('.svc b') && lis[2].querySelector('.top .small-text').textContent === 'Photos added for 2 of 5 services', 'home: photos listed service by service, names as text: ' + svc.join('|'));
+  ok(svc.join('|') === '[ ] To do: CaulkingAdd photos|[ ] To do: Drywall RepairAdd photos|[ ] To do: PaintingAdd photos|[x] Done: Doors|[x] Done: TV <b>Mounting</b>' && !card.querySelector('.svc b') && lis[2].querySelector('.top .small-text').textContent === 'Photos added for 2 of 5 services', 'home: photos listed service by service, names as text: ' + svc.join('|'));
   { const steps = Array.from(card.querySelectorAll('details.step')), cov = card.querySelector('details.covered');
     ok(steps.length === 3 && steps[0].hasAttribute('open') && !steps[1].hasAttribute('open') && !steps[2].hasAttribute('open') && steps.every(d => d.querySelector('summary h3') && d.querySelector('.step-body')) && !steps[1].querySelector('summary p'), 'home: only the first step is open; the others show their title and time until tapped');
-    ok(cov && !cov.hasAttribute('open') && cov.querySelector('summary').textContent === 'Show the 2 services with photos' && cov.querySelectorAll('.svc li.on').length === 2 && card.querySelectorAll('details.step > .step-body > .svc li').length === 3, 'home: services still missing a photo are listed; the covered ones are tucked away: ' + (cov && cov.querySelector('summary').textContent)); }
+    ok(cov && !cov.hasAttribute('open') && cov.querySelector('summary').textContent === 'Show the 2 services with photos' && cov.querySelectorAll('.svc li.on').length === 2 && card.querySelectorAll('details.step > .step-body > .uploads > .svc > li').length === 3, 'home: services still missing a photo are listed; the covered ones are tucked away: ' + (cov && cov.querySelector('summary').textContent)); }
   ok(lis[2].querySelector('p.how a').getAttribute('href') === 'mailto:support@handymanmarketingpros.com' && lis[2].querySelector('p.how').textContent.includes('support@handymanmarketingpros.com and tell us which service'), 'home: our support address is a link');
   ok(Array.from(card.querySelectorAll('.done li')).map(li => li.textContent).join('|') === 'Done: Hero photo|Done: Google Business Profile access|Done: Facebook page link' && card.querySelectorAll('.done li svg').length === 3 && p.d.querySelectorAll('h2.out').length === 0 && !p.text().includes('Your next best step'), 'home: what we have is ticked in the same card, and the general sections are gone');
   ok(p.text().includes('3 scheduled, 1 being written, 1 published') && p.d.querySelectorAll('.tiles li').length === 3, 'home: the rest of the page is unchanged for a checklist client');
