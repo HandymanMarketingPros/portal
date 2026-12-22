@@ -20,6 +20,8 @@
     note.textContent = !on ? 'This browser counts as a client again.'
       : team ? 'Done. This browser is marked as HMP team, so portals you open here won’t count as client visits.'
       : 'This browser won’t save the setting, so visits from it will count. Try a normal window instead of a private one.';
+    // Opened without a client's link: this message is the whole page.
+    if (!code) { Array.prototype.forEach.call(document.body.children, function (n) { n.style.display = 'none'; }); }
     document.body.insertBefore(note, document.body.firstChild);
   }
   if (!code || team) { return; }

@@ -17,7 +17,7 @@ async function run(name, { search, respond }) {
   const w = dom.window;
   let calls = [];
   w.fetch = (u, o) => { calls.push(u); return respond(u, o); };
-  const script = /<script[^>]*>([\s\S]*)<\/script>/.exec(html)[1];
+  const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   let err = null;
   try { w.eval(script); } catch (e) { err = e; }
   await new Promise(r => setTimeout(r, 30));
