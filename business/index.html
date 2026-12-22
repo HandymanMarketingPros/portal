@@ -272,6 +272,7 @@ textarea.inp{min-height:190px;resize:vertical;line-height:1.5}
 .faq-q{display:flex;gap:8px 16px;justify-content:space-between;align-items:flex-start}
 .faq-q strong{font-weight:500}
 .inp.faq-a{min-height:88px}
+.inp.cq-a{min-height:46px;display:block}
 .chip.mini{flex:0 0 auto;min-height:36px;padding:5px 14px;font-size:14px;white-space:nowrap}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ptile{display:grid;gap:3px;align-content:start;font:500 13px Roboto,Arial,sans-serif}
@@ -1019,6 +1020,7 @@ function commonAnswers(){
     return {key:q.key,question:q.question,choice:pick,detail:text,answer:pick&&text?pick+'. '+text:(pick||text),written_by:x.found?'found':'client'};
   }).filter(function(x){return x.answer;});
 }
+// The answer box grows with the drafted answer, so an owner can read all of what they are approving.
 function commonList(){
   var a=state.common.a;
   return '<div class="cqs">'+COMMON.map(function(q,k){
@@ -1028,7 +1030,7 @@ function commonList(){
           return '<button class="chip" aria-pressed="'+(x.pick===o)+'" data-act="cq" data-id="common" data-v="'+k+':'+i+'">'+esc(o)+'</button>';
         }).join('')+'</div>':'')
       +'<label class="lbl" for="f-cq-'+k+'"'+(q.options.length?' style="margin-top:8px"':'')+'><span class="sr">'+esc(q.question)+' Your answer</span>'
-      +'<input class="inp" id="f-cq-'+k+'" data-cq="'+k+'" value="'+esc(x.text||'')+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'"></label>'
+      +'<textarea class="inp cq-a" rows="'+Math.min(5,Math.max(1,Math.ceil(String(x.text||'').length/38)))+'" id="f-cq-'+k+'" data-cq="'+k+'" placeholder="'+esc(q.hint||(q.options.length?'Anything to add?':'Your answer'))+'">'+esc(x.text||'')+'</textarea></label>'
       +(x.found?'<p class="cq-found">We found this on your website or listings. Correct it if it isn’t accurate.</p>':'')+'</div>';
   }).join('')+'</div>';
 }
