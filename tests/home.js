@@ -2,7 +2,7 @@
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 const repo = process.argv[2];
-const shared = fs.readFileSync(repo + '/assets/portal.js', 'utf8');
+const shared = fs.readFileSync(repo + '/assets/portal.js', 'utf8') + fs.readFileSync(repo + '/assets/portal-photos.js', 'utf8');
 const code = 'a3'.repeat(32);
 const res = (o, status = 200) => Promise.resolve({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(o) });
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));

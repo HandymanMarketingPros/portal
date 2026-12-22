@@ -3,6 +3,7 @@ const fs = require('fs');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
+const shared = ['portal.js', 'portal-photos.js'].map(f => fs.readFileSync(require('path').join(__dirname, '..', 'assets', f), 'utf8')).join('\n');
 const code = 'a3'.repeat(32);
 const KEY = 'hmp-onboarding-v2-' + code.slice(0, 16);
 
@@ -57,7 +58,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   Object.keys(storage).forEach(k => w.localStorage.setItem(k, storage[k]));
   let err = null;
   w.addEventListener('error', e => { err = err || e.error || e.message; });
-  try { w.eval(script); } catch (e) { err = e; }
+  try { w.eval(shared); w.eval(script); } catch (e) { err = e; }
   await tick();
   const d = w.document;
   const p = { w, d, calls, get err() { return err; },
@@ -675,6 +676,16 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(!q.err && q.text().includes('Coming soon') && !q.d.querySelector('.prof'), 'profile: with nothing at all on file, the page says so');
 
     // after they send their FAQs
+    // photos we still need: the same uploader as on Home, first on the page, gone once they are sent
+    { const need = copy(sample); need.profile.photos_need = ['Painting', 'Drywall <b>Repair</b>'];
+      const did = [];
+      q = await open({ respond: (u, o) => {
+        if (u.includes('/portal-photos')) { const b = o && o.body ? JSON.parse(o.body) : null; did.push(b ? b.action : 'list'); if (b && b.action === 'send') { need.profile.photos_need = []; } return res(b ? { ok: true, photos: 1 } : { photos: [{ id: 'a', service: 'Painting', name: 'wall.jpg', url: '' }] }); }
+        return res(need); } });
+      const first = q.d.querySelector('.prof-main section.card');
+      ok(!q.err && first.id === 'p-photos' && menuOf(q).startsWith('Photos we need2 to add|The basics') && first.textContent.includes('These 2 services still need one.') && first.querySelectorAll('.add-photo').length === 2 && first.querySelectorAll('.thumbs li').length === 1 && !first.querySelector('b'), 'profile: services that still need a photo come first, with a button each and what they added on Home' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+      first.querySelector('.uploads > .btn').click(); await tick(80);
+      ok(did.join('|') === 'list|send' && !q.d.getElementById('p-photos') && q.d.querySelector('.thanks').textContent === 'Thank you! We got your photo. Our team will add it to your website.', 'profile: sending the photos says thank you and the section goes away'); }
     { const sent = copy(sample); sent.profile.faqs = { state: 'sent', drafted: 4, sent_on: '2026-12-02', sample: [] };
       q = await open({ respond: () => res({ state: 'submitted', first_name: 'Sam', business_name: 'Sample Handyman Co.', submitted_on: '2026-12-02', kind: 'setup', setup: { parts: ['faqs'] }, answers: { parts: ['faqs'] }, profile: sent.profile }) });
       ok(!q.err && q.d.querySelector('.prof') && !q.d.querySelector('.banner') && q.d.querySelector('#p-faqs').textContent.includes('You submitted your FAQs on Dec 2') && !q.d.querySelector('#p-faqs a.btn'), 'profile: once the FAQs are sent, the page says so and stops asking'); }

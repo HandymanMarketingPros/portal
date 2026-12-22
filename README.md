@@ -187,7 +187,7 @@ a one-off item for one client works too ("Title: note"). Delete the row and the 
 back to the general page.
 
 **Photos for each service are uploaded right in the step.** Every service in `photos_need` has an "Add photos"
-button on Home (JPG, PNG, WebP or HEIC, up to 25 MB each). Photos upload as they are picked, to the private
+button on Home, and again at the top of Your business (one shared uploader: `assets/portal-photos.js` and `.css`) (JPG, PNG, WebP or HEIC, up to 25 MB each). Photos upload as they are picked, to the private
 `onboarding-uploads` bucket under `portal/<client id>/`, with a row in `portal_photos`. "Send my photos" makes one
 batch (`portal_photo_sends`), moves those services to `photos_have`, and the `portal-photos` function makes one
 Website Updates task with the photos attached, named by service and left unassigned for the Brief Builder.
@@ -469,7 +469,8 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 | Where you're listed online | Google, Yelp, Facebook, Instagram and the other profiles we found (https links only) |
 
 - A section with nothing in it is left out, so a client we know little about gets a short page.
-- Nothing is edited in place. The drafted FAQs open at `/business/?k=<code>#review`, which is the existing
+- Services that still need a photo come first, with the same uploader as Home (`photos_need` in the profile).
+- Nothing else is edited in place. The drafted FAQs open at `/business/?k=<code>#review`, which is the existing
   review screen with a "Back to your business" link. Home's "Review your drafted FAQs" button goes there.
 - Only the fields `portal_profile` builds leave the database: no billing, plan, health scores, internal
   summaries, sales-call notes or team-only research.

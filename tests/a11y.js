@@ -31,6 +31,7 @@ const PAGES = [
   { name: 'Home (new client with essentials)', url: '/?k=' + CODE, home: data('home-essentials'), posts: { state: 'not_yet' } },
   { name: 'Your business (new client sign-off)', url: '/business/?k=' + CODE },
   { name: 'Your business (existing client)', url: '/business/?k=' + CODE, business: profile },
+  { name: 'Your business (existing client, photos needed)', url: '/business/?k=' + CODE, business: Object.assign({}, profile, { profile: Object.assign({}, profile.profile, { photos_need: ['Caulking', 'Drywall Repair', 'Painting'] }) }) },
   { name: 'Your business (reviewing drafted FAQs)', url: '/business/?k=' + CODE + '#review', business: profile },
   { name: 'Project posts', url: '/posts/?k=' + CODE, home: home },
   { name: 'Your services', url: '/services/?k=' + CODE, home: home },
