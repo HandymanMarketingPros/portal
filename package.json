@@ -3,7 +3,7 @@
   "private": true,
   "description": "Checks for the HMP client portal pages. The pages themselves need no build step.",
   "scripts": {
-    "test": "node tests/home.js . && node tests/business.js business/index.html && node tests/posts.js posts/index.html && node tests/services.js .",
+    "test": "node tests/home.js . && node tests/business.js business/index.html && node tests/posts.js posts/index.html && node tests/services.js . && node tests/visit.js .",
     "a11y": "node tests/a11y.js",
     "check": "npm test && npm run a11y"
   },

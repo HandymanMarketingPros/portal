@@ -542,7 +542,26 @@ the new one. Without it, a client can see a new page with the old look for a whi
 
 Switch a link off: `update portal_links set revoked_at = now() where client_id = <client id>;`
 
-`portal_links.view_count` and `last_viewed_at` show whether a client has opened their portal.
+`portal_links.view_count` and `last_viewed_at` count every load, the team's included. For the client's own visits, see below.
+
+### Who has a portal, who was sent it, and who opened it
+
+On each client's card in ClickUp (Delivery > Accounts > Account Dashboard):
+
+| Field | Who fills it in |
+|---|---|
+| Portal link | `portal-tracking`, within 10 minutes of the `portal_links` row being made. Cleared when the link is switched off |
+| Portal sent | Whoever sends the link picks the date |
+| Portal last opened | `portal-tracking`, within 10 minutes of the client's visit |
+
+Two views on that list: "Portal: ready to send" (a link, no sent date) and "Portal: sent, not opened".
+
+- **Our own visits don't count** from a browser that has opened `https://portal.handymanmarketingpros.com/?team=1` once.
+  Each person does it once per browser. `?team=0` undoes it.
+- Every page loads `assets/portal-visit.js`, which reports the visit to the `portal-tracking` function
+  (`client_last_opened_at`, `client_first_opened_at`, `client_opens` on `portal_links`).
+- `portal_cards_due()` compares what each card should show with what was last put there, and the `portal-tracking`
+  cron job sends the differences. A card that failed is tried again after an hour; `card_note` says why.
 
 ## Changing a page
 
