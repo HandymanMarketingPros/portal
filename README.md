@@ -433,6 +433,12 @@ client's portal, and a profile with `active = false` is kept but never shown.
   send it" (today: `faqs`).
 - When the client sends it, the keys in `parts` move from `need` to `done` in their `portal_checklists`
   row, so the item ticks itself.
+- **The team hears about it in ClickUp.** The moment a client sends their FAQs, a trigger on `onboarding_profiles`
+  calls the `portal-faqs-clickup` function, which makes one task in Website Updates with every question and answer
+  they approved, due in 4 days. It is left unassigned: the n8n workflow "Website Updates - Brief Builder" writes the
+  brief and assigns whoever covers updates (its designer list). A cron job (`portal-faqs-clickup`, every 10 minutes)
+  retries anything that did not get a task, and a reference line in the task stops a retry making a second one.
+  `clickup_task_id` and `clickup_note` on the profile say what happened. New clients' onboarding answers do not go this way.
 - Without `parts` the page is the full prices, questions and photos flow, one service at a time.
 
 ### Your business for existing clients: everything we know
