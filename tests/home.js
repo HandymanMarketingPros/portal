@@ -172,6 +172,9 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
   { const rows = Array.from(p.d.querySelectorAll('main > section .checks > li'));
     const btn = rows[0].querySelector('a.btn');
     ok(!p.err && btn && btn.textContent === 'Review your drafted FAQs' && btn.getAttribute('href') === '/business/?k=' + code + '#review' && rows[0].querySelector('p.how').textContent.startsWith('We’ve drafted your FAQs to save you time. Edit the answers or approve them as they are.') && !rows[0].textContent.includes('How to do it') && !rows[1].querySelector('a.btn') && rows[1].textContent.includes('How to do it'), 'home: an item with drafts waiting opens them; the others still say how to send'); }
+  p = await open('/index.html', '/', '?k=' + code, two(Object.assign(joe({ state: 'setup', setup: { services: ['x'], parts: ['faqs'], service_faqs: false } }), { checklist: sam }), postsData));
+  { const row = p.d.querySelector('main > section .checks > li');
+    ok(!p.err && row.querySelector('a.btn').textContent === 'Answer your FAQs' && !row.textContent.includes('drafted'), 'home: a client asked the general questions only is asked to answer them'); }
 
   // Your links: the client's own review link, and the page request form for Pro plan clients only.
   const tile = (pg, i) => pg.d.querySelectorAll('.tiles li')[i];
@@ -324,6 +327,17 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     ok(!p.d.querySelector('.what-rows') && !p.text().includes('Still to come') && !/[Cc]oming soon/.test(p.d.querySelector('main').textContent.replace('Adding photos here is coming soon', '').replace('Your review link is coming soon', '')) && p.d.querySelectorAll('.tips .card').length === 2 && p.d.querySelectorAll('.tiles.cards li').length === 5, 'results: with everything connected nothing says coming soon, and the two tips stay');
     ok(p.d.querySelector('.brand').textContent === 'Dynamic <b>Co</b>' && !p.d.querySelector('#app b'), 'results: names shown as text');
     ok(p.d.querySelector('main > #help') && p.d.querySelector('#help a.btn').getAttribute('href').startsWith('mailto:support@handymanmarketingpros.com?subject=Question%20from%20Dynamic') && p.d.querySelector('nav a.nav-help').getAttribute('href') === '#help' && !p.d.querySelector('.foot .lead'), 'results: the same clear way to reach the team as on every page');
+
+    // Google profile coaching goes by what the client already does.
+    { const card = async (habits, recent) => {
+        const n = copy(); n.reviews = Object.assign({}, n.reviews, { last_13_weeks: recent });
+        const g = await open('/results/index.html', '/results/', '?k=' + code, both(Object.assign({}, sam, { habits: habits }), n));
+        return g.d.querySelector('#google-profile .do').textContent; };
+      const all = await card({ posts: true, replies: true }, 11);
+      ok(all.startsWith('Keep up the good work!') && !all.includes('What you can do'), 'results: a client doing all three is told to keep it up: ' + all);
+      const some = await card({ posts: true, replies: false }, 11);
+      ok(some.includes('What you can do: Reply to your reviews. ') && !some.includes('project posts') && !some.includes('ask every customer'), 'results: a client doing some is asked only for the rest: ' + some);
+      ok((await card(undefined, 0)).includes('New reviews, replies to your reviews and regular project posts'), 'results: with nothing known, all three are listed'); }
 
     // More we can do for you: only the services they do not have, each with one way to ask, and no prices.
     { const offers = (pg) => Array.from(pg.d.querySelectorAll('.tiles.cards h3')).map(h => h.textContent).slice(3).join('|');

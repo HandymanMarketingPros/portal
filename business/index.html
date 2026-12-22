@@ -443,6 +443,8 @@ var TICKG='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fi
 // A setup page can be cut down to one job. FAQ_ONLY = an existing client checking the questions we drafted:
 // every service on one page, no prices and no photos (setup.parts = ["faqs"]).
 var FAQ_ONLY=false;
+// ...and this one is being asked the general questions only, whatever their plan (setup.service_faqs = false).
+function asking(d){return !!(d&&d.setup&&d.setup.service_faqs===false);}
 
 /* ---------- small helpers ---------- */
 
@@ -676,6 +678,9 @@ function restore(){
   var here=null,ours=D&&D.draft;
   try{here=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){here=null;}
   if(!fits(here)){here=null;}
+  // The team started this page over (setup.draft_reset_at, in milliseconds): older progress left on a device is dropped.
+  var reset=D&&D.setup?+D.setup.draft_reset_at||0:0;
+  if(here&&(+here.t||0)<reset){here=null;try{localStorage.removeItem(KEY);}catch(e){}}
   if(!fits(ours)){ours=null;}
   var s=ours&&(!here||(+ours.t||0)>(+here.t||0))?ours:here;
   if(!s){return;}
@@ -1576,7 +1581,13 @@ function showProfile(d){
   // Your FAQs
   var F=P.faqs||{},drafted=parseInt(F.drafted,10)||0,review=portalHref('/business/')+'#review',banner='';
   var sample=list(F.sample).map(function(t){var p=t.split('|').map(trim);return p.length>=3?{q:p[1],a:p.slice(2).join(' | ')}:null;}).filter(Boolean);
-  if(F.state==='drafted'&&drafted){
+  if(F.state==='drafted'&&asking(d)){
+    sec('faqs','Your FAQs','Your FAQs','These are the questions homeowners ask most. We’ve filled in the answers we already know. Check those, answer the rest and skip any that don’t apply.',
+      '<div class="actions"><a class="btn primary" style="flex:0 0 auto" href="'+esc(review)+'">Answer your FAQs</a></div>','To answer');
+    banner='<section class="banner" aria-label="To review"><div><span class="tagline">1 thing to do</span>'
+      +'<h2>Answer your customers’ top questions</h2><p>About 10 minutes. Your other details are filled in.</p></div>'
+      +'<a class="btn primary" href="'+esc(review)+'">Answer your FAQs</a></section>';
+  }else if(F.state==='drafted'&&drafted){
     sec('faqs','Your FAQs','Your FAQs','We’ve drafted '+plural(drafted,'question and answer','questions and answers')
         +' using information from your website to save you time. Review them, correct anything that isn’t right and approve the rest.',
       (sample.length?'<h3 class="p-sub" style="margin-top:0">A few of them</h3><ul class="p-list qa">'
@@ -1665,9 +1676,11 @@ function render(focusSel){
   h+=(D.profile?'<nav class="back" aria-label="Back"><a href="'+esc(portalHref('/business/'))+'">Back to your business</a></nav>':'')
     +'<section class="top" aria-label="About this page">'
     +(FAQ_ONLY
-      ?'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
+      ?(asking(D)?'<h1>'+(first?esc(first)+', answer':'Answer')+' your customers’ top questions.</h1>'
+        +'<p>These are the questions homeowners ask most. We’ve filled in the answers we already know, so check those and answer the rest. It takes about 10 minutes.</p>'
+      :'<h1>'+(first?esc(first)+', we':'We')+' drafted your FAQs.</h1>'
         +(PRO?'<p>We’ve drafted two questions for each of your services using information from your website. Review the answers and update anything that isn’t accurate. It takes about 10 minutes.</p>'
-             :'<p>We’ve filled in what we could find for the questions customers ask most. Review the answers and update anything that isn’t accurate. It takes about 5 minutes.</p>')
+             :'<p>We’ve filled in what we could find for the questions customers ask most. Review the answers and update anything that isn’t accurate. It takes about 5 minutes.</p>'))
       :MODE==='setup'
       ?'<h1>'+(first?esc(first)+', let':'Let')+'’s finish your services.</h1>'
         +'<p>Set a starting price for each service'+(PRO?', review the answers we drafted':'')+' and add photos for any service that doesn’t have them yet.</p>'
@@ -1693,7 +1706,7 @@ function render(focusSel){
   // An existing client's progress is counted in services, since that is the whole job.
   var barN=n,barTotal=total,barLeft=left,barWord='approved';
   if(MODE==='setup'){
-    if(FAQ_ONLY&&!PRO){barTotal=1;barN=state.details.status==='ok'?1:0;barLeft=barTotal-barN;barWord='approved';mins=barLeft?5:0;}
+    if(FAQ_ONLY&&!PRO){barTotal=1;barN=state.details.status==='ok'?1:0;barLeft=barTotal-barN;barWord='approved';mins=barLeft?(asking(D)?10:5):0;}
     else{barTotal=svcList().length;barN=svcList().filter(svcDone).length;barLeft=barTotal-barN;barWord=FAQ_ONLY?'services checked':'services done';mins=FAQ_ONLY?(barLeft?10:0):barLeft;}
   }
   h+='<div class="tape" role="region" aria-label="Progress">'

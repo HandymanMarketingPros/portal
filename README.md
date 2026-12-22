@@ -273,6 +273,10 @@ Every section ends with a coaching card: the goal as a question ("Want more webs
 **"What you can do"**, one line on how the client can move those numbers. A client of two years or more whose
 search line is flat or down is also told why a line levels off and where the next gains come from.
 
+The Google profile's card goes by what the client already does (`habits` from `portal_home`, and three or more new
+reviews in the last 13 weeks). Doing all three (reviews, replies, project posts): "Keep up the good work!".
+Doing some: only the rest are asked for.
+
 The website section's card has one more step, for a client who already sends project posts and gets reviews:
 go deeper with city and service pages. It shows once, there, because pages are what bring more specific
 searches. A client whose plan includes pages (the page-request rule) gets a "Request a page" link to the page
@@ -440,6 +444,10 @@ client's portal, and a profile with `active = false` is kept but never shown.
   `[{"key": "warranty", "question": "Do you guarantee your work?", "options": [], "hint": ""}]`. Their drafted
   answers go in `research.common_faqs` with the same key (`"warranty |  | Yes. ..."`). Keys are lower case
   letters, numbers and `_`, and must not repeat a `standard_faqs` key.
+- `"service_faqs": false` (optional) asks a client on a higher plan the general questions only: no questions per
+  service, and the pages say "Answer your FAQs", not "Review your drafted FAQs".
+- `"draft_reset_at"` (optional, milliseconds) starts the page over: set it to now and `draft` to null, and progress
+  saved earlier on any device is dropped too. Use it to clear test answers before a client gets their link.
 - On Home, a checklist item whose key is in `parts` shows a button to that page instead of "how to
   send it" (today: `faqs`).
 - When the client sends it, the keys in `parts` move from `need` to `done` in their `portal_checklists`

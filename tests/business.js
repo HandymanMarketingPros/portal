@@ -448,6 +448,19 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       ok(g.done('details') && g.text().includes('1 of 1 approved') && g.card('details').textContent.includes('1 of 2 answered') && !g.d.querySelector('[data-act="send"]').disabled, 'faq page, not on a higher plan: one approval, then send');
       g.click(g.act('send')); await tick();
       ok(sentG && sentG.answers.common_faqs.length === 1 && sentG.answers.common_faqs[0].answer === 'Check or cash only' && Object.keys(sentG.answers.service_details).every(k => sentG.answers.service_details[k].faqs.length === 0), 'faq page, not on a higher plan: no service questions are sent'); }
+    // asked the general questions only, and started over by the team
+    { const ASK = Object.assign({}, FAQ_CHECK, { setup: Object.assign({}, FAQ_CHECK.setup, { service_faqs: false }) });
+      const g = await open({ respond: () => res(Object.assign({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam', pro: false }, ASK)) });
+      ok(!g.err && g.text().includes('Sam, answer your customers’ top questions.') && !g.text().includes('drafted your FAQs') && !g.d.querySelector('.faq') && g.text().includes('0 of 1 approved'), 'faq page, general questions only: it asks, and does not claim drafts');
+      g.click(g.act('cq', 'common', '0:1'));
+      const old = Object.assign({}, g.saved(), { t: 1000 });
+      const reopen = (reset) => open({ storage: { [KEY]: JSON.stringify(old) }, respond: () => res(Object.assign({ state: 'ready', researched: true, locked: false, kind: 'setup', first_name: 'Sam', pro: false }, ASK, { setup: Object.assign({}, ASK.setup, reset ? { draft_reset_at: reset } : {}) })) });
+      const kept = await reopen(0), dropped = await reopen(2000);
+      ok(kept.d.querySelectorAll('.cq [aria-pressed="true"]').length === 1 && dropped.d.querySelectorAll('.cq [aria-pressed="true"]').length === 0 && !dropped.saved(), 'faq page: starting over drops answers saved earlier on the device, and only then');
+      const prof = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'data/profile.json'), 'utf8'));
+      prof.setup = Object.assign({}, prof.setup, { service_faqs: false }); prof.pro = false;
+      const v = await open({ respond: () => res(prof) });
+      ok(!v.err && v.d.querySelector('.banner h2').textContent === 'Answer your customers’ top questions' && v.d.querySelector('#p-faqs a.btn').textContent === 'Answer your FAQs' && !v.text().includes('We’ve drafted'), 'profile, general questions only: it asks for answers and does not claim drafts' + (v.err ? ' ' + v.err : '')); }
     const back = await open({ respond: () => res({ state: 'submitted', first_name: 'Sam', business_name: 'Sample Handyman Solutions', submitted_on: '2026-12-02', kind: 'setup', setup: { services: ['Drywall Repair'], parts: ['faqs'] }, answers: a, files: [] }) });
     ok(!back.err && back.text().includes('These are the details you submitted on Dec 2. We’ll add them to your website.') && back.text().includes('Will it be painted?') && back.text().includes('Yes, we prime and paint the patch.') && back.text().includes('Do you fix sagging gates?') && back.text().includes('How can I pay?') && back.text().includes('Card, check or cash. Zelle too') && !back.text().includes('Your domain') && !back.text().includes('Do you fix faucets?') && !back.d.querySelector('main b'), 'faq page: afterwards the page shows the questions they sent, and nothing about a new site');
   }

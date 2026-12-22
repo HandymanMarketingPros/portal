@@ -129,6 +129,11 @@
   var DRAFTED = {
     faqs: { how: 'We’ve drafted your FAQs to save you time. Edit the answers or approve them as they are.', button: 'Review your drafted FAQs' }
   };
+  // The same step when we are asking the client the general questions, not showing drafts for each service
+  // (setup.service_faqs = false).
+  var ASKED = {
+    faqs: { how: 'We’ve listed the questions homeowners ask most and filled in the answers we already know. Tap an answer or type your own, and skip any that don’t apply.', button: 'Answer your FAQs' }
+  };
 
   // One step for the client: what it is, what it does for them, how to do it, and a resource of ours that helps.
   // The client tells us about an essential: "done" (I've done this) or "none" (I don't have one).
@@ -216,8 +221,8 @@
   }
 
   var thanks = '';   // shown above the list once their photos are sent
-  function needRow(n, first, parts, open, acts) {
-    var drafted = parts.indexOf(n.key) > -1 ? DRAFTED[n.key] : null;
+  function needRow(n, first, parts, open, acts, asking) {
+    var drafted = parts.indexOf(n.key) > -1 ? (asking ? ASKED : DRAFTED)[n.key] : null;
     var photos = n.have.length + n.want.length;
     var side = photos ? 'Photos added for ' + n.have.length + ' of ' + photos + (photos === 1 ? ' service' : ' services') : n.time;
     var svc = function (list, on) {
@@ -273,6 +278,7 @@
   function checklistCard(list, b, acts) {
     // Which items have drafts waiting on the "Your business" page (an existing client's setup page).
     var parts = b && b.state === 'setup' && b.setup && Array.isArray(b.setup.parts) ? b.setup.parts : [];
+    var asking = !!(b && b.setup && b.setup.service_faqs === false);
     var open = list.need.length, waiting = list.waiting.length;
     var must = list.need.filter(function (n) { return n.must; });
     // High priority: a step that is a habit, not a one-time item (sending project posts, replying to reviews). It sits under its own
@@ -282,7 +288,7 @@
     // With essentials on the list they come first under their own heading, and the first one is open.
     var split = must.length + waiting > 0;
     function rows(items, offset) {
-      return items.map(function (n, i) { return needRow(n, offset + i === 0 && open > 1, parts, offset + i === 0, acts); });
+      return items.map(function (n, i) { return needRow(n, offset + i === 0 && open > 1, parts, offset + i === 0, acts, asking); });
     }
     function group(title, line) {
       return el('div', { class: 'group' }, [el('h3', null, title), el('p', null, line)]);

@@ -410,7 +410,31 @@
     ]);
   }
 
-  function profileSection(all) {
+  // Coaching for the Google profile, from what this client really does (habits comes from the server; recent is
+  // their new reviews in the last 13 weeks). Someone already doing all three is told to keep going, never told
+  // to start. Someone doing one or two is only asked for the rest. With nothing known, all three are listed.
+  function profileCoaching(habits, recent) {
+    var h = habits && typeof habits === 'object' ? habits : {};
+    var steps = [
+      { on: typeof recent === 'number' && recent >= 3, ask: 'ask every customer for a review' },
+      { on: h.replies === true, ask: 'reply to your reviews' },
+      { on: h.posts === true, ask: 'send project posts regularly' }
+    ];
+    var left = steps.filter(function (s) { return !s.on; }).map(function (s) { return s.ask; });
+    if (!left.length) {
+      return el('div', { class: 'do' }, el('p', null, [
+        el('strong', { class: 'ask' }, 'Keep up the good work!'),
+        'You’re getting new reviews, replying to them and sending project posts regularly. All three show Google that your business is active, which helps your profile show up more often.'
+      ]));
+    }
+    if (left.length === 3) {
+      return todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.');
+    }
+    var line = left.join(' and ');
+    return todo('Want more calls from your Google profile?', line.charAt(0).toUpperCase() + line.slice(1) + '. It shows Google that your business is active, which helps your profile show up more often. You’re already doing the rest, so keep it up.');
+  }
+
+  function profileSection(all, habits, recent) {
     var rows = H.sinceStart(all, 'seen');
     var tiles = [
       { key: 'seen', label: 'Times your profile was seen', col: 'Times seen', unit: 'views', one: 'view' },
@@ -430,7 +454,7 @@
           el('p', null, compareLine(compare(all, t.key), t.unit, t.one))
         ]);
       })),
-      todo('Want more calls from your Google profile?', 'New reviews, replies to your reviews and regular project posts all show Google that your business is active, which helps your profile show up more often.'),
+      profileCoaching(habits, recent),
       table(rows, tiles.map(function (t) { return { key: t.key, label: t.col }; }), 'Google profile activity by month'),
       el('p', { class: 'small-text' }, 'Showing ' + spanOf(rows) + '.')
     ]);
@@ -1003,7 +1027,7 @@
       ]),
       story, retry,
       hasWeb ? websiteSection(web, early, { form: form, pro: d.pro === true, name: name, pageForm: H.https(links.page_request), proPlan: d.pro_plan }) : null,
-      hasGbp ? profileSection(gbp) : null,
+      hasGbp ? profileSection(gbp, d.habits, hasRev ? whole(revInfo.last_13_weeks) : null) : null,
       hasRev ? reviewsSection(rev, revHist, {
         rating: typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null,
         count: typeof count === 'number' && isFinite(count) && count >= 0 ? Math.round(count) : null,
