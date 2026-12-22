@@ -271,7 +271,7 @@
     var parts = b && b.state === 'setup' && b.setup && Array.isArray(b.setup.parts) ? b.setup.parts : [];
     var open = list.need.length, waiting = list.waiting.length;
     var must = list.need.filter(function (n) { return n.must; });
-    // High priority: a step that is a habit, not a one-time item (sending project posts). It sits under its own
+    // High priority: a step that is a habit, not a one-time item (sending project posts, replying to reviews). It sits under its own
     // heading, after anything needed for launch and ahead of the one-time recommendations.
     var top = list.need.filter(function (n) { return n.top && !n.must; });
     var nice = list.need.filter(function (n) { return !n.must && !n.top; });
@@ -292,7 +292,7 @@
       ]),
       split ? group('First, the essentials', 'Start here. These steps help us launch your website and set up the services in your plan.') : null,
       split ? el('ul', { class: 'checks' }, rows(must, 0).concat(list.waiting.map(waitRow))) : null,
-      top.length ? group('High priority', 'The one to keep doing. A little each month adds up.') : null,
+      top.length ? group('High priority', top.length > 1 ? 'The ones to keep doing. A little each month adds up.' : 'The one to keep doing. A little each month adds up.') : null,
       top.length ? el('ul', { class: 'checks' }, rows(top, must.length)) : null,
       (split || top.length) && nice.length ? group('Recommended next steps', 'These aren’t required for launch. Do them once and they keep working for you.') : null,
       // Why the recommended steps are worth doing, said once, right above them. The list mixes two kinds of
@@ -320,7 +320,7 @@
     return el('section', { class: 'hero', 'aria-label': 'Where you stand' }, el('div', { class: 'wrap' }, [
       el('h1', null, (first ? 'Hi ' + first + ', ' : '') + cap(!first, !list ? 'here’s your marketing in one place.' : (list.need.length ? 'you have ' + list.need.length + (list.need.length === 1 ? ' step' : ' steps') + ' left to get the most out of your marketing.' : 'you’re all caught up!'))),
       el('p', { class: 'lede' }, !list ? 'Your next steps, project posts, useful links and guides picked for you.'
-        : (list.need.length ? (list.need.every(function (n) { return n.top; }) ? 'One habit worth building. It helps everything else we do for you.'
+        : (list.need.length ? (list.need.every(function (n) { return n.top; }) ? (list.need.length > 1 ? 'Habits worth building. They help everything else we do for you.' : 'One habit worth building. It helps everything else we do for you.')
                                : (list.need.some(function (n) { return n.top; }) ? 'Things only you can give us. Each one helps everything else we do for you.'
                                : 'One-time basics that only you can give us. Each one helps everything else we do for you.'))
                             : (list.waiting.length ? 'You’ve done your part, and we’re finishing the rest on our side.'

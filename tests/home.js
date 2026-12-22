@@ -98,6 +98,16 @@ const joe = (business) => ({ first_name: 'Joe', business_name: 'Sample Home <b>S
     q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep].concat(sam.need), waiting: [], done: [] }, { posts: { available: true } }), postsData));
     ok(!q.err && groupsOf(q) === 'High priority|Recommended next steps' && cardOf(q).querySelector('ul.checks > li .tag').textContent === 'Start here' && cardOf(q).querySelector('ul.checks > li h3').textContent === 'To do: Send project posts, and make it a monthly routine' && q.d.querySelector('.hero h1').textContent.includes('you have 4 steps left'), 'project posts step: with no essentials it is the place to start');
 
+    // replying to Google reviews: the same kind of step, second in line, linking to their reviews
+    const replyStep = { key: 'reply_reviews', priority: 'high', title: 'Reply to your Google reviews', time: 'About a minute each',
+      why: '10 reviews from the last 12 months are waiting for your reply.\nA reply shows the customer you appreciate them.', how: 'Open your reviews with the link below.',
+      guide: { url: 'https://business.google.com/reviews', label: 'Reply to your reviews on Google' } };
+    q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [replyStep].concat(sam.need), waiting: [], done: [] }), postsData));
+    { const li = cardOf(q).querySelector('ul.checks > li'), link = li.querySelector('a.more');
+      ok(!q.err && groupsOf(q) === 'High priority|Recommended next steps' && li.querySelector('p.now').textContent === '10 reviews from the last 12 months are waiting for your reply.' && link.getAttribute('href') === 'https://business.google.com/reviews' && !li.querySelector('button'), 'reply to reviews step: opens with how many are waiting, links to Google, nothing to tick by hand'); }
+    q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep, replyStep], waiting: [], done: [] }, { posts: { available: true } }), postsData));
+    ok(!q.err && cardOf(q).querySelector('.group p').textContent === 'The ones to keep doing. A little each month adds up.' && q.d.querySelector('.hero .lede').textContent === 'Habits worth building. They help everything else we do for you.', 'two habits on the list: the wording is plural');
+
     // the form is not open for them yet: the step still explains itself
     q = await open('/index.html', '/', '?k=' + code, two(withList({ need: [postsStep], waiting: [], done: [] }), { state: 'not_yet' }));
     ok(!q.err && Array.from(cardOf(q).querySelectorAll('ul.checks .step-body a')).map(a => a.textContent).join('|') === 'How project posts work', 'project posts step: without a form link there is no send button, only the link that explains project posts');

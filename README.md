@@ -167,6 +167,12 @@ page loads (`portal_project_posts_state`), and it clears itself when they send.
 - The wording is the `project_posts` row in `portal_requirements` (`priority = 'high'`). The client cannot
   tick it by hand: only essentials (`priority = 'must'`) can be answered.
 
+**Replying to reviews works the same way.** A client with Google reviews from the last 12 months that have no
+reply gets "Reply to your Google reviews" under **High priority**, opening with how many are waiting and linking
+to their reviews on Google. It is worked out by `portal_review_replies_state` with the same rules as the Results
+page (they pay more than $50 a month and we hold their full review list), so the two always agree. It clears
+itself after the weekly review sync finds the replies. The wording is the `reply_reviews` row.
+
 **`portal_checklists`: one row per client, saying which items apply.** `items` looks like this:
 
     {"done": ["hero_photo", "gbp_access"],      -- keys from the master list: ticked
@@ -419,6 +425,10 @@ client's portal, and a profile with `active = false` is kept but never shown.
 - `"parts": ["faqs"]` is an **FAQ check**, with no prices and no photos: the general questions for every
   client, and for a client on a higher plan every service's drafted questions as well. The client fixes
   answers, leaves questions off, adds their own and sends.
+- `"extra_questions"` (optional) adds questions drafted for this one client, shown ahead of the standard ones:
+  `[{"key": "warranty", "question": "Do you guarantee your work?", "options": [], "hint": ""}]`. Their drafted
+  answers go in `research.common_faqs` with the same key (`"warranty |  | Yes. ..."`). Keys are lower case
+  letters, numbers and `_`, and must not repeat a `standard_faqs` key.
 - On Home, a checklist item whose key is in `parts` shows a button to that page instead of "how to
   send it" (today: `faqs`).
 - When the client sends it, the keys in `parts` move from `need` to `done` in their `portal_checklists`
