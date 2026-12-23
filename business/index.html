@@ -644,7 +644,7 @@ function setup(d){
   META={
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
     logo:{t:'Your logo',src:'Upload a file or use your existing logo'},
-    pricing:{t:'Pricing on your website',src:'Your call. You can change it any time.'},
+    pricing:{t:'Pricing on your website',src:''},
     services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':'Select the services you offer'},
     photos:{t:'Your photos',src:'Optional, and worth it'},
     area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
@@ -1159,8 +1159,8 @@ function bPricing(){
     ['min','Show only my minimum visit fee','One number, so people know the smallest job you take.'],
     ['none','Don’t show pricing on my site','You’d rather talk price with the customer. No problem.']
   ];
-  // Why showing pricing helps, said before they choose. It is still their call: "no pricing" stays one tap.
-  var h='<p class="lead">Some owners want prices on their website and some don’t. Either is fine.</p>'
+  // Why we ask, then why showing pricing helps, said before they choose. "No pricing" stays one tap.
+  var h='<p class="lead">Your answer tells us how to show pricing on your new website, and which prices to ask you for.</p>'
     +'<div class="note why" id="pricing-why" style="margin:0 0 16px"><h3 class="why-h">Why we suggest showing pricing</h3><ul class="bul">'
     +'<li><strong>You get recommended more often.</strong> We see that businesses that display prices tend to get recommended by Google and AI tools more often.</li>'
     +'<li><strong>It doesn’t lock you in.</strong> A “Starting at” price never commits you to a final price.</li>'
@@ -1980,7 +1980,7 @@ function cardHtml(id,idx){
   var m=metaOf(id);
   if(state[id].status!=='ok'){
     return '<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
-      +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
+      +'<h2>'+esc(m.t)+'</h2>'+(m.src?'<p class="src">'+esc(m.src)+'</p>':'')+'</div>'+BODY[id]()+'</section>';
   }
   return '<section class="card done" id="card-'+id+'"><span class="tick">'+TICKG+'</span>'
     +'<div><span class="okw">Approved</span><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
