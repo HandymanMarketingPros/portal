@@ -290,6 +290,8 @@
     function rows(items, offset) {
       return items.map(function (n, i) { return needRow(n, offset + i === 0 && open > 1, parts, offset + i === 0, acts, asking); });
     }
+    // The lines under these headings never say "launch": the same list is shown to a client still in onboarding and to one
+    // whose website has been live for years.
     function group(title, line) {
       return el('div', { class: 'group' }, [el('h3', null, title), el('p', null, line)]);
     }
@@ -301,11 +303,11 @@
           : (waiting ? 'We’re finishing the rest on our side.' : 'Every step on your list is done. Nice work.'))
       ]),
       thanks ? el('p', { class: 'thanks', role: 'status' }, thanks) : null,
-      split ? group('First, the essentials', 'Start here. These steps help us launch your website and set up the services in your plan.') : null,
+      split ? group('First, the essentials', 'Start here. We need these to get your website and the services in your plan up and running.') : null,
       split ? el('ul', { class: 'checks' }, rows(must, 0).concat(list.waiting.map(waitRow))) : null,
       top.length ? group('High priority', top.length > 1 ? 'The ones to keep doing. A little each month adds up.' : 'The one to keep doing. A little each month adds up.') : null,
       top.length ? el('ul', { class: 'checks' }, rows(top, must.length)) : null,
-      (split || top.length) && nice.length ? group('Recommended next steps', 'These aren’t required for launch. Do them once and they keep working for you.') : null,
+      (split || top.length) && nice.length ? group('Recommended next steps', 'Do them once and they keep working for you.') : null,
       // Why the recommended steps are worth doing, said once, right above them. The list mixes two kinds of
       // step: things only the owner has (photos, answers, prices) and things only the owner can open up for us
       // (an account, a customer list), so the words cover both. No promise of a quick win.
