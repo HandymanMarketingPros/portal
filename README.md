@@ -113,6 +113,11 @@ After they send it, the page shows what they approved, read-only, with the porta
 - **The sections, in order:** basics, logo, pricing, what you do, (service by service), photos, where you
   work, what sets you apart, slogan, story, design, a few quick questions, frequently asked questions,
   domain. The order is built by `reorder()` and follows their answers (see pricing below).
+- **Logo:** upload a file, or pick where we should take it from: "Use the one on my current website" (shown when
+  they have a website), "Use the one on my Facebook page" (shown only while their basics hold a Facebook link:
+  facebook.com, fb.com or fb.me; it appears as they type the link and nothing on the page explains it), or "I
+  don't have a logo yet". Sent as `logo_choice`: `Upload here`, `Pull from my current website`,
+  `Pull from my Facebook page` or `I do not have a logo`. Taking the link back out removes the choice.
 - **Their address is never shown on their website unless they tick the box** "This is an office customers
   can visit. Show it on my website." (off to start; sent as `show_address`). The note above it is the one
   from the old onboarding form.

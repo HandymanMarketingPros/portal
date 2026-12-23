@@ -103,7 +103,12 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     ok(fields() === 'f-basics-google|f-basics-facebook|f-basics-instagram' && b().textContent.includes('We couldn’t find these. Can you add them?') && b().querySelectorAll(p.act('bSkip', 'basics')).length === 3, 'the three blanks are fields right in the section, each with a one-tap "I don’t have one": no Edit needed');
     ok(!b().querySelector('[data-act="ok"]') && gate().includes('3 still blank.') && gate().includes('Then you can approve this section.') && b().querySelector(p.act('edit', 'basics')).textContent === 'Edit what we found', 'no Approve button while anything is blank by accident; the section says what is left');
     const fb = p.d.querySelector('#f-basics-facebook');
+    const logoOpts = () => Array.from(p.card('logo').querySelectorAll('.opt')).map(o => o.dataset.v).join('|');
+    ok(logoOpts() === 'site|none', 'logo: no Facebook option while there is no Facebook link: ' + logoOpts());
+    p.type('#f-basics-facebook', 'Sample Home Services');
+    ok(logoOpts() === 'site|none', 'logo: a page name that is not a link does not bring the option up');
     p.type('#f-basics-facebook', 'facebook.com/sample');
+    ok(logoOpts() === 'site|facebook|none' && p.card('logo').querySelector(p.act('logoPick', 'logo', 'facebook')).textContent === 'Use the one on my Facebook page' && !/facebook/i.test(p.card('logo').querySelector('.lead').textContent), 'logo: a Facebook link brings up "Use the one on my Facebook page" as they type, with no explanation added: ' + logoOpts());
     ok(p.d.querySelector('#f-basics-facebook') === fb && gate().includes('2 still blank.') && !b().querySelector('[data-act="ok"]'), 'typing counts a blank off without re-drawing the field being typed in');
     p.click(p.act('bSkip', 'basics', 'google'));
     ok(b().querySelector(p.act('bSkip', 'basics', 'google')).getAttribute('aria-pressed') === 'true' && gate().includes('1 still blank.') && p.d.querySelector('#f-basics-facebook').value === 'facebook.com/sample', '"I don’t have one" settles a blank on purpose, and what they typed elsewhere stays');
@@ -378,15 +383,22 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
       return res(ready());
     } });
     x.click(x.act('priceMode', 'pricing', 'none'));
-    noSocials(x);
+    x.type('#f-basics-facebook', 'https://www.facebook.com/samplehome'); x.click(x.act('bSkip', 'basics', 'google')); x.click(x.act('bSkip', 'basics', 'instagram'));
     ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => x.click(x.act('ok', id)));
     ok(x.card('pricing').textContent.includes('No pricing on your site'), 'no pricing: one tap and approve');
-    x.click(x.act('logoPick', 'logo', 'none')); x.click(x.act('ok', 'logo'));
+    x.click(x.act('logoPick', 'logo', 'facebook')); x.click(x.act('ok', 'logo'));
+    ok(x.done('logo') && x.card('logo').textContent.includes('Using the logo from your Facebook page'), 'logo: taken from their Facebook page');
+    // taking the Facebook link back out takes the choice with it, and the section opens again
+    x.click(x.act('reopen', 'basics')); x.click(x.act('edit', 'basics')); x.type('#f-basics-facebook', ''); x.click(x.act('saveEdit', 'basics'));
+    ok(!x.done('logo') && !x.card('logo').querySelector(x.act('logoPick', 'logo', 'facebook')) && !x.card('logo').querySelector('.opt[aria-checked="true"]') && !x.card('logo').querySelector('[data-act="ok"]'), 'logo: with the Facebook link gone the option goes, and a section approved on it opens again');
+    x.type('#f-basics-facebook', 'fb.com/samplehome'); x.click(x.act('ok', 'basics'));
+    x.click(x.act('logoPick', 'logo', 'facebook')); x.click(x.act('ok', 'logo'));
     x.click(x.act('design', 'design', 'Classic')); x.click(x.act('ok', 'design'));
     skipGaps(x);
     x.click(x.act('ok', 'gaps')); x.click(x.act('ok', 'domain'));
     x.click(x.act('send')); await tick();
     ok(sentX && sentX.answers.pricing_display === 'none' && sentX.answers.show_prices === false && sentX.answers.minimum_fee === '', 'no pricing is sent as no pricing');
+    ok(sentX && sentX.answers.logo_choice === 'Pull from my Facebook page' && sentX.answers.facebook === 'fb.com/samplehome', 'the Facebook logo choice is sent, with the link: ' + (sentX && sentX.answers.logo_choice));
     ok(sentX && sentX.answers.typical_job_value === '' && sentX.answers.typical_job_usd === null && sentX.answers.close_rate_of_10 === null, 'skipping the typical job and jobs-won questions sends blanks, never a made-up number');
     // progress saved before pricing had its own section still loads, and keeps what they had said
     const old = x.saved() || (await (async () => { const z = await open({ respond: () => res(ready()) }); noSocials(z); z.click(z.act('ok', 'basics')); return z.saved(); })());
@@ -735,7 +747,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     answers: { version: 2, business_name: 'Sample Home <b>Services</b>', first_name: 'Joe', last_name: 'Sample', phone: '(815) 555-0106', email: 'joe@example.com',
       services: ['Doors', 'Painting'], service_details: { Doors: { smallest_job: '$150', faqs: [{ question: 'q', answer: 'a' }], photos: 2 }, Painting: { smallest_job: 'Just my visit minimum', faqs: [], photos: 0 } },
       primary_city_state: 'DeKalb, IL', areas: ['Sycamore', 'Genoa'], service_area_sentence: 'Serving DeKalb, Sycamore, Genoa and the surrounding area.',
-      featured: ['Quality work'], slogan: 'Done right', bio: 'I am Joe.\n\nI fix things.', site_design: 'Bold', logo_choice: 'Upload here',
+      featured: ['Quality work'], slogan: 'Done right', bio: 'I am Joe.\n\nI fix things.', site_design: 'Bold', logo_choice: 'Pull from my Facebook page',
       not_provided: ['current_website', 'facebook'],
       minimum_fee: '$95', show_prices: false, wants_more_of: 'Bath remodels', typical_job_value: '$1,250', typical_job_usd: 1250, close_rate_of_10: 3, insured: '$2M', license_number: '',
       questions: [{ question: 'Are you still a certified Andersen installer?', answer: 'Yes' }, { question: 'Other?', answer: '' }],
@@ -748,6 +760,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   ok(p.text().includes('Starting price: $150, 1 question, 2 photos') && p.text().includes('Kept off your site') && p.text().includes('samplehomeservices.net') && p.text().includes('2 files'), 'record shows what they approved');
   ok(p.text().includes('Typical job') && p.text().includes('$1,250') && p.text().includes('3 of every 10 people who contact you'), 'record shows their typical job and how many of 10 hire them');
   { const rows = {}; Array.from(p.d.querySelectorAll('.facts > div')).forEach(r => { rows[r.querySelector('dt').textContent] = r.querySelector('dd').textContent; });
+    ok(rows.Logo === 'From your Facebook page', 'record: says the logo comes from their Facebook page');
     ok(rows.Website === 'None' && rows.Facebook === 'None' && !('Instagram' in rows) && !('Google' in rows), 'record: a basic they told us they don’t have says "None"; one they never answered is left out'); }
   ok(!p.d.querySelector('#app b') && p.text().includes('Sample Home <b>Services</b>'), 'record text is never treated as HTML');
   ok(p.text().includes('Your next steps') && p.text().includes('portal home'), 'not-built part says coming soon');

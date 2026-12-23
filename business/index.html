@@ -870,7 +870,7 @@ function summary(id){
     case 'basics':return s.name+' \u00b7 '+s.phone;
     case 'logo':
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
-      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':'No logo yet. We’ll display your business name in a clean, professional font.');
+      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':s.choice==='facebook'?'Using the logo from your Facebook page':'No logo yet. We’ll display your business name in a clean, professional font.');
     case 'services':return s.on.length+' services';
     case 'pricing':
       var fee=trim(s.minFee)?' \u00b7 Minimum: '+trim(s.minFee):'';
@@ -1104,8 +1104,28 @@ function fileBtn(id,text,kind,label,multiple,cls){
     +'<input type="file" id="'+id+'" accept="'+FILE_TYPES+'"'+(multiple?' multiple':'')+' data-file="'+kind+'"'+(label?' data-label="'+esc(label)+'"':'')+'></label>';
 }
 
+// Where else we can take their logo from. It follows their basics: a current website, and a Facebook page once
+// there is a link to one (the option is simply there or not; nothing on the page explains it).
+function fbLink(){return /(facebook\.com|fb\.com|fb\.me)\/\S/i.test(trim(state.basics.facebook));}
+function logoSources(){
+  var o=[];
+  if(trim(state.basics.site)){o.push('site');}
+  if(fbLink()){o.push('facebook');}
+  return o;
+}
+var logoDrawn='';
+// A choice whose source is gone (they took the website or the Facebook link back out) is no longer a choice,
+// and a section approved on it opens again.
+function logoCheck(){
+  var s=state.logo;
+  if((s.choice==='site'||s.choice==='facebook')&&logoSources().indexOf(s.choice)===-1){
+    s.choice='';
+    if(!filesOf('logo').some(function(f){return f.status==='done';})){s.status='open';}
+  }
+}
 function bLogo(){
   var s=state.logo,mine=filesOf('logo');
+  logoDrawn=logoSources().join();
   if(mine.length){
     var good=mine.filter(function(f){return f.status==='done';}).length;
     return '<p class="lead">Got it! This is the logo we’ll use to design your website.</p>'
@@ -1113,12 +1133,13 @@ function bLogo(){
       +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Approve</button>'
       +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
   }
-  var hasSite=!!trim(state.basics.site);
+  var from=logoSources();
   return '<p class="lead">Your logo helps us choose the colors for your website. The original logo file is ideal. A clear photo of your truck or business card works too.</p>'
     +'<div class="actions" style="margin-top:0">'+fileBtn('f-logo-file','Upload my logo','logo','',true,'primary')+'</div>'
     +'<h3 class="sub">No file handy?</h3>'
     +'<div class="opts" role="radiogroup" aria-label="Other logo options">'
-    +(hasSite?'<button class="opt" role="radio" aria-checked="'+(s.choice==='site')+'" data-act="logoPick" data-id="logo" data-v="site">Use the one on my current website</button>':'')
+    +(from.indexOf('site')>-1?'<button class="opt" role="radio" aria-checked="'+(s.choice==='site')+'" data-act="logoPick" data-id="logo" data-v="site">Use the one on my current website</button>':'')
+    +(from.indexOf('facebook')>-1?'<button class="opt" role="radio" aria-checked="'+(s.choice==='facebook')+'" data-act="logoPick" data-id="logo" data-v="facebook">Use the one on my Facebook page</button>':'')
     +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I don’t have a logo yet</button>'
     +'</div>'
     +(s.choice==='none'?'<p class="hint">No problem. We’ll display your business name in a clean, professional font.</p>':'')
@@ -1628,7 +1649,7 @@ function showRecord(d){
 
   h+=card('Where you work',facts(row('Home base',a.primary_city_state)+row('Towns',(a.areas||[]).join(', '))+row('On your site',a.service_area_sentence)));
 
-  var logo=a.logo_choice==='Upload here'?'You uploaded it':(a.logo_choice==='Pull from my current website'?'From your current website':(a.logo_choice?'None yet':''));
+  var logo=a.logo_choice==='Upload here'?'You uploaded it':(a.logo_choice==='Pull from my current website'?'From your current website':a.logo_choice==='Pull from my Facebook page'?'From your Facebook page':(a.logo_choice?'None yet':''));
   var story=trim(a.bio)?'<h3 class="sub">Your story</h3>'+trim(a.bio).split(/\n\s*\n/).map(function(p){return '<p style="margin-bottom:10px">'+esc(p)+'</p>';}).join(''):'';
   var look=facts(row('Design',a.site_design)+row('Logo',logo)+row('Slogan',a.slogan)+row('Featured',(a.featured||[]).join(', ')));
   h+=card('How your site will look and read',look+story);
@@ -1945,7 +1966,24 @@ function showSent(first,business){
 
 /* ---------- render ---------- */
 
+// One section: open (its number, title and body) or approved (folded up with a check and "Edit").
+function cardHtml(id,idx){
+  var m=metaOf(id);
+  if(state[id].status!=='ok'){
+    return '<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
+      +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
+  }
+  return '<section class="card done" id="card-'+id+'"><span class="tick">'+TICKG+'</span>'
+    +'<div><span class="okw">Approved</span><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
+    +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Edit '+esc(m.t)+'">Edit</button></section>';
+}
+// Re-draws one open section in place, leaving the rest of the page (and whatever is being typed in) alone.
+function refreshCard(id){
+  var el=document.getElementById('card-'+id),idx=ORDER.indexOf(id);
+  if(el&&idx>-1&&state[id].status!=='ok'){el.outerHTML=cardHtml(id,idx);}
+}
 function render(focusSel){
+  logoCheck();
   reorder();
   var n=doneCount(),total=ORDER.length,left=total-n,h='';
   var first=trim(state.basics.first)||trim(D.first_name);
@@ -1998,17 +2036,7 @@ function render(focusSel){
   // Each section in order. One still to approve is open; an approved one folds up right where it is, with a
   // green check, a line on what they approved and "Edit" to open it again. Nothing moves anywhere else.
   h+='<div class="cols"><main class="list">';
-  ORDER.forEach(function(id,idx){
-    var m=metaOf(id);
-    if(state[id].status!=='ok'){
-      h+='<section class="card" id="card-'+id+'"><div class="card-head"><span class="num" aria-hidden="true">'+(idx+1)+'</span>'
-        +'<h2>'+esc(m.t)+'</h2><p class="src">'+esc(m.src)+'</p></div>'+BODY[id]()+'</section>';
-    }else{
-      h+='<section class="card done" id="card-'+id+'"><span class="tick">'+TICKG+'</span>'
-        +'<div><span class="okw">Approved</span><h2>'+esc(m.t)+'</h2><p class="sum">'+esc(summary(id))+'</p></div>'
-        +'<button class="link" data-act="reopen" data-id="'+id+'" aria-label="Edit '+esc(m.t)+'">Edit</button></section>';
-    }
-  });
+  ORDER.forEach(function(id,idx){h+=cardHtml(id,idx);});
   // An existing client's setup page keeps its own team-photo box; a new client's photos are all in "Your photos".
   var team=filesOf('photo','Team');
   if(MODE==='setup'&&!FAQ_ONLY){
@@ -2218,7 +2246,7 @@ function collect(){
     // the basics they told us they don't have (so nobody chases them): current_website, mailing_address,
     // google_profile, facebook, instagram
     not_provided:BASICS.filter(basicSkipped).map(function(x){return x.as;}),
-    logo_choice:hasLogo?'Upload here':(s.logo.choice==='site'?'Pull from my current website':'I do not have a logo'),
+    logo_choice:hasLogo?'Upload here':(s.logo.choice==='site'?'Pull from my current website':s.logo.choice==='facebook'?'Pull from my Facebook page':'I do not have a logo'),
     services:list,
     light_trades_only:trades?!!s.services.light:null,
     service_details:det,
@@ -2521,6 +2549,8 @@ app.addEventListener('input',function(e){
   save();
   // the buttons under the section follow what was typed: "Approve" shows once nothing is blank by accident
   if(GATE[p[0]]){regate(p[0]);}
+  // a website or Facebook link typed (or taken out) shows or hides its logo option straight away
+  if(p[0]==='basics'&&state.logo.status!=='ok'&&logoSources().join()!==logoDrawn){logoCheck();save();refreshCard('logo');}
 });
 
 app.addEventListener('keydown',function(e){
