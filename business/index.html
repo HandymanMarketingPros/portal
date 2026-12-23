@@ -168,6 +168,16 @@ a.btn{text-decoration:none}
 .thumb-wrap{display:grid;gap:4px;align-content:start}
 .pv-link{font-size:14px;font-weight:500;padding:6px 8px;justify-self:start}
 .sub.first{margin-top:0}
+/* what is still blank in a section, said where its Approve button will be */
+.todo{margin-top:20px;padding:12px 16px;border-left:4px solid #265D84;border-radius:0 8px 8px 0;background:#F5F7FA;font-size:15px;color:#012939}
+.todo strong{font-weight:700}
+.gate .todo+.actions{margin-top:12px}
+/* blanks we could not fill in, asked for right in the section (no "Edit" needed) */
+.ask.split{margin-top:22px;border-top:1px solid #E0E4E8}
+.ask .sub{margin:18px 0 12px}
+.ask .fields{gap:22px}
+.ask-f{display:grid;gap:8px}
+.ask-f .note{margin-top:2px}
 
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
 .btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:16px;min-height:48px;padding:10px 24px;border-radius:6px;border:2px solid #265D84;background:#FFFFFF;color:#265D84;cursor:pointer}
@@ -708,7 +718,9 @@ function fresh(){
       street:P.mailing_street||'',city:P.mailing_city||'',st:P.mailing_state||'',zip:P.mailing_zip||'',
       google:P.google_profile||'',facebook:P.facebook||'',instagram:P.instagram||'',yelp:P.yelp||'',
       // their address stays off the website unless they tick the box (it is an office customers can visit)
-      showAddr:false},
+      showAddr:false,
+      // ask: the basics asked for right in the section (blank when it was drawn); skip: the ones they said they don't have
+      ask:[],skip:{}},
     logo:{status:'open',choice:''},
     pricing:{status:'open',mode:'',minFee:''},
     services:{status:'open',on:MODE==='setup'?SERVICES_ALL.slice():SERVICES_ALL.filter(function(n){return FOUND[n]!==undefined;}),added:[],draft:'',light:true},
@@ -716,10 +728,10 @@ function fresh(){
     photos:{status:'open'},
     area:{status:'open',primary:home,editing:!home,err:'',draft:'',cities:cities},
     praise:{status:'open',on:[0,1,2].filter(function(i){return i<PRAISE.length;}),own:[],draft:''},
-    slogan:{status:'open',pick:SLOGANS.length?0:-2,own:''},
+    slogan:{status:'open',pick:SLOGANS.length?0:-3,own:''},
     about:{status:'open',editing:!trim(P.bio),edited:false,text:P.bio||''},
     design:{status:'open',pick:''},
-    gaps:{status:'open',step:0,a:{}},
+    gaps:{status:'open',step:0,a:{},skip:{}},
     common:{status:'open',a:foundCommon()},
     domain:{status:'open',wrong:false,err:'',name:bare(P.domain),registrar:P.domain_registrar||'',fix:'',help:false,wanted:''}
   };
@@ -761,6 +773,10 @@ function restore(){
   s.praise.own=s.praise.own.filter(function(n){return typeof n==='string'&&trim(n);}).slice(0,12);
   if(typeof s.praise.draft!=='string'){s.praise.draft='';}
   if(typeof s.basics.showAddr!=='boolean'){s.basics.showAddr=false;}
+  // Progress saved before blanks were asked for in the section: nothing asked or skipped yet.
+  if(!Array.isArray(s.basics.ask)){s.basics.ask=[];}
+  if(!s.basics.skip||typeof s.basics.skip!=='object'||Array.isArray(s.basics.skip)){s.basics.skip={};}
+  if(!s.gaps.skip||typeof s.gaps.skip!=='object'||Array.isArray(s.gaps.skip)){s.gaps.skip={};}
   s.sent=false;
   state=s;
 }
@@ -788,12 +804,11 @@ function filesOf(kind,label){
   return files.filter(function(f){return f.kind===kind&&(label===undefined||f.label===label);});
 }
 function uploading(){return files.some(function(f){return f.status==='up';});}
-function gapsAnswered(){
-  var g=state.gaps;
-  return GAPS.filter(function(q){
-    return trim(g.a[q.f])||(q.file&&filesOf('insurance').length);
-  }).length;
-}
+// A quick question is settled once it has an answer or they skipped it on purpose.
+function gapHas(q){return !!trim(state.gaps.a[q.f])||!!(q.file&&filesOf('insurance').length);}
+function gapSettled(q){return gapHas(q)||state.gaps.skip[q.f]===true;}
+function gapOpen(){for(var i=0;i<GAPS.length;i++){if(!gapSettled(GAPS[i])){return i;}}return -1;}
+function gapsAnswered(){return GAPS.filter(gapHas).length;}
 function svcList(){
   return allServices().filter(function(n){return state.services.on.indexOf(n)>-1;});
 }
@@ -894,41 +909,125 @@ function addrNote(){
     +'<label class="check" for="f-basics-show"><input type="checkbox" id="f-basics-show" data-check="basics.showAddr"'+(s.showAddr?' checked':'')+'>'
     +'<span>This is an office customers can visit. Show it on my website.</span></label></div>';
 }
+
+/* ---------- when "Approve" shows ---------- */
+
+// A section's big "Approve" button shows only once nothing in it is blank by accident: every blank is either filled in
+// or left blank on purpose with one tap. Until then the section says what is left. The buttons sit in a block of their
+// own (GATE[id] builds it), so typing can change them without re-drawing the field being typed in.
+var GATE={},gateShown={};
+function approveBtn(id,more){
+  return '<div class="actions"><button class="btn primary" data-act="ok" data-id="'+id+'">Approve</button>'+(more||'')+'</div>';
+}
+function todo(strong,text){return '<p class="todo"><strong>'+strong+'</strong> '+text+'</p>';}
+function gate(id){
+  gateShown[id]=GATE[id]();
+  return '<div class="gate" data-gate="'+id+'" aria-live="polite">'+gateShown[id]+'</div>';
+}
+function regate(id){
+  var el=app.querySelector('[data-gate="'+id+'"]');
+  if(!el||!GATE[id]){return;}
+  var h=GATE[id]();
+  if(h!==gateShown[id]){gateShown[id]=h;el.innerHTML=h;}
+}
+
+// The basics, in the order they are shown. `f` is the fields behind each one. One with `skip` can be left blank on
+// purpose with that button; one without is needed to build their site. `as` is its name in `not_provided`.
+var BASICS=[
+  {k:'name',t:'Name',f:['name']},
+  {k:'owner',t:'Owner',f:['first','last']},
+  {k:'phone',t:'Phone',f:['phone']},
+  {k:'email',t:'Email',f:['email']},
+  {k:'site',t:'Website',f:['site'],skip:'I don’t have a website',as:'current_website'},
+  {k:'addr',t:'Address',f:['street','city','st','zip'],skip:'Skip for now',as:'mailing_address'},
+  {k:'google',t:'Google',f:['google'],skip:'I don’t have one, or I’m not sure',as:'google_profile'},
+  {k:'facebook',t:'Facebook',f:['facebook'],skip:'I don’t have one',as:'facebook'},
+  {k:'instagram',t:'Instagram',f:['instagram'],skip:'I don’t have one',as:'instagram'}
+];
+var BFIELD={
+  name:['Business name',' autocomplete="organization"'],
+  first:['Your first name',' autocomplete="given-name"'],
+  last:['Last name',' autocomplete="family-name"'],
+  phone:['Phone shown on your site',' inputmode="tel" autocomplete="tel"'],
+  email:['Email',' inputmode="email" autocomplete="email"'],
+  site:['Current website, if you have one',' inputmode="url"'],
+  street:['Mailing address',' autocomplete="street-address"'],
+  city:['City',' autocomplete="address-level2"'],
+  st:['State or province',' autocomplete="address-level1"'],
+  zip:['ZIP or postal code',' autocomplete="postal-code"'],
+  google:['Google Business Profile link, if you have it',' inputmode="url"'],
+  facebook:['Facebook page',' inputmode="url"'],
+  instagram:['Instagram',' inputmode="url"']
+};
+function okEmail(v){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(v));}
+function bInp(f){return inp('f-basics-'+f,BFIELD[f][0],'basics.'+f,state.basics[f]||'',BFIELD[f][1]);}
+function bInputs(b){
+  if(b.k==='owner'){return '<div class="two">'+bInp('first')+bInp('last')+'</div>';}
+  if(b.k==='addr'){return bInp('street')+'<div class="two">'+bInp('city')+bInp('st')+'</div>'+bInp('zip');}
+  return bInp(b.f[0]);
+}
+function basicFilled(b){
+  var s=state.basics;
+  if(b.k==='email'){return okEmail(s.email);}
+  return b.f.every(function(f){return !!trim(s[f]);});
+}
+function basicSkipped(b){var k=state.basics.skip;return !!b.skip&&!!k&&k[b.k]===true&&!basicFilled(b);}
+// The basics asked for in the section: every one that is blank, and any they have started filling in since
+// (it stays a field until they approve, so it does not jump away while they type).
+function basicsAsk(){
+  var s=state.basics;
+  if(!Array.isArray(s.ask)){s.ask=[];}
+  if(!s.skip||typeof s.skip!=='object'){s.skip={};}
+  BASICS.forEach(function(b){if(!basicFilled(b)&&s.ask.indexOf(b.k)===-1){s.ask.push(b.k);}});
+  return BASICS.filter(function(b){return s.ask.indexOf(b.k)>-1;});
+}
+// The ones still blank by accident: not filled in, and not skipped on purpose.
+function basicsOpen(){return basicsAsk().filter(function(b){return !basicFilled(b)&&!basicSkipped(b);});}
+// Once they approve or save an edit, what they filled in joins the facts above; only the blanks stay asked.
+function basicsSettle(){
+  var s=state.basics;
+  s.ask=basicsAsk().filter(function(b){return !basicFilled(b);}).map(function(b){return b.k;});
+  BASICS.forEach(function(b){if(basicFilled(b)){delete s.skip[b.k];}});
+}
+GATE.basics=function(){
+  var open=basicsOpen(),n=open.length;
+  if(!n){return approveBtn('basics','<button class="btn" data-act="edit" data-id="basics">Edit</button>');}
+  var skippable=open.some(function(b){return !!b.skip;});
+  return todo(n+' still blank.','Fill '+(n===1?'it':'each one')+' in above'
+      +(skippable?', or tap the button under it if you don’t have one':'')+'. Then you can approve this section.')
+    +'<div class="actions"><button class="btn slim" data-act="edit" data-id="basics">Edit what we found</button></div>';
+};
 function bBasics(){
   var s=state.basics;
   if(s.editing){
     return '<div class="fields">'
-      +inp('f-basics-name','Business name','basics.name',s.name,' autocomplete="organization"')
-      +'<div class="two">'+inp('f-basics-first','Your first name','basics.first',s.first,' autocomplete="given-name"')
-      +inp('f-basics-last','Last name','basics.last',s.last,' autocomplete="family-name"')+'</div>'
-      +inp('f-basics-phone','Phone shown on your site','basics.phone',s.phone,' inputmode="tel" autocomplete="tel"')
-      +inp('f-basics-email','Email','basics.email',s.email,' inputmode="email" autocomplete="email"')
-      +inp('f-basics-site','Current website, if you have one','basics.site',s.site,' inputmode="url"')
-      +inp('f-basics-street','Mailing address','basics.street',s.street,' autocomplete="street-address"')
-      +'<div class="two">'+inp('f-basics-city','City','basics.city',s.city,' autocomplete="address-level2"')
-      +inp('f-basics-st','State or province','basics.st',s.st,' autocomplete="address-level1"')+'</div>'
-      +inp('f-basics-zip','ZIP or postal code','basics.zip',s.zip,' autocomplete="postal-code"')
-      +addrNote()
-      +inp('f-basics-google','Google Business Profile link, if you have it','basics.google',s.google,' inputmode="url"')
-      +inp('f-basics-facebook','Facebook page','basics.facebook',s.facebook,' inputmode="url"')
-      +inp('f-basics-instagram','Instagram','basics.instagram',s.instagram,' inputmode="url"')
+      +BASICS.map(function(b){return bInputs(b)+(b.k==='addr'?addrNote():'');}).join('')
       +'</div>'
       +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
       +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="basics">Save changes</button></div>'
       +'<p class="hint">Saving takes you back to review this section before you approve it.</p>';
   }
-  var owner=trim(s.first+' '+s.last);
+  var ask=basicsAsk(),have=BASICS.filter(function(b){return ask.indexOf(b)===-1;});
   var addr=[trim(s.street),[trim(s.city),trim(s.st)].filter(Boolean).join(', '),trim(s.zip)].filter(Boolean).join(', ');
-  // Every field shows here, filled in or not, so "Edit" never turns up a field this view did not have.
-  function row(k,v){return '<div><dt>'+k+'</dt>'+(trim(v)?'<dd>'+esc(v)+'</dd>':'<dd class="none">Not added</dd>')+'</div>';}
-  return '<dl class="facts">'
-    +row('Name',s.name)+row('Owner',owner)+row('Phone',s.phone)+row('Email',s.email)
-    +row('Website',s.site)+row('Address',addr)
-    +row('Google',bare(s.google))+row('Facebook',bare(s.facebook))+row('Instagram',bare(s.instagram))
-    +'</dl>'
-    +addrNote()
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="basics">Approve</button>'
-    +'<button class="btn" data-act="edit" data-id="basics">Edit</button></div>';
+  var val={name:s.name,owner:trim(s.first+' '+s.last),phone:s.phone,email:s.email,site:s.site,addr:addr,
+           google:bare(s.google),facebook:bare(s.facebook),instagram:bare(s.instagram)};
+  var asksAddr=ask.some(function(b){return b.k==='addr';});
+  // What we have is shown as facts to confirm. What we don't have is a field right here, never a "Not added" line
+  // behind an Edit button, with one tap to say they don't have it.
+  var h=(have.length?'<dl class="facts">'+have.map(function(b){
+      return '<div><dt>'+b.t+'</dt><dd>'+esc(val[b.k])+'</dd></div>';
+    }).join('')+'</dl>':'')
+    +(asksAddr?'':addrNote());
+  if(ask.length){
+    h+='<div class="ask'+(have.length?' split':'')+'"><h3 class="sub">'
+      +(ask.length===1?'We couldn’t find this one. Can you add it?':'We couldn’t find these. Can you add them?')+'</h3>'
+      +'<div class="fields">'+ask.map(function(b){
+        return '<div class="ask-f">'+bInputs(b)+(b.k==='addr'?addrNote():'')
+          +(b.skip?'<div class="chips"><button class="chip" aria-pressed="'+basicSkipped(b)+'" data-act="bSkip" data-id="basics" data-v="'+b.k+'">'+b.skip+'</button></div>':'')
+          +'</div>';
+      }).join('')+'</div></div>';
+  }
+  return h+(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')+gate('basics');
 }
 
 function fileTiles(list){
@@ -993,8 +1092,11 @@ function bPhotos(){
   h+='<h3 class="sub'+(list.length?'':' first')+'">Everything else</h3><div class="pboxes">'
     +photoBox('f-photos-other','Other photos of your work','Good work that doesn’t fit one service','',otherPhotos(),list)
     +photoBox('f-photos-team','You and your team','People hire people. You by your work truck is ideal.','Team',filesOf('photo','Team'),list)+'</div>';
-  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="photos"'+(uploading()?' disabled':'')+'>Approve</button></div>'
-    +'<p class="hint">No photos handy? Approve this section and email them to us later.</p>';
+  // With photos in, they approve. With none, the way on is a plain button that says so, not a big "Approve".
+  var some=uploading()||all.some(function(f){return f.status==='done';});
+  h+=some?'<div class="actions"><button class="btn primary" data-act="ok" data-id="photos"'+(uploading()?' disabled':'')+'>Approve</button></div>'
+         :'<div class="actions"><button class="btn slim" data-act="later" data-id="photos">I’ll send photos later</button></div>'
+          +'<p class="hint">No photos handy? That’s fine. Email them to us when you have them.</p>';
   return h;
 }
 function fileBtn(id,text,kind,label,multiple,cls){
@@ -1045,10 +1147,17 @@ function bPricing(){
       +'<input class="inp" id="f-pricing-min" data-bind="pricing.minFee" value="'+esc(typed)+'" placeholder="$" inputmode="decimal"></label>'
       +(s.mode==='each'?'<p class="hint" style="margin-top:8px">You’ll add a starting price for each service a little further down.</p>':'');
   }
-  h+='<div class="actions"><button class="btn primary" data-act="ok" data-id="pricing"'+(s.mode?'':' disabled')+'>Approve</button></div>'
-    +(s.mode?'':'<p class="hint">Pick one to continue.</p>');
-  return h;
+  return h+gate('pricing');
 }
+// Pricing is ready once they have chosen how to show it and, unless it stays off the site, said their minimum
+// ("No minimum" is an answer).
+function pricingReady(){var s=state.pricing;return !!s.mode&&(s.mode==='none'||!!trim(s.minFee));}
+GATE.pricing=function(){
+  if(pricingReady()){return approveBtn('pricing');}
+  return state.pricing.mode
+    ?todo('One more thing.','Pick your minimum charge for a visit above, or tap “No minimum”. Then you can approve this section.')
+    :'<p class="hint">Pick one to continue.</p>';
+};
 
 // Where we found a service, in their words ("From your Yelp listing"), or that they added it themselves.
 function svcSource(n){
@@ -1080,7 +1189,7 @@ function bServices(){
     +'<button class="btn slim" data-act="svcAdd" data-id="services" style="align-self:end">Add</button></div>'
     +(trades?'<div class="note"><span>If you offer electrical or plumbing services, make sure the services you select reflect the work you’re qualified and licensed to do. We’ll list them as light electrical and light plumbing unless you tell us otherwise.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+s.light+'" data-act="light" data-id="services">Minor jobs only</button></div></div>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="services"'+(s.on.length?'':' disabled')+'>Approve</button></div>';
+    +(s.on.length?approveBtn('services'):'<p class="hint">Tap at least one service to continue.</p>');
 }
 
 // One answer per standard question: the quick answer they tapped, plus anything they typed.
@@ -1105,12 +1214,21 @@ function commonList(){
       +(x.found?'<p class="cq-found">We found this on your website or listings. Correct it if it isn’t accurate.</p>':'')+'</div>';
   }).join('')+'</div>';
 }
+function commonBlank(){return COMMON.length-commonAnswers().length;}
 function bCommon(){
   return '<p class="lead">These are the questions customers ask before booking a job. We’ll build the FAQ page on your website from your answers, and they help whoever answers your phone.</p>'
     +commonList()
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="common">Approve</button></div>'
-    +'<p class="hint">Not sure about one? Leave it blank and move on.</p>';
+    +gate('common');
 }
+// Blank questions are theirs to leave blank, but on purpose: one tap says so, and only then does "Approve" show.
+GATE.common=function(){
+  var n=commonBlank();
+  if(n&&!state.common.skipRest){
+    return todo(n+' of '+COMMON.length+' still blank.','Each answer is one less thing a customer has to call and ask. Answer what you can above.')
+      +'<div class="actions"><button class="btn slim" data-act="cqSkip" data-id="common">'+(n===1?'Leave that one blank':'Leave those '+n+' blank')+'</button></div>';
+  }
+  return approveBtn('common')+(n?'<p class="hint">'+n+' left blank on purpose. You can still answer '+(n===1?'it':'them')+' above.</p>':'');
+};
 // One drafted question: the answer to edit, a clear word on whether it is going on their site, and the way to change that.
 function faqItem(f,id,attrs,act,v){
   return '<div class="faq'+(f.on?'':' off')+'"><div class="faq-q"><strong>'+esc(f.q)+'</strong>'
@@ -1268,7 +1386,9 @@ function bPraise(){
     +'<div class="row" style="margin-top:12px"><label class="lbl" for="f-praise-draft" style="flex:1 1 220px">Add your own'
     +'<input class="inp" id="f-praise-draft" data-bind="praise.draft" value="'+esc(s.draft)+'" placeholder="Same-day callbacks, lifetime workmanship warranty…"></label>'
     +'<button class="btn slim" data-act="praiseAdd" data-id="praise" style="align-self:end">Add</button></div>'
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="praise">Approve</button></div>';
+    +(featured().length?approveBtn('praise')
+      :'<div class="actions"><button class="btn slim" data-act="later" data-id="praise">Skip this for now</button></div>'
+       +'<p class="hint">'+(PRAISE.length?'Pick at least one above, or add your own, and you can approve this section.':'Add at least one above and you can approve this section.')+'</p>');
 }
 
 function bSlogan(){
@@ -1280,8 +1400,12 @@ function bSlogan(){
   return '<div class="opts" role="radiogroup" aria-label="Slogan options">'+opts+'</div>'
     +'<label class="lbl" for="f-slogan-own" style="margin-top:12px">Or write your own'
     +'<input class="inp" id="f-slogan-own" data-bind="slogan.own" value="'+esc(s.own)+'" placeholder="Your slogan"></label>'
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="slogan">Approve</button></div>';
+    +gate('slogan');
 }
+// With no slogan found, nothing is picked for them (pick is -3): they type one, or tap "No slogan for now".
+GATE.slogan=function(){
+  return state.slogan.pick===-3?'<p class="hint">Type your slogan above, or tap “No slogan for now”, to continue.</p>':approveBtn('slogan');
+};
 
 function bAbout(){
   var s=state.about;
@@ -1320,8 +1444,7 @@ function bDesign(){
   return '<p class="lead">Each one is a starting point. We adjust it once your first draft is ready.</p>'
     +'<div class="thumbs" role="radiogroup" aria-label="Site designs">'+thumbs+'</div>'
     +(said?'<div class="note"><span><strong>Design notes from our call:</strong> '+esc(said)+'</span><span>We’ll work these into your design.</span></div>':'')
-    +'<div class="actions"><button class="btn primary" data-act="ok" data-id="design"'+(s.pick?'':' disabled')+'>Approve</button></div>'
-    +(s.pick?'':'<p class="hint">Pick a design to continue.</p>');
+    +(s.pick?approveBtn('design'):'<p class="hint">Pick a design to continue.</p>');
 }
 
 function bGaps(){
@@ -1345,14 +1468,21 @@ function bGaps(){
       +(mine.length?fileTiles(mine):'')
       +'<div>'+fileBtn('f-gaps-coi',mine.length?'Add another photo':'Add a photo','insurance','',false)+'</div></div>';
   }
-  var last=i===GAPS.length-1;
-  h+='<div class="actions">'
-    +(last?'<button class="btn primary" data-act="ok" data-id="gaps">Approve</button>':'<button class="btn primary" data-act="gapNext" data-id="gaps">Next</button>')
-    +(i>0?'<button class="btn" data-act="gapBack" data-id="gaps">Back</button>':'')
-    +'</div>'
-    +'<p class="hint">Not sure? Leave it blank and move on. We can sort it out later.</p>';
-  return h;
+  return h+gate('gaps');
 }
+// A question with an answer moves on with "Next". A blank one moves on with "Skip this question", so a blank is
+// always on purpose. "Approve" shows on the last question once every question is answered or skipped.
+GATE.gaps=function(){
+  var g=state.gaps,i=g.step,q=GAPS[i],last=i===GAPS.length-1,has=gapHas(q),skipped=!has&&g.skip[q.f]===true;
+  var h='<div class="actions">';
+  if(!has&&!skipped){h+='<button class="btn" data-act="gapSkip" data-id="gaps">Skip this question</button>';}
+  else if(!last){h+='<button class="btn primary" data-act="gapNext" data-id="gaps">Next</button>';}
+  else if(gapOpen()===-1){h+='<button class="btn primary" data-act="ok" data-id="gaps">Approve</button>';}
+  else{h+='<button class="btn primary" data-act="gapMissed" data-id="gaps">Go to the question you missed</button>';}
+  h+=(i>0?'<button class="btn" data-act="gapBack" data-id="gaps">Back</button>':'')+'</div>';
+  return h+'<p class="hint">'+(skipped?'You skipped this one. You can still answer it above.'
+    :(has?'':'Not sure? Skip it and we can sort it out later.'))+'</p>';
+};
 
 // The domain is where new clients worry most ("do I do that? do you?"). The answer is said plainly, in green:
 // they don't have to do anything right now, and we handle the technical part.
@@ -1475,10 +1605,14 @@ function showRecord(d){
     +'. We’ll use them to build your website. Need to change something? Email '+mail()+'.</p></section><main class="list narrow">';
 
   var addr=[a.mailing_street,[a.mailing_city,a.mailing_state].filter(Boolean).join(', '),a.mailing_zip].filter(Boolean).join(', ');
+  // a basic they told us they don't have says so, instead of just being missing
+  var np=Array.isArray(a.not_provided)?a.not_provided:[];
+  function orNone(key,v){return trim(String(v||''))||(np.indexOf(key)>-1?'None':'');}
   h+=card('Basics',facts(row('Name',a.business_name)+row('Owner',trim((a.first_name||'')+' '+(a.last_name||'')))+row('Phone',a.phone)
-    +row('Email',a.email)+row('Website',a.current_website)+row('Address',addr)
+    +row('Email',a.email)+row('Website',orNone('current_website',a.current_website))+row('Address',addr)
     +(addr?row('On your site',a.show_address===true?'Your address is shown':'Your address is not shown'):'')
-    +row('Google',bare(a.google_profile||''))+row('Facebook',bare(a.facebook||''))+row('Instagram',bare(a.instagram||''))));
+    +row('Google',orNone('google_profile',bare(a.google_profile||'')))+row('Facebook',orNone('facebook',bare(a.facebook||'')))
+    +row('Instagram',orNone('instagram',bare(a.instagram||'')))));
 
   var det=a.service_details||{};
   h+=card('What you do',list((a.services||[]).map(function(n){
@@ -1829,7 +1963,7 @@ function render(focusSel){
         +'<p>Set a starting price for each service'+(PRO?', review the answers we drafted':'')+' and add photos for any service that doesn’t have them yet.</p>'
       :D.researched
       ?'<h1>'+(first?esc(first)+', we':'We')+'’ve filled in what we can for you.</h1>'
-        +'<p>We’ve filled in what we could from your website, reviews and our call with you. Review each section, fix anything that isn’t right and approve it. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>'
+        +'<p>We’ve filled in what we could from your website, reviews and our call with you. Review each section, fill in anything we couldn’t find, fix anything that isn’t right and approve it. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>'
       :'<h1>'+(first?esc(first)+', let':'Let')+'’s get your site started.</h1>'
         +'<p>Go through each section and approve it when it looks right. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>')
     +(foundPhotos&&MODE!=='setup'
@@ -1948,13 +2082,15 @@ function nextOpenAfter(id){
 function confirmCard(id){
   var s=state[id];
   if(id==='basics'){
-    var okEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(s.email));
-    if(!trim(s.name)||!trim(s.phone)||!okEmail){
+    if(!trim(s.name)||!trim(s.phone)||!okEmail(s.email)){
       s.editing=true;
       s.err='Add your business name, a phone number and a working email to keep going.';
       save();render();goTo('card-basics');return;
     }
     s.err='';
+    // nothing blank by accident: each one is filled in, or they said they don't have it
+    if(basicsOpen().length){save();render();goTo('card-basics');return;}
+    basicsSettle();
   }
   if(id==='logo'){
     var good=filesOf('logo').filter(function(f){return f.status==='done';}).length;
@@ -1963,9 +2099,11 @@ function confirmCard(id){
   if(id==='design'&&!s.pick){return;}
   if(id==='services'&&!s.on.length){return;}
   if(id==='pricing'){
-    if(!s.mode){return;}
+    if(!pricingReady()){return;}
     if(s.mode==='none'){s.minFee='';}
   }
+  if(id==='gaps'&&gapOpen()>-1){s.step=gapOpen();save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;}
+  if(id==='common'&&commonBlank()&&!s.skipRest){return;}
   if(id==='photos'&&uploading()){return;}
   if(id==='details'){
     var names=svcList();
@@ -1982,7 +2120,10 @@ function confirmCard(id){
     if(!trim(s.primary)){s.editing=true;s.err='Tell us the city you’re based in.';save();render('#f-area-primary');return;}
     s.err='';s.draft='';
   }
-  if(id==='slogan'&&s.pick===-1&&!trim(s.own)){s.pick=SLOGANS.length?0:-2;}
+  if(id==='slogan'){
+    if(s.pick===-1&&!trim(s.own)){s.pick=SLOGANS.length?0:-3;}
+    if(s.pick===-3){save();render();return;}
+  }
   if(id==='about'&&!trim(s.text)){s.editing=true;save();render('#f-about-text');return;}
   if(id==='domain'){
     if(!domainName()&&!s.help){
@@ -2072,6 +2213,9 @@ function collect(){
     // false unless they ticked "This is an office customers can visit": the address then stays off the website
     show_address:b.showAddr===true,
     google_profile:trim(b.google),facebook:trim(b.facebook),instagram:trim(b.instagram),yelp:trim(b.yelp),
+    // the basics they told us they don't have (so nobody chases them): current_website, mailing_address,
+    // google_profile, facebook, instagram
+    not_provided:BASICS.filter(basicSkipped).map(function(x){return x.as;}),
     logo_choice:hasLogo?'Upload here':(s.logo.choice==='site'?'Pull from my current website':'I do not have a logo'),
     services:list,
     light_trades_only:trades?!!s.services.light:null,
@@ -2166,14 +2310,24 @@ app.addEventListener('click',function(e){
     case 'toPhotos':goTo('card-photos');return;
     case 'reopen':
       s.status='open';save();render('#card-'+id+' .btn, #card-'+id+' .inp');goTo('card-'+id);return;
+    case 'later':confirmCard(id);return;
+    case 'bSkip':
+      // "I don't have one": the blank is on purpose. Tapping it again takes that back.
+      var bb=BASICS.filter(function(x){return x.k===v&&x.skip;})[0];
+      if(!bb){return;}
+      if(basicSkipped(bb)){delete s.skip[v];}
+      else{bb.f.forEach(function(x){s[x]='';});s.skip[v]=true;}
+      break;
+    case 'cqSkip':s.skipRest=true;sel='#card-common [data-act="ok"]';break;
     case 'saveEdit':
       // Saving an edit shows the section again, with what they changed, ready to approve.
       if(id==='basics'){
-        if(!trim(s.name)||!trim(s.phone)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trim(s.email))){
+        if(!trim(s.name)||!trim(s.phone)||!okEmail(s.email)){
           s.err='Add your business name, a phone number and a working email to keep going.';
           save();render();goTo('card-basics');return;
         }
         s.err='';
+        basicsSettle();
       }
       if(id==='about'&&!trim(s.text)){return;}
       s.editing=false;save();render('#card-'+id+' [data-act="ok"]');goTo('card-'+id);return;
@@ -2269,6 +2423,13 @@ app.addEventListener('click',function(e){
       s.a[f]=(s.a[f]===v)?'':v;
       break;
     case 'gapNext':if(s.step<GAPS.length-1){s.step++;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
+    case 'gapSkip':
+      // a blank question is skipped on purpose; on the last one that is what lets "Approve" show
+      s.skip[GAPS[s.step].f]=true;
+      if(s.step<GAPS.length-1){s.step++;save();render('#card-gaps .chip, #card-gaps .inp');}
+      else{save();render('#card-gaps [data-act="ok"], #card-gaps [data-act="gapMissed"]');}
+      goTo('card-gaps');return;
+    case 'gapMissed':if(gapOpen()>-1){s.step=gapOpen();}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
     case 'gapBack':if(s.step>0){s.step--;}save();render('#card-gaps .chip, #card-gaps .inp');goTo('card-gaps');return;
     case 'domWrong':s.wrong=true;sel='#f-domain-fix';break;
     case 'domBack':s.wrong=false;s.help=false;s.err='';break;
@@ -2295,6 +2456,7 @@ app.addEventListener('input',function(e){
         if(note&&note.parentNode){note.parentNode.removeChild(note);}
       }
       save();
+      regate('common');
     }
     return;
   }
@@ -2324,9 +2486,11 @@ app.addEventListener('input',function(e){
   }
   if(t.dataset.gap){
     state.gaps.a[t.dataset.gap]=t.value;
+    delete state.gaps.skip[t.dataset.gap];
     var chips=app.querySelectorAll('#card-gaps [data-act="gapSet"]');
     for(var j=0;j<chips.length;j++){chips[j].setAttribute('aria-pressed','false');}
     save();
+    regate('gaps');
     return;
   }
   var bind=t.dataset.bind;
@@ -2339,11 +2503,22 @@ app.addEventListener('input',function(e){
     for(var m=0;m<mins.length;m++){mins[m].setAttribute('aria-pressed','false');}
   }
   if(bind==='slogan.own'){
-    s.pick=trim(t.value)?-1:(SLOGANS.length?0:-2);
+    s.pick=trim(t.value)?-1:(SLOGANS.length?0:-3);
     var opts=app.querySelectorAll('[data-act="slogan"]');
     for(var i=0;i<opts.length;i++){opts[i].setAttribute('aria-checked',String(String(s.pick)===opts[i].dataset.v));}
   }
+  if(p[0]==='basics'){
+    // typing in a basic they had skipped means they have it after all
+    var grp=BASICS.filter(function(x){return x.f.indexOf(p[1])>-1;})[0];
+    if(grp&&s.skip&&s.skip[grp.k]){
+      delete s.skip[grp.k];
+      var sk=app.querySelector('[data-act="bSkip"][data-v="'+grp.k+'"]');
+      if(sk){sk.setAttribute('aria-pressed','false');}
+    }
+  }
   save();
+  // the buttons under the section follow what was typed: "Approve" shows once nothing is blank by accident
+  if(GATE[p[0]]){regate(p[0]);}
 });
 
 app.addEventListener('keydown',function(e){

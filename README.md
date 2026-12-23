@@ -83,6 +83,26 @@ After they send it, the page shows what they approved, read-only, with the porta
   up where it is, with a green check, a line on what they approved and "Edit" to open it again. Nothing
   moves to another part of the page. Where a section has fields to edit (the basics, their story), "Edit"
   opens them and "Save changes" goes back to the review, ready to approve.
+- **"Approve" only shows once nothing is blank by accident.** We want every answer we can get, so a blank
+  is never approved by default: it is filled in, or left blank on purpose with one tap. Until then the
+  section says what is left where the button will be. Each section's buttons are built by `GATE.<section>`
+  and re-drawn as they type (`regate`), without touching the field being typed in.
+  - **Basics:** what we have is shown as facts. Every basic we don't have is a field right in the section
+    (no "Edit" needed, and nothing says "Not added"), each with its own button: "I don't have a website",
+    "I don't have one", "Skip for now" (mailing address). Their name and phone have no such button. The list
+    is `BASICS`. What they said they don't have is sent as `not_provided` (any of `current_website`,
+    `mailing_address`, `google_profile`, `facebook`, `instagram`), so nobody chases them for it.
+  - **Pricing:** needs how to show prices and, unless prices stay off the site, their minimum ("No minimum"
+    is an answer).
+  - **A few quick questions:** a question with an answer moves on with "Next"; a blank one moves on with
+    "Skip this question". "Approve" shows on the last question once each is answered or skipped.
+  - **Frequently asked questions:** while any are blank it says how many, with "Leave those N blank".
+    Tapping that is what brings "Approve" up.
+  - **Slogan:** when we found none, nothing is picked for them: they type one or tap "No slogan for now".
+  - **Photos / What sets you apart:** with nothing in them, the way on is a plain button ("I'll send photos
+    later", "Skip this for now") in place of "Approve".
+  - **Logo, services, design:** no "Approve" until something is chosen.
+  - Starting prices for each service are the one exception: a service can be finished without a price.
 - **The sections, in order:** basics, logo, pricing, what you do, (service by service), photos, where you
   work, what sets you apart, slogan, story, design, a few quick questions, frequently asked questions,
   domain. The order is built by `reorder()` and follows their answers (see pricing below).

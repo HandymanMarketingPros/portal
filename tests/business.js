@@ -73,6 +73,11 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   return p;
 }
 
+// The sample business has no Google, Facebook or Instagram link on file: say so, which is what lets basics be approved.
+const noSocials = q => ['google', 'facebook', 'instagram'].forEach(k => q.click(q.act('bSkip', 'basics', k)));
+// Skip every quick question that is still blank, one tap each, until "Approve" shows.
+const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('gapSkip', 'gaps')) && n++ < 40) q.click(q.act('gapSkip', 'gaps')); };
+
 (async () => {
   // A client on a higher plan gets every section, including the questions drafted for each service.
   const readyPro = () => Object.assign(ready(), { pro: true });
@@ -91,7 +96,25 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.text().includes('0 of 13 approved') && /About \d+ min left/.test(p.text()), 'tape shows progress and time left');
   ok(!p.d.querySelector('#app img:not(.shot)') && p.text().includes('Sample Home <img src=x onerror=alert(1)> Services'), 'business name is shown as text, never as HTML');
   ok(p.card('basics').textContent.includes('(815) 555-0106') && p.card('basics').textContent.includes('oldsamplesite.com') && p.card('basics').textContent.includes('327 Greenwood North, DeKalb, IL, 60115'), 'basics shown as facts, not form fields');
-  ok(!p.card('basics').querySelector('input:not([type="checkbox"])') && p.card('basics').querySelectorAll('dd.none').length === 3, 'no fields until Edit, and the blank ones are shown as "Not added" so Edit holds no surprises');
+  /* basics: what we have is shown as facts; what we don't have is asked for right there, and "Approve" waits for it */
+  { const b = () => p.card('basics'), gate = () => b().querySelector('.gate').textContent;
+    const fields = () => Array.from(b().querySelectorAll('input:not([type="checkbox"])')).map(i => i.id).join('|');
+    ok(Array.from(b().querySelectorAll('.facts dt')).map(t => t.textContent).join('|') === 'Name|Owner|Phone|Email|Website|Address' && !b().querySelector('dd.none') && !b().textContent.includes('Not added'), 'basics: what we have is shown as facts, and nothing says "Not added"');
+    ok(fields() === 'f-basics-google|f-basics-facebook|f-basics-instagram' && b().textContent.includes('We couldn’t find these. Can you add them?') && b().querySelectorAll(p.act('bSkip', 'basics')).length === 3, 'the three blanks are fields right in the section, each with a one-tap "I don’t have one": no Edit needed');
+    ok(!b().querySelector('[data-act="ok"]') && gate().includes('3 still blank.') && gate().includes('Then you can approve this section.') && b().querySelector(p.act('edit', 'basics')).textContent === 'Edit what we found', 'no Approve button while anything is blank by accident; the section says what is left');
+    const fb = p.d.querySelector('#f-basics-facebook');
+    p.type('#f-basics-facebook', 'facebook.com/sample');
+    ok(p.d.querySelector('#f-basics-facebook') === fb && gate().includes('2 still blank.') && !b().querySelector('[data-act="ok"]'), 'typing counts a blank off without re-drawing the field being typed in');
+    p.click(p.act('bSkip', 'basics', 'google'));
+    ok(b().querySelector(p.act('bSkip', 'basics', 'google')).getAttribute('aria-pressed') === 'true' && gate().includes('1 still blank.') && p.d.querySelector('#f-basics-facebook').value === 'facebook.com/sample', '"I don’t have one" settles a blank on purpose, and what they typed elsewhere stays');
+    p.click(p.act('bSkip', 'basics', 'instagram'));
+    ok(b().querySelector('[data-act="ok"]') && b().querySelector('[data-act="ok"]').textContent === 'Approve' && !b().querySelector('.todo'), 'Approve shows once every blank is filled in or skipped on purpose');
+    p.type('#f-basics-google', 'g.page/sample');
+    ok(b().querySelector(p.act('bSkip', 'basics', 'google')).getAttribute('aria-pressed') === 'false' && b().querySelector('[data-act="ok"]'), 'typing in one they had skipped takes the skip back');
+    p.type('#f-basics-google', '');
+    ok(!b().querySelector('[data-act="ok"]') && gate().includes('1 still blank.'), 'emptying a field takes Approve away again');
+    p.click(p.act('bSkip', 'basics', 'google'));
+    ok(b().querySelector('[data-act="ok"]') && p.saved().basics.skip.google === true && p.saved().basics.skip.instagram === true, 'what they skipped is saved with their progress'); }
   ok(p.card('basics').textContent.includes('Your address will not be displayed on your website unless it’s an office address.') && p.d.querySelector('#f-basics-show') && !p.d.querySelector('#f-basics-show').checked, 'address: the note is always there, and showing it is an unticked opt-in');
   ok(Array.from(p.d.querySelectorAll('main.list [data-act="ok"]')).every(b => b.textContent === 'Approve') && !/Looks right|Fix it|Sounds like me|Feature these|Use this one/.test(p.text()), 'every section is approved with the same button');
   ok(p.d.querySelector('[data-act="send"]').disabled, 'send is locked until everything is approved');
@@ -127,9 +150,12 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   /* pricing: asked near the top, with "no pricing" one tap away */
   { const ids = Array.from(p.d.querySelectorAll('main.list > .card')).map(c => c.id);
     ok(ids.indexOf('card-pricing') === 2 && ids.indexOf('card-pricing') < ids.indexOf('card-services'), 'pricing comes before the services: ' + ids.join(',')); }
-  ok(p.card('pricing').querySelector('[data-act="ok"]').disabled && Array.from(p.card('pricing').querySelectorAll('.opt')).map(o => o.dataset.v).join('|') === 'each|min|none' && p.card('pricing').textContent.includes('Don’t show pricing on my site') && !p.card('pricing').querySelector('#f-pricing-min'), 'pricing: three choices, nothing picked for them');
+  ok(!p.card('pricing').querySelector('[data-act="ok"]') && Array.from(p.card('pricing').querySelectorAll('.opt')).map(o => o.dataset.v).join('|') === 'each|min|none' && p.card('pricing').textContent.includes('Don’t show pricing on my site') && !p.card('pricing').querySelector('#f-pricing-min'), 'pricing: three choices, nothing picked for them');
   p.click(p.act('priceMode', 'pricing', 'each'));
   ok(p.card('pricing').querySelector('#f-pricing-min') && p.card('pricing').textContent.includes('What’s your minimum charge for a visit?'), 'the minimum fee is asked here, before any service prices');
+  ok(!p.card('pricing').querySelector('[data-act="ok"]') && p.card('pricing').textContent.includes('Pick your minimum charge for a visit above, or tap “No minimum”.'), 'pricing: no Approve until the minimum is answered ("No minimum" is an answer)');
+  p.type('#f-pricing-min', '$80');
+  ok(p.card('pricing').querySelector('[data-act="ok"]'), 'typing a minimum brings Approve up without re-drawing');
   p.click(p.act('minSet', 'pricing', '$95'));
   p.click(p.act('ok', 'pricing'));
   ok(p.done('pricing') && p.card('pricing').textContent.includes('A starting price for each service · Minimum: $95'), 'pricing approved: ' + p.card('pricing').querySelector('.sum').textContent);
@@ -227,7 +253,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('ok', 'about'));
 
   /* design */
-  ok(p.card('design').querySelectorAll('.thumb').length === 5 && p.card('design').querySelector('[data-act="ok"]').disabled, 'five designs, none chosen yet');
+  ok(p.card('design').querySelectorAll('.thumb').length === 5 && !p.card('design').querySelector('[data-act="ok"]'), 'five designs, none chosen yet, so nothing to approve');
   ok(p.card('design').querySelectorAll('.thumb-wrap > a.pv-link[target="_blank"][rel="noopener noreferrer"]').length === 5 && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').getAttribute('href') === 'https://titoshomeandtech.com/' && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').textContent.startsWith('Preview a live Fresh site') && !p.card('design').querySelector('.examples') && p.card('design').querySelector('.thumb[data-v="Fresh"] .pv-fresh .img'), 'the link to a live example sits right under each design');
   ok(p.card('design').textContent.includes('Design notes from our call:') && p.card('design').textContent.includes('We’ll work these into your design.'), 'design notes from the call, and what we do with them');
   ok(p.card('design').querySelector('.pv .nm').textContent.includes('Sample Home'), 'previews carry the business name');
@@ -241,7 +267,9 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* a few quick questions */
   ok(p.card('gaps').querySelector('h2').textContent === 'A few quick questions' && p.card('gaps').textContent.includes('Question 1 of 11') && !p.card('gaps').textContent.includes('minimum for a visit'), 'nine standing questions plus the two we could not answer; pricing is no longer in here');
+  ok(!p.card('gaps').querySelector(p.act('gapNext', 'gaps')) && p.card('gaps').querySelector(p.act('gapSkip', 'gaps')).textContent === 'Skip this question' && !p.card('gaps').querySelector('.btn.primary'), 'a blank question has no big button: the way past it is "Skip this question"');
   p.type('#f-gaps-moreOf', 'Bath remodels');
+  ok(p.card('gaps').querySelector(p.act('gapNext', 'gaps')) && !p.card('gaps').querySelector(p.act('gapSkip', 'gaps')), 'once it has an answer the button is "Next"');
   p.click(p.act('gapNext', 'gaps'));
   /* the two numbers that turn leads into dollars: a typical job, and how many of 10 inquiries hire them */
   ok(p.card('gaps').textContent.includes('Question 2 of 11') && p.card('gaps').textContent.includes('About how much does a typical job bring in?') && p.card('gaps').textContent.includes('never goes on your website') && p.d.querySelector('#f-gaps-jobValue').getAttribute('inputmode') === 'decimal' && !p.card('gaps').querySelector('.chip'), 'asks what a typical job brings in, says why and that it stays off their website');
@@ -254,7 +282,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('gapSet', 'gaps', '$2M'));
   p.click(p.act('gapNext', 'gaps'));
   ok(p.card('gaps').textContent.includes('every number if you hold more than one'), 'license question makes room for more than one');
-  p.click(p.act('gapNext', 'gaps'));
+  p.click(p.act('gapSkip', 'gaps'));
   ok(p.card('gaps').textContent.includes('What software or CRM do you use') && p.card('gaps').textContent.includes('we can connect your website to it') && Array.from(p.card('gaps').querySelectorAll('.chip')).map(c => c.textContent).join('|') === 'Jobber|Housecall Pro|Markate|Workiz|QuickBooks|Nothing yet', 'asks which software or CRM they use, and says why');
   p.click(p.act('gapSet', 'gaps', 'Markate'));
   p.click(p.act('gapNext', 'gaps'));
@@ -265,15 +293,19 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('gapSet', 'gaps', 'None right now'));
   p.click(p.act('gapNext', 'gaps'));
   ok(p.card('gaps').textContent.includes('anything personal you’d like customers to know') && p.card('gaps').textContent.includes('Only what you’re comfortable sharing'), 'asks about the personal side, with no pressure');
-  p.click(p.act('gapNext', 'gaps'));
+  p.click(p.act('gapSkip', 'gaps'));
   ok(p.card('gaps').textContent.includes('Are you still a certified Andersen installer?'), 'business-specific question');
   p.type('#f-gaps-q0', 'Yes');
   p.click(p.act('gapBack', 'gaps'));
+  ok(p.card('gaps').textContent.includes('You skipped this one.') && p.card('gaps').querySelector(p.act('gapNext', 'gaps')), 'going back to a skipped question says so, and lets them answer it after all');
   p.click(p.act('gapNext', 'gaps'));
   ok(p.d.querySelector('#f-gaps-q0').value === 'Yes', 'answers survive going back and forth');
   p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('Question 11 of 11') && !p.card('gaps').querySelector('[data-act="ok"]') && p.card('gaps').querySelector(p.act('gapSkip', 'gaps')), 'the last question, still blank: no Approve yet');
+  p.click(p.act('gapSkip', 'gaps'));
+  ok(p.card('gaps').querySelector('[data-act="ok"]').textContent === 'Approve', 'Approve shows once every question is answered or skipped on purpose');
   p.click(p.act('ok', 'gaps'));
-  ok(p.card('gaps').textContent.includes('8 of 11 answered'), 'the questions can be approved with blanks: ' + p.card('gaps').querySelector('.sum').textContent);
+  ok(p.card('gaps').textContent.includes('8 of 11 answered'), 'the questions can be approved with some skipped: ' + p.card('gaps').querySelector('.sum').textContent);
 
   /* domain */
   ok(p.card('domain').textContent.includes('samplehomeservices.net') && p.card('domain').textContent.includes('GoDaddy'), 'domain shown as a fact');
@@ -288,6 +320,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   const a = posted ? posted.answers : {};
   ok(posted && posted.action === 'submit' && a.version === 2, 'answers sent');
   ok(a.email === 'joe@example.com' && a.phone === '(815) 555-0106' && a.current_website === 'oldsamplesite.com' && a.mailing_zip === '60115' && a.show_address === true, 'basics, with their choice to show the office address');
+  ok(a.facebook === 'facebook.com/sample' && a.google_profile === '' && a.instagram === '' && JSON.stringify(a.not_provided) === JSON.stringify(['google_profile', 'instagram']), 'what they filled in is sent, and so is what they told us they don’t have: ' + JSON.stringify(a.not_provided));
   ok(a.logo_choice === 'Pull from my current website', 'logo');
   ok(JSON.stringify(a.services) === JSON.stringify(['Doors', 'Drywall', 'Painting']) && a.light_trades_only === null && JSON.stringify(a.services_added) === '[]', 'services: ' + JSON.stringify(a.services));
   ok(a.service_details.Doors.smallest_job === '$150' && a.service_details.Drywall.smallest_job === '$200' && a.service_details.Painting.smallest_job === '$250' && a.service_details.Doors.found === '2 reviews' && a.service_details.Drywall.found === '', 'starting price per service, and where each service was found');
@@ -327,10 +360,11 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(!q.card('details') && q.card('pricing').querySelector('#f-pricing-min'), 'minimum only: just the one number');
     q.type('#f-pricing-min', '$120');
     ok(!q.card('pricing').querySelector('.chip[aria-pressed="true"]'), 'typing an amount clears the quick picks');
+    noSocials(q);
     ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => q.click(q.act('ok', id)));
     q.click(q.act('logoPick', 'logo', 'none')); q.click(q.act('ok', 'logo'));
     q.click(q.act('design', 'design', 'Classic')); q.click(q.act('ok', 'design'));
-    for (let i = 0; i < 10; i++) q.click(q.act('gapNext', 'gaps'));
+    skipGaps(q);
     q.click(q.act('ok', 'gaps')); q.click(q.act('ok', 'domain'));
     ok(q.text().includes('12 of 12 approved') && !q.d.querySelector('[data-act="send"]').disabled, 'twelve sections, all approved: ' + ids());
     q.click(q.act('send')); await tick();
@@ -344,24 +378,96 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       return res(ready());
     } });
     x.click(x.act('priceMode', 'pricing', 'none'));
+    noSocials(x);
     ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => x.click(x.act('ok', id)));
     ok(x.card('pricing').textContent.includes('No pricing on your site'), 'no pricing: one tap and approve');
     x.click(x.act('logoPick', 'logo', 'none')); x.click(x.act('ok', 'logo'));
     x.click(x.act('design', 'design', 'Classic')); x.click(x.act('ok', 'design'));
-    for (let i = 0; i < 10; i++) x.click(x.act('gapNext', 'gaps'));
+    skipGaps(x);
     x.click(x.act('ok', 'gaps')); x.click(x.act('ok', 'domain'));
     x.click(x.act('send')); await tick();
     ok(sentX && sentX.answers.pricing_display === 'none' && sentX.answers.show_prices === false && sentX.answers.minimum_fee === '', 'no pricing is sent as no pricing');
     ok(sentX && sentX.answers.typical_job_value === '' && sentX.answers.typical_job_usd === null && sentX.answers.close_rate_of_10 === null, 'skipping the typical job and jobs-won questions sends blanks, never a made-up number');
     // progress saved before pricing had its own section still loads, and keeps what they had said
-    const old = x.saved() || (await (async () => { const z = await open({ respond: () => res(ready()) }); z.click(z.act('ok', 'basics')); return z.saved(); })());
-    delete old.pricing; delete old.photos; delete old.services.added; delete old.praise.own; delete old.basics.showAddr; old.gaps.hidePrices = true; old.gaps.a.minFee = '$75'; old.t = 5;
+    const old = x.saved() || (await (async () => { const z = await open({ respond: () => res(ready()) }); noSocials(z); z.click(z.act('ok', 'basics')); return z.saved(); })());
+    delete old.pricing; delete old.photos; delete old.services.added; delete old.praise.own; delete old.basics.showAddr; delete old.basics.ask; delete old.basics.skip; delete old.gaps.skip; old.gaps.hidePrices = true; old.gaps.a.minFee = '$75'; old.t = 5;
     const y = await open({ respond: () => res(ready()), storage: { [KEY]: JSON.stringify(old) } });
     ok(!y.err && y.done('basics') && y.card('pricing') && !y.done('pricing') && y.card('pricing').querySelector('.opt[aria-checked="true"]').dataset.v === 'none' && y.card('photos') && !y.d.querySelector('#f-basics-show'), 'progress saved before these sections existed still loads, with "keep prices off my site" carried over' + (y.err ? ' ' + (y.err.stack || y.err) : ''));
   }
 
+  /* a business we found little about: blanks are asked for where they are, and nothing blank is approved by default */
+  {
+    const thin = () => { const r = ready(); r.files = [];
+      Object.assign(r.prefill, { phone: '', last_name: '', current_website: '', mailing_street: '', mailing_zip: '', bio: '' });
+      r.found = { services: [{ name: 'Painting', evidence: 'our call with you' }] }; return r; };
+    let sentT = null;
+    const t = await open({ respond: (u, o) => {
+      if (o && o.method === 'POST') { const b = JSON.parse(o.body); if (b.action === 'submit') sentT = b; return res({ ok: true }); }
+      return res(thin());
+    } });
+    const b = () => t.card('basics');
+    const fields = () => Array.from(b().querySelectorAll('input:not([type="checkbox"])')).map(i => i.id.replace('f-basics-', '')).join('|');
+    ok(!t.err && Array.from(b().querySelectorAll('.facts dt')).map(x => x.textContent).join('|') === 'Name|Email' && fields() === 'first|last|phone|site|street|city|st|zip|google|facebook|instagram', 'every blank basic is a field in the section, in order: ' + fields() + (t.err ? ' ' + (t.err.stack || t.err) : ''));
+    ok(t.d.querySelector('#f-basics-first').value === 'Joe' && t.d.querySelector('#f-basics-city').value === 'DeKalb', 'a half-known one (a first name, a city) arrives with what we have');
+    ok(Array.from(b().querySelectorAll(t.act('bSkip', 'basics'))).map(x => x.dataset.v).join('|') === 'site|addr|google|facebook|instagram' && b().querySelector('.gate').textContent.includes('7 still blank.'), 'their name and phone cannot be skipped; the rest can, one tap each');
+    ok(b().querySelectorAll('#f-basics-show').length === 1 && b().querySelector('.ask-f #f-basics-show') && b().querySelector('.ask-f').parentNode.textContent.includes('welcome gift'), 'the address note sits with the address fields, once');
+    ['site', 'addr', 'google', 'facebook', 'instagram'].forEach(k => t.click(t.act('bSkip', 'basics', k)));
+    ok(!b().querySelector('[data-act="ok"]') && b().querySelector('.gate').textContent.includes('2 still blank.') && !b().querySelector('.gate').textContent.includes('tap the button') && t.d.querySelector('#f-basics-city').value === '', 'with only must-haves left, it says to fill them in; skipping the address clears what was half there');
+    t.type('#f-basics-last', 'Sample'); t.type('#f-basics-phone', '815-555-0106');
+    ok(b().querySelector('[data-act="ok"]'), 'filling in the must-haves brings Approve up');
+    t.click(t.act('ok', 'basics'));
+    ok(t.done('basics'), 'basics approved');
+    t.click(t.act('reopen', 'basics'));
+    ok(Array.from(b().querySelectorAll('.facts dt')).map(x => x.textContent).join('|') === 'Name|Owner|Phone|Email' && fields() === 'site|street|city|st|zip|google|facebook|instagram' && b().querySelectorAll('.chip[aria-pressed="true"]').length === 5 && b().querySelector('[data-act="ok"]'), 'reopened: what they filled in has joined the facts, and what they skipped is still there to change their mind on');
+    t.click(t.act('ok', 'basics'));
+    // photos, what sets you apart and the slogan have nothing in them, so none shows a big Approve
+    ok(!t.card('photos').querySelector('[data-act="ok"]') && t.card('photos').querySelector(t.act('later', 'photos')).textContent === 'I’ll send photos later' && !t.card('photos').querySelector('.btn.primary'), 'photos, none yet: the way on is "I’ll send photos later", not a big Approve');
+    t.click(t.act('later', 'photos'));
+    ok(t.done('photos') && t.card('photos').textContent.includes('None yet. You can send them later.'), 'and that folds the section up like any other');
+    ok(!t.card('praise').querySelector('[data-act="ok"]') && t.card('praise').querySelector(t.act('later', 'praise')).textContent === 'Skip this for now', 'what sets you apart, empty: no Approve');
+    t.type('#f-praise-draft', 'Same-day callbacks'); t.click(t.act('praiseAdd', 'praise'));
+    ok(t.card('praise').querySelector('[data-act="ok"]') && !t.card('praise').querySelector(t.act('later', 'praise')), 'adding one brings Approve up');
+    t.click(t.act('ok', 'praise'));
+    ok(!t.card('slogan').querySelector('[data-act="ok"]') && !t.card('slogan').querySelector('.opt[aria-checked="true"]') && t.card('slogan').textContent.includes('Type your slogan above, or tap “No slogan for now”'), 'slogan, none found: nothing is picked for them and there is no Approve');
+    t.type('#f-slogan-own', 'Done right');
+    ok(t.card('slogan').querySelector('[data-act="ok"]'), 'typing a slogan brings Approve up');
+    t.type('#f-slogan-own', '');
+    ok(!t.card('slogan').querySelector('[data-act="ok"]'), 'and clearing it takes Approve away');
+    t.click(t.act('slogan', 'slogan', '-2'));
+    ok(t.card('slogan').querySelector('[data-act="ok"]'), '"No slogan for now" is an answer');
+    t.click(t.act('ok', 'slogan'));
+    ok(t.card('services').querySelector('[data-act="ok"]').textContent === 'Approve', 'a section with what it needs still shows Approve');
+    t.click(t.act('svc', 'services', 'Painting'));
+    ok(!t.card('services').querySelector('[data-act="ok"]') && t.card('services').textContent.includes('Tap at least one service to continue.'), 'services, none picked: no Approve');
+    t.click(t.act('svc', 'services', 'Painting'));
+    // finish and send: what they said they don't have goes along
+    t.click(t.act('priceMode', 'pricing', 'none'));
+    ['pricing', 'services', 'area'].forEach(id => t.click(t.act('ok', id)));
+    t.click(t.act('logoPick', 'logo', 'none')); t.click(t.act('ok', 'logo'));
+    t.type('#f-about-text', 'I fix things.'); t.click(t.act('saveEdit', 'about')); t.click(t.act('ok', 'about'));
+    t.click(t.act('design', 'design', 'Classic')); t.click(t.act('ok', 'design'));
+    skipGaps(t); t.click(t.act('ok', 'gaps')); t.click(t.act('ok', 'domain'));
+    ok(!t.d.querySelector('[data-act="send"]').disabled, 'everything settled: send unlocks: ' + t.d.getElementById('send').textContent.slice(0, 60));
+    t.click(t.act('send')); await tick();
+    const n = sentT && sentT.answers;
+    ok(n && JSON.stringify(n.not_provided) === JSON.stringify(['current_website', 'mailing_address', 'google_profile', 'facebook', 'instagram']) && n.last_name === 'Sample' && n.mailing_city === '' && n.slogan === '' && JSON.stringify(n.featured) === JSON.stringify(['Same-day callbacks']), 'sent: what they don’t have, by name: ' + JSON.stringify(n && n.not_provided));
+  }
+  /* progress saved before blanks had to be settled: the quick questions point at the first one never answered */
+  {
+    const z = await open({ respond: () => res(ready()) });
+    z.type('#f-gaps-moreOf', 'Decks'); z.click(z.act('gapNext', 'gaps'));
+    const old = z.saved(); old.gaps.step = 10; delete old.gaps.skip; delete old.basics.ask; delete old.basics.skip; old.t = Date.now() + 1000;
+    const y = await open({ respond: () => res(ready()), storage: { [KEY]: JSON.stringify(old) } });
+    ok(!y.err && y.card('gaps').textContent.includes('Question 11 of 11') && !y.card('gaps').querySelector('[data-act="ok"]'), 'old progress on the last question: no Approve while earlier ones are blank' + (y.err ? ' ' + (y.err.stack || y.err) : ''));
+    y.click(y.act('gapSkip', 'gaps'));
+    ok(y.card('gaps').querySelector(y.act('gapMissed', 'gaps')).textContent === 'Go to the question you missed' && !y.card('gaps').querySelector('[data-act="ok"]'), 'it offers the way to the one they missed');
+    y.click(y.act('gapMissed', 'gaps'));
+    ok(y.card('gaps').textContent.includes('Question 2 of 11'), 'and takes them to the first blank one');
+    ok(y.card('basics').querySelectorAll(y.act('bSkip', 'basics')).length === 3 && !y.card('basics').querySelector('[data-act="ok"]'), 'the basics in old progress ask for their blanks too');
+  }
+
   /* progress comes back, a failed send keeps everything */
-  const st = JSON.stringify(Object.assign({}, (await (async () => { const q = await open({ respond: () => res(ready()) }); q.click(q.act('ok', 'basics')); q.click(q.act('design', 'design', 'Sleek')); return q.saved(); })())));
+  const st = JSON.stringify(Object.assign({}, (await (async () => { const q = await open({ respond: () => res(ready()) }); noSocials(q); q.click(q.act('ok', 'basics')); q.click(q.act('design', 'design', 'Sleek')); return q.saved(); })())));
   p = await open({ respond: (u, o) => (o && o.method === 'POST') ? Promise.reject(new Error('offline')) : res(ready()), storage: { [KEY]: st } });
   ok(p.done('basics') && p.text().includes('1 of 12 approved') && p.card('design').querySelector('.thumb[aria-checked="true"]').dataset.v === 'Sleek', 'saved progress restored');
   p = await open({ respond: () => res(ready()), storage: { [KEY]: '{"v":2,"basics":"junk"}' } });
@@ -544,13 +650,19 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     const ids = Array.from(q.d.querySelectorAll('main.list > .card')).map(c => c.id);
     const c = () => q.card('common');
     ok(!q.err && ids.indexOf('card-common') === ids.indexOf('card-gaps') + 1 && q.text().includes('0 of 13 approved') && c().querySelector('h2').textContent === 'Frequently asked questions' && c().textContent.includes('We’ll build the FAQ page on your website from your answers') && c().querySelectorAll('.cq').length === 3 && !c().querySelector('.cq b'), 'the general questions get their own section, called what it is: frequently asked questions' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(!c().querySelector('[data-act="ok"]') && c().querySelector('.gate').textContent.includes('3 of 3 still blank.') && c().querySelector(q.act('cqSkip', 'common')).textContent === 'Leave those 3 blank', 'with questions still blank there is no Approve: leaving them blank is a choice they make');
     q.click(q.act('cq', 'common', '0:1'));
     q.type('#f-cq-0', 'Same day for leaks');
-    q.type('#f-cq-1', 'Mon to Fri, 8 to 5');
+    { const box = q.d.querySelector('#f-cq-1');
+      q.type('#f-cq-1', 'Mon to Fri, 8 to 5');
+      ok(q.d.querySelector('#f-cq-1') === box && c().querySelector('.gate').textContent.includes('1 of 3 still blank.'), 'the count follows their typing without re-drawing the answer box'); }
     q.click(q.act('cq', 'common', '2:0')); q.click(q.act('cq', 'common', '2:0'));
     ok(c().querySelector(q.act('cq', 'common', '0:1')).getAttribute('aria-pressed') === 'true' && c().querySelector('#f-cq-0').value === 'Same day for leaks' && c().querySelector(q.act('cq', 'common', '2:0')).getAttribute('aria-pressed') === 'false', 'a quick answer can be tapped, added to, and untapped');
+    ok(!c().querySelector('[data-act="ok"]') && c().querySelector(q.act('cqSkip', 'common')).textContent === 'Leave that one blank', 'one still blank: still no Approve');
+    q.click(q.act('cqSkip', 'common'));
+    ok(c().querySelector('[data-act="ok"]').textContent === 'Approve' && c().textContent.includes('1 left blank on purpose.'), 'saying the blank is on purpose brings Approve up');
     q.click(q.act('ok', 'common'));
-    ok(q.done('common') && q.card('common').textContent.includes('2 of 3 answered'), 'the card can be signed off with blanks: ' + q.card('common').querySelector('.sum').textContent);
+    ok(q.done('common') && q.card('common').textContent.includes('2 of 3 answered'), 'the card can be signed off with a blank left on purpose: ' + q.card('common').querySelector('.sum').textContent);
     const st = q.saved();
     ok(st.common.a.lead_time.pick === 'About a week' && st.common.a.hours.text === 'Mon to Fri, 8 to 5', 'common answers are kept with the rest of their progress');
     // answers we found on their website arrive filled in, marked, and become theirs once changed
@@ -591,7 +703,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
 
   /* progress is also kept in our database, so they can switch devices */
   {
-    const base = await (async () => { const z = await open({ respond: () => res(ready()) }); z.click(z.act('ok', 'basics')); return z.saved(); })();
+    const base = await (async () => { const z = await open({ respond: () => res(ready()) }); noSocials(z); z.click(z.act('ok', 'basics')); return z.saved(); })();
     ok(base && base.t > 0, 'saved progress carries the time it was saved');
     const ours = Object.assign(JSON.parse(JSON.stringify(base)), { t: 5000 });
     let q = await open({ respond: () => res(Object.assign(ready(), { draft: ours })) });
@@ -606,7 +718,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(!q.err && !q.done('basics') && q.text().includes('0 of 12 approved'), 'saved progress that does not fit the page is ignored');
     const sent = [];
     q = await open({ respond: (u, o) => { if (o && o.method === 'POST') { sent.push(JSON.parse(o.body)); return res({ ok: true }); } return res(ready()); } });
-    q.click(q.act('ok', 'basics')); await tick(200);
+    noSocials(q); q.click(q.act('ok', 'basics')); await tick(200);
     ok(sent.length === 0, 'progress is not sent on every tap');
     await tick(1600);
     ok(sent.length === 1 && sent[0].action === 'save_draft' && sent[0].draft.basics.status === 'ok' && sent[0].draft.t > 0 && sent[0].draft.v === 2, 'a moment after they stop, progress goes to our database');
@@ -624,6 +736,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       services: ['Doors', 'Painting'], service_details: { Doors: { smallest_job: '$150', faqs: [{ question: 'q', answer: 'a' }], photos: 2 }, Painting: { smallest_job: 'Just my visit minimum', faqs: [], photos: 0 } },
       primary_city_state: 'DeKalb, IL', areas: ['Sycamore', 'Genoa'], service_area_sentence: 'Serving DeKalb, Sycamore, Genoa and the surrounding area.',
       featured: ['Quality work'], slogan: 'Done right', bio: 'I am Joe.\n\nI fix things.', site_design: 'Bold', logo_choice: 'Upload here',
+      not_provided: ['current_website', 'facebook'],
       minimum_fee: '$95', show_prices: false, wants_more_of: 'Bath remodels', typical_job_value: '$1,250', typical_job_usd: 1250, close_rate_of_10: 3, insured: '$2M', license_number: '',
       questions: [{ question: 'Are you still a certified Andersen installer?', answer: 'Yes' }, { question: 'Other?', answer: '' }],
       domain_status: 'I have already purchased a domain.', domain: 'samplehomeservices.net', domain_registrar: 'GoDaddy' },
@@ -634,6 +747,8 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.text().includes('These are the business details you approved on Dec 1') && !p.d.querySelector('#app input, #app textarea, #app button'), 'the record is read-only');
   ok(p.text().includes('Starting price: $150, 1 question, 2 photos') && p.text().includes('Kept off your site') && p.text().includes('samplehomeservices.net') && p.text().includes('2 files'), 'record shows what they approved');
   ok(p.text().includes('Typical job') && p.text().includes('$1,250') && p.text().includes('3 of every 10 people who contact you'), 'record shows their typical job and how many of 10 hire them');
+  { const rows = {}; Array.from(p.d.querySelectorAll('.facts > div')).forEach(r => { rows[r.querySelector('dt').textContent] = r.querySelector('dd').textContent; });
+    ok(rows.Website === 'None' && rows.Facebook === 'None' && !('Instagram' in rows) && !('Google' in rows), 'record: a basic they told us they don’t have says "None"; one they never answered is left out'); }
   ok(!p.d.querySelector('#app b') && p.text().includes('Sample Home <b>Services</b>'), 'record text is never treated as HTML');
   ok(p.text().includes('Your next steps') && p.text().includes('portal home'), 'not-built part says coming soon');
   p = await open({ respond: () => res({ state: 'none', first_name: 'Sam', business_name: 'Sample Handyman Solutions' }) });
