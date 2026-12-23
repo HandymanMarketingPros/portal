@@ -121,6 +121,9 @@ After they send it, the page shows what they approved, read-only, with the porta
 - **Their address is never shown on their website unless they tick the box** "This is an office customers
   can visit. Show it on my website." (off to start; sent as `show_address`). The note above it is the one
   from the old onboarding form.
+- **Pricing opens with why we suggest showing it** ("Why we suggest showing pricing": businesses that display
+  prices tend to get recommended by Google and AI tools more often; a "Starting at" price never commits them
+  to a final price; customers know what to expect). It is still their call, and "no pricing" is one tap.
 - **Pricing comes near the top**, because it decides what is asked later: a starting price for each service
   (`pricing_display: "each"`), their minimum visit fee only (`"minimum"`), or no pricing on the site
   (`"none"`, and `show_prices: false`). The minimum visit fee is asked there too (`minimum_fee`).
