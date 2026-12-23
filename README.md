@@ -173,6 +173,14 @@ to their reviews on Google. It is worked out by `portal_review_replies_state` wi
 page (they pay more than $50 a month and we hold their full review list), so the two always agree. It clears
 itself after the weekly review sync finds the replies. The wording is the `reply_reviews` row.
 
+**So does pricing.** A client with a service that has no pricing gets "Add pricing for each service", opening with
+how many are missing ("9 of your 13 services have no pricing yet. Your business shows which ones."). It is worked
+out by `portal_pricing_state` from the same list and prices as the Pricing column on Your business
+(`portal_service_names` and `portal_service_prices`), so the two always agree, and it is ticked once every
+service has pricing. Typing `pricing` into a client's `need` list does nothing now. Nothing is asked until we have
+looked at their services (`client_service_notes`), or of a client who told us in onboarding not to show a price for
+each service. To switch it off for one client, put `pricing` in their `done` list. The wording is the `pricing` row.
+
 **`portal_checklists`: one row per client, saying which items apply.** `items` looks like this:
 
     {"done": ["hero_photo", "gbp_access"],      -- keys from the master list: ticked
@@ -211,7 +219,7 @@ under "Then, make it even better".
 | `google_ads` Google Ads account | $399 or more a month, the page-request rule | "Yes, I do" asks for their Customer ID, with a diagram of where to find it, so we can request access from our manager account; "No, I don't" means we create one |
 
 - A client who chose "only my minimum" or "no pricing" in onboarding (`answers.pricing_display`) is never
-  shown the `pricing` item, even when it is in their `need` list (`portal_checklist` leaves it out).
+  shown the `pricing` item (`portal_pricing_state` says nothing for them).
 - **New clients** get their essentials by themselves the moment they send their sign-off (`portal_steps` works
   them out from their plan). **Existing clients** get one only when the team adds its key to the `need` list
   in their `portal_checklists` row, because we do not record who already gave Ads or domain access.
