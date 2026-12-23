@@ -331,20 +331,20 @@ input[type=file]{font-size:16px;max-width:100%}
 /* what we have for each service, at a glance: a line about it, then a box per thing, ticked when we have it */
 .tk{flex:none;width:22px;height:22px;border:2px solid #8A959E;border-radius:4px;background:#FFFFFF;display:grid;place-items:center}
 .tk.on{background:#0A5C45;border-color:#0A5C45}
-.p-sum{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 16px;padding:0;font-size:14px}
-.p-sum li{background:#F5F7FA;border-radius:6px;padding:5px 8px 5px 12px}
-.p-rows.have .p-row{grid-template-columns:minmax(0,1fr) repeat(var(--n,3),84px);align-items:start}
-.p-rows.have .p-row.h span+span{text-align:center}
+.p-rows.have .p-row{grid-template-columns:minmax(0,1fr) repeat(var(--n,3),112px);align-items:start}
+.p-rows.have .p-row.h{position:relative;align-items:center}
+.p-rows.have .p-row.h>span{display:flex;align-items:center;gap:6px}
+.p-rows.have .p-row.h>span+span{justify-content:center}
 .p-row .p-svc{display:grid;gap:2px;color:#012939}
 .p-svc small{font-size:14px;color:#555555;font-weight:400}
 .mark{display:grid;justify-items:center;gap:3px;font-size:13px;text-align:center;overflow-wrap:anywhere}
 .mark a{display:inline-block;padding:3px 2px;font-weight:500}
-/* a question mark beside a count: hover, focus or tap it to read what that thing is for */
-.p-sum{position:relative}
-.p-sum li{display:flex;align-items:center;gap:6px}
+/* a question mark in a column's title: hover, focus or tap it to read what that thing is for */
 .q-b{width:24px;height:24px;border-radius:12px;border:1px solid #8A959E;background:#FFFFFF;color:#265D84;font:700 13px/1 Roboto,Arial,sans-serif;padding:0;cursor:help}
 .q-b:hover,.q.open .q-b{background:#012939;border-color:#012939;color:#FFFFFF}
 .q-t{display:none;position:absolute;z-index:5;top:100%;left:0;width:440px;max-width:100%;margin-top:6px;padding:12px 14px;border-radius:8px;background:#012939;color:#FFFFFF;font-size:14px;line-height:1.45;font-weight:400;text-align:left;box-shadow:0 6px 18px rgba(1,41,57,.18)}
+.p-row .q-t{color:#FFFFFF}
+.p-row.h>span+span .q-t{left:auto;right:0}
 .q:hover .q-t,.q:focus-within .q-t,.q.open .q-t{display:block}
 .p-towns{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;font-size:15px}
 .p-towns li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #E0E4E8}
@@ -387,7 +387,8 @@ input[type=file]{font-size:16px;max-width:100%}
   .p-row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
   /* on a phone the name and its line take the full width, and the boxes sit in a row under them, each with its label */
   .p-rows.have .p-row{grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px 8px}
-  .p-rows.have .p-row.h{display:none}
+  .p-rows.have .p-row.h>span:first-child{grid-column:1/-1}
+  .p-rows.have .p-row.h>span+span{justify-content:flex-start}
   .p-rows.have .p-svc{grid-column:1/-1}
   .p-rows.have .mark{justify-items:start;text-align:left}
   .p-rows.have .mark .sr{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;color:#012939;font-weight:500}
@@ -1561,23 +1562,19 @@ function showProfile(d){
         +(href?'<a href="'+esc(href)+'"'+(newTab?' target="_blank" rel="noopener noreferrer"':'')+' aria-label="'+esc(says)+'">'+word+'</a>':'<span>'+word+'</span>')+'</span>';
     };
     var priceOfSvc=function(x){var v=str(x.price);return /\d/.test(v)?(v.length>14?v.slice(0,13)+'…':v):'';};
-    var nAbout=S.filter(function(x){return str(x.about);}).length,nPrice=S.filter(priceOfSvc).length;
-    var nPhoto=S.filter(function(x){return x.photo===true;}).length,nPage=S.filter(function(x){return https(x.page);}).length;
     svcIntro='The '+plural(S.length,'service','services')+' we list for you, with what we have for each one and what’s still missing.';
-    // A question mark beside each count says what that thing is for and the one way to send it.
+    // A question mark in each column's title says what that thing is for and the one way to send it.
     var q=function(id,about,text){
-      return ' <span class="q"><button type="button" class="q-b" aria-label="About '+about+'" aria-describedby="q-'+id+'">?</button>'
+      return '<span class="q"><button type="button" class="q-b" aria-label="About '+about+'" aria-describedby="q-'+id+'">?</button>'
         +'<span class="q-t" role="tooltip" id="q-'+id+'">'+text+'</span></span>';
     };
-    svc='<ul class="p-sum" aria-label="What we have so far">'
-      +'<li><b>Details:</b> '+nAbout+' of '+S.length+q('details','details','What we know about each service, including work you don’t take on, like exterior doors. Is a line wrong? Reply to any email from us and we’ll update it.')+'</li>'
-      +'<li><b>Pricing:</b> '+nPrice+' of '+S.length+q('pricing','pricing','We’re increasingly seeing that businesses that show their pricing get recommended by Google and AI tools like ChatGPT more often. To add yours, reply to any email from us with one number per service. Rough numbers are fine.')+'</li>'
-      +(showPhoto?'<li><b>Photos:</b> '+nPhoto+' of '+S.length+q('photos','photos','Photos of your own jobs show homeowners the quality of your work. '
-        +(wantPhotos.length?'Select “Add” next to a service to send one.':'Send them to '+SUPPORT+' and tell us which service each one is for.'))+'</li>':'')
-      +(showPage?'<li><b>Service pages:</b> '+nPage+' of '+S.length+q('pages','service pages','A page for each service gives you a better chance of showing up when a homeowner searches for that exact job. '
-        +(pageForm?'They’re included in your plan: select “Request” next to a service and fill in the form once for each one.':''))+'</li>':'')+'</ul>'
-      +'<div class="p-rows have" style="--n:'+(1+(showPhoto?1:0)+(showPage?1:0))+'" role="table" aria-label="Your services"><div class="p-row h" role="row"><span role="columnheader">Service</span>'
-      +'<span role="columnheader">Pricing</span>'+(showPhoto?'<span role="columnheader">Photo</span>':'')+(showPage?'<span role="columnheader">Service page</span>':'')+'</div>'
+    svc='<div class="p-rows have" style="--n:'+(1+(showPhoto?1:0)+(showPage?1:0))+'" role="table" aria-label="Your services"><div class="p-row h" role="row">'
+      +'<span role="columnheader">Service'+q('details','the details under each service','What we know about each service, including work you don’t take on, like exterior doors. Is a line wrong? Reply to any email from us and we’ll update it.')+'</span>'
+      +'<span role="columnheader">Pricing'+q('pricing','pricing','We’re increasingly seeing that businesses that show their pricing get recommended by Google and AI tools like ChatGPT more often. To add yours, reply to any email from us with one number per service. Rough numbers are fine.')+'</span>'
+      +(showPhoto?'<span role="columnheader">Photo'+q('photos','photos','Photos of your own jobs show homeowners the quality of your work. '
+        +(wantPhotos.length?'Select “Add” next to a service to send one.':'Send them to '+SUPPORT+' and tell us which service each one is for.'))+'</span>':'')
+      +(showPage?'<span role="columnheader">Service page'+q('pages','service pages','A page for each service gives you a better chance of showing up when a homeowner searches for that exact job. '
+        +(pageForm?'They’re included in your plan: select “Request” next to a service and fill in the form once for each one.':''))+'</span>':'')+'</div>'
       +S.map(function(x){
         var n=str(x.name),price=priceOfSvc(x),page=https(x.page);
         return '<div class="p-row" role="row"><span role="cell" class="p-svc"><b>'+esc(n)+'</b><small>'+(str(x.about)?esc(str(x.about)):'No details on file yet')+'</small></span>'
@@ -1610,7 +1607,7 @@ function showProfile(d){
   var A=P.area||{},towns=list(A.towns),counties=list(A.counties);
   var where=[B.based_in?'Based in '+esc(str(B.based_in))+'.':'',
     counties.length?esc(counties.join(' and '))+(counties.length===1?' County.':' counties.'):''].filter(Boolean).join(' ');
-  var cityPages={},nCity=0;
+  var cityPages={};
   (Array.isArray(A.pages)?A.pages:[]).forEach(function(x){
     var t=str(x&&x.town),u=https(x&&x.url);
     if(t&&u&&!cityPages[t.toLowerCase()]){cityPages[t.toLowerCase()]=u;if(!towns.some(function(n){return n.toLowerCase()===t.toLowerCase();})){towns.push(t);}}
@@ -1619,12 +1616,10 @@ function showProfile(d){
   if(P.site_read===true&&towns.length){
     townList='<ul class="p-towns">'+towns.map(function(t){
       var u=cityPages[t.toLowerCase()];
-      if(u){nCity++;}
       return '<li>'+(u?BOXON:BOX)+'<b>'+esc(t)+'</b>'
         +(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('View page for '+t)+'">View page</a>'
           :(pageForm?'<a href="'+esc(pageForm)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Request a page for '+t)+'">Request a page</a>':'<span>No city page yet</span>'))+'</li>';
     }).join('')+'</ul>';
-    townList='<ul class="p-sum" aria-label="What we have so far"><li><b>City pages:</b> '+nCity+' of '+towns.length+'</li></ul>'+townList;
   }else if(towns.length){
     townList=chips(towns);
   }

@@ -491,8 +491,9 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 #### What you do: what we have for each service, and what is missing
 
 Each service is a row: its name, one line of what we know about it ("Interior doors only"), then a box for each
-thing we can have for it, ticked when we do. A count of each sits above the list, with a question mark beside it:
-hovering, focusing or tapping it says what that thing is for and the one way to send it (plain text, no links).
+thing we can have for it, ticked when we do. Each column's title has a question mark: hovering, focusing or
+tapping it says what that thing is for and the one way to send it (plain text, no links). There are no totals;
+the boxes are the at-a-glance view.
 
 | Column | Ticked when | Not ticked |
 |---|---|---|
