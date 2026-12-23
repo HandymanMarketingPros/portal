@@ -86,6 +86,13 @@ send it, the menu shows the other pages with a padlock. Their answers are saved 
 
 After they send it, the page shows what they approved, read-only, with the portal menu.
 
+- **No extra commentary on the form.** A line of text earns its place only if it does one of three things:
+  says where we got a specific piece of information ("From your 11 Yelp reviews", "From your website"; always
+  kept), explains what something is (what a domain is, what a "Starting at" price means) or, rarely, says why we
+  need it (the mailing address, the typical job amount, why we suggest showing pricing). No cheering, no
+  reassurance, no restating what a button already says. The line under a section title follows the same rule:
+  it is the source of what is in the section, or what the thing is, and otherwise there is none. Keep to this
+  when adding or changing wording.
 - **One way to approve, everywhere.** Every section has one "Approve" button. An approved section folds
   up where it is, with a green check, a line on what they approved and "Edit" to open it again. Nothing
   moves to another part of the page. Where a section has fields to edit (the basics, their story), "Edit"
@@ -130,7 +137,7 @@ After they send it, the page shows what they approved, read-only, with the porta
   (`"none"`, and `show_prices: false`). The minimum visit fee is asked there too (`minimum_fee`).
 - **What you do:** their services are on top, each saying where we found it ("From your Yelp listing"; the
   research's `evidence`, sent back as `service_details.<service>.found`). Underneath is our standard list
-  (the `onboarding_services` table), labelled as the same for every client: tapping one moves it up, tapping
+  (the `onboarding_services` table), under "Common handyman services you can add": tapping one moves it up, tapping
   one of theirs moves it back down. They can type in a service that is not on the list (`services_added`).
 - **Service by service** is only there when it has something to ask:
   - **Clients on a higher plan** (the page-request rule: $399 a month or more for the plan itself; the page

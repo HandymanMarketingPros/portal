@@ -101,7 +101,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     const fields = () => Array.from(b().querySelectorAll('input:not([type="checkbox"])')).map(i => i.id).join('|');
     ok(Array.from(b().querySelectorAll('.facts dt')).map(t => t.textContent).join('|') === 'Name|Owner|Phone|Email|Website|Address' && !b().querySelector('dd.none') && !b().textContent.includes('Not added'), 'basics: what we have is shown as facts, and nothing says "Not added"');
     ok(fields() === 'f-basics-google|f-basics-facebook|f-basics-instagram' && b().textContent.includes('We couldn’t find these. Can you add them?') && b().querySelectorAll(p.act('bSkip', 'basics')).length === 3, 'the three blanks are fields right in the section, each with a one-tap "I don’t have one": no Edit needed');
-    ok(!b().querySelector('[data-act="ok"]') && gate().includes('3 still blank.') && gate().includes('Then you can approve this section.') && b().querySelector(p.act('edit', 'basics')).textContent === 'Edit what we found', 'no Approve button while anything is blank by accident; the section says what is left');
+    ok(!b().querySelector('[data-act="ok"]') && gate().trim().startsWith('3 still blank. Fill each one in, or tap the button under it.') && !gate().includes('approve') && b().querySelector(p.act('edit', 'basics')).textContent === 'Edit what we found', 'no Approve button while anything is blank by accident; the section says what is left');
     const fb = p.d.querySelector('#f-basics-facebook');
     const logoOpts = () => Array.from(p.card('logo').querySelectorAll('.opt')).map(o => o.dataset.v).join('|');
     ok(logoOpts() === 'site|none', 'logo: no Facebook option while there is no Facebook link: ' + logoOpts());
@@ -148,7 +148,10 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
 
   /* logo */
   ok(!p.card('logo').querySelector('[data-act="ok"]') && p.card('logo').querySelector(p.act('logoPick', 'logo', 'none')).textContent === 'I don’t have a logo yet and will send one ASAP' && p.card('logo').querySelector('.lead').textContent === 'Your logo helps us choose the colors for your website. The original logo file is ideal.', 'logo cannot be approved with nothing chosen, and "none yet, will send one" is an answer');
-  ok(!p.card('logo').querySelector('.src') && p.card('services').querySelector('.src'), 'logo: no line under the title (other sections keep theirs)');
+  { const lines = Array.from(p.d.querySelectorAll('main.list .card:not(.done) .src')).map(x => x.closest('.card').id.replace('card-', '') + ': ' + x.textContent).join('|');
+    ok(lines === 'services: From your website, listings, reviews and our call|details: The questions customers ask, one service at a time|area: From your listings and our call|praise: From your 11 Yelp reviews|slogan: Existing slogan and suggestions|about: Drafted from what we found|domain: The address people type to reach your site', 'the line under a section title says where we got what is in it, or what the thing is; the other sections have none: ' + lines); }
+  // The form carries no commentary: nothing cheers, reassures or restates the obvious.
+  ok(!/Got it!|No problem\. We’ll|we’ll take it from here|sounds like you|not like a template|That’s fine|Not sure\?|Thanks!|worth it|We’ve got this covered/.test(p.d.querySelector('.cols').textContent), 'no extra commentary on the form');
   p.click(p.act('logoPick', 'logo', 'none'));
   ok(p.card('logo').querySelector('[data-act="ok"]') && !p.card('logo').querySelector('.hint') && !/professional font|truck or business card/.test(p.card('logo').textContent), 'logo: picking "none yet" adds no extra line, just Approve');
   p.click(p.act('ok', 'logo'));
@@ -166,7 +169,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     ok(why && why.querySelector('h3').textContent === 'Why we suggest showing pricing' && why.querySelectorAll('li').length === 3 && why.textContent.includes('We see that businesses that display prices tend to get recommended by Google and AI tools more often.') && why.textContent.includes('never commits you to a final price') && (why.compareDocumentPosition(opts) & 4) && p.card('pricing').querySelector('.lead').textContent === 'Your answer tells us how to show pricing on your new website, and which prices to ask you for.' && !p.card('pricing').querySelector('.src') && !/Your call|Either is fine/.test(p.card('pricing').textContent), 'pricing: why we ask and the advantages of showing prices come before the choice, with nothing else above them'); }
   p.click(p.act('priceMode', 'pricing', 'each'));
   ok(p.card('pricing').querySelector('#f-pricing-min') && p.card('pricing').textContent.includes('What’s your minimum charge for a visit?'), 'the minimum fee is asked here, before any service prices');
-  ok(!p.card('pricing').querySelector('[data-act="ok"]') && p.card('pricing').textContent.includes('Pick your minimum charge for a visit above, or tap “No minimum”.'), 'pricing: no Approve until the minimum is answered ("No minimum" is an answer)');
+  ok(!p.card('pricing').querySelector('[data-act="ok"]') && p.card('pricing').querySelector('.gate').textContent.trim() === 'One more thing. Pick your minimum charge for a visit, or tap “No minimum”.', 'pricing: no Approve until the minimum is answered ("No minimum" is an answer)');
   p.type('#f-pricing-min', '$80');
   ok(p.card('pricing').querySelector('[data-act="ok"]'), 'typing a minimum brings Approve up without re-drawing');
   p.click(p.act('minSet', 'pricing', '$95'));
@@ -176,7 +179,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   /* services: theirs on top (each says where we found it), the standard list underneath */
   const mine = () => Array.from(p.card('services').querySelectorAll('#svc-mine .chip'));
   const rest = () => Array.from(p.card('services').querySelectorAll('#svc-rest .chip'));
-  ok(mine().length === 3 && rest().length === 40 && p.card('services').textContent.includes('We found 3 services you offer') && p.card('services').textContent.includes('Common handyman services you can add') && p.card('services').textContent.includes('the same for every client'), 'their services on top, the standard list (labelled as such) underneath');
+  ok(mine().length === 3 && rest().length === 40 && p.card('services').querySelector('.lead').textContent.startsWith('We found 3 services you offer, and each one says where we found it.') && p.card('services').textContent.includes('Common handyman services you can add') && !p.card('services').textContent.includes('the same for every client'), 'their services on top, the common ones they can add underneath');
   ok(mine().map(c => c.querySelector('.ev').textContent).join('|') === 'From 2 reviews|From your website|From our call with you, your website' && !p.card('services').textContent.includes('their website') && !rest().some(c => c.querySelector('.ev')), 'each service we found says where we found it, written to the owner');
   p.click(p.act('svc', 'services', 'Electrical'));
   ok(p.card('services').textContent.includes('qualified and licensed') && mine().length === 4 && rest().length === 39, 'tapping a common service moves it up; the licensed-trade note appears for electrical');
@@ -198,7 +201,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   const nextBtn = () => p.card('details').querySelector('.actions .btn.primary');
   ok(!nextBtn().disabled && !p.card('details').querySelector('[disabled]') && !p.card('details').querySelector('input[type="file"]'), 'a service can be finished without picking a price, and photos are not asked for here');
   const steps = () => Array.from(p.card('details').querySelectorAll('.steps .stepbtn')).map(b => b.textContent.replace(' (done)', '') + (b.classList.contains('ok') ? '✓' : '') + (b.getAttribute('aria-current') ? '*' : '')).join('|');
-  ok(steps() === '1. Doors*|2. Drywall|3. Painting' && nextBtn().textContent === 'Doors done. Next: Drywall' && p.card('details').textContent.includes('Service 1 of 3 · 0 done') && p.card('details').textContent.includes('Starting prices are helpful but optional.'), 'numbered service list shows where you are and what is next: ' + steps());
+  ok(steps() === '1. Doors*|2. Drywall|3. Painting' && nextBtn().textContent === 'Doors done. Next: Drywall' && p.card('details').textContent.includes('Service 1 of 3 · 0 done') && !p.card('details').textContent.includes('Starting prices are helpful but optional.'), 'numbered service list shows where you are and what is next: ' + steps());
   /* any order: jump to the last service, finish it, come back */
   p.click(p.act('dGo', 'details', '2'));
   ok(p.card('details').querySelector('.q').textContent === 'Painting' && steps() === '1. Doors|2. Drywall|3. Painting*', 'tapping a name jumps straight to that service');
@@ -268,7 +271,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   /* design */
   ok(p.card('design').querySelectorAll('.thumb').length === 5 && !p.card('design').querySelector('[data-act="ok"]'), 'five designs, none chosen yet, so nothing to approve');
   ok(p.card('design').querySelectorAll('.thumb-wrap > a.pv-link[target="_blank"][rel="noopener noreferrer"]').length === 5 && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').getAttribute('href') === 'https://titoshomeandtech.com/' && p.card('design').querySelector('.thumb[data-v="Fresh"]').parentNode.querySelector('a.pv-link').textContent.startsWith('Preview a live Fresh site') && !p.card('design').querySelector('.examples') && p.card('design').querySelector('.thumb[data-v="Fresh"] .pv-fresh .img'), 'the link to a live example sits right under each design');
-  ok(p.card('design').textContent.includes('Design notes from our call:') && p.card('design').textContent.includes('We’ll work these into your design.'), 'design notes from the call, and what we do with them');
+  ok(p.card('design').textContent.includes('Design notes from our call: You want it simple.') && !p.card('design').textContent.includes('We’ll work these into your design.'), 'design notes from the call');
   ok(p.card('design').querySelector('.pv .nm').textContent.includes('Sample Home'), 'previews carry the business name');
   { const shot = p.card('design').querySelector('.thumb[data-v="Fresh"] img.shot');
     const shots = Array.from(p.card('design').querySelectorAll('.thumb img.shot')).map(i => i.getAttribute('src'));
@@ -448,7 +451,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     t.type('#f-praise-draft', 'Same-day callbacks'); t.click(t.act('praiseAdd', 'praise'));
     ok(t.card('praise').querySelector('[data-act="ok"]') && !t.card('praise').querySelector(t.act('later', 'praise')), 'adding one brings Approve up');
     t.click(t.act('ok', 'praise'));
-    ok(!t.card('slogan').querySelector('[data-act="ok"]') && !t.card('slogan').querySelector('.opt[aria-checked="true"]') && t.card('slogan').textContent.includes('Type your slogan above, or tap “No slogan for now”'), 'slogan, none found: nothing is picked for them and there is no Approve');
+    ok(!t.card('slogan').querySelector('[data-act="ok"]') && !t.card('slogan').querySelector('.opt[aria-checked="true"]') && t.card('slogan').querySelector('.gate').textContent === 'Type a slogan, or tap “No slogan for now”.', 'slogan, none found: nothing is picked for them and there is no Approve');
     t.type('#f-slogan-own', 'Done right');
     ok(t.card('slogan').querySelector('[data-act="ok"]'), 'typing a slogan brings Approve up');
     t.type('#f-slogan-own', '');
@@ -458,7 +461,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     t.click(t.act('ok', 'slogan'));
     ok(t.card('services').querySelector('[data-act="ok"]').textContent === 'Approve', 'a section with what it needs still shows Approve');
     t.click(t.act('svc', 'services', 'Painting'));
-    ok(!t.card('services').querySelector('[data-act="ok"]') && t.card('services').textContent.includes('Tap at least one service to continue.'), 'services, none picked: no Approve');
+    ok(!t.card('services').querySelector('[data-act="ok"]') && t.card('services').textContent.includes('None yet. Tap any service below to add it.'), 'services, none picked: no Approve');
     t.click(t.act('svc', 'services', 'Painting'));
     // finish and send: what they said they don't have goes along
     t.click(t.act('priceMode', 'pricing', 'none'));
@@ -669,7 +672,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     const q = await open({ respond: () => res(Object.assign(ready(), { common_questions: CQ })) });
     const ids = Array.from(q.d.querySelectorAll('main.list > .card')).map(c => c.id);
     const c = () => q.card('common');
-    ok(!q.err && ids.indexOf('card-common') === ids.indexOf('card-gaps') + 1 && q.text().includes('0 of 13 approved') && c().querySelector('h2').textContent === 'Frequently asked questions' && c().textContent.includes('We’ll build the FAQ page on your website from your answers') && c().querySelectorAll('.cq').length === 3 && !c().querySelector('.cq b'), 'the general questions get their own section, called what it is: frequently asked questions' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+    ok(!q.err && ids.indexOf('card-common') === ids.indexOf('card-gaps') + 1 && q.text().includes('0 of 13 approved') && c().querySelector('h2').textContent === 'Frequently asked questions' && c().querySelector('.lead').textContent === 'Your answers become the FAQ page on your website.' && c().querySelectorAll('.cq').length === 3 && !c().querySelector('.cq b'), 'the general questions get their own section, called what it is: frequently asked questions' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
     ok(!c().querySelector('[data-act="ok"]') && c().querySelector('.gate').textContent.includes('3 of 3 still blank.') && c().querySelector(q.act('cqSkip', 'common')).textContent === 'Leave those 3 blank', 'with questions still blank there is no Approve: leaving them blank is a choice they make');
     q.click(q.act('cq', 'common', '0:1'));
     q.type('#f-cq-0', 'Same day for leaks');
@@ -680,7 +683,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     ok(c().querySelector(q.act('cq', 'common', '0:1')).getAttribute('aria-pressed') === 'true' && c().querySelector('#f-cq-0').value === 'Same day for leaks' && c().querySelector(q.act('cq', 'common', '2:0')).getAttribute('aria-pressed') === 'false', 'a quick answer can be tapped, added to, and untapped');
     ok(!c().querySelector('[data-act="ok"]') && c().querySelector(q.act('cqSkip', 'common')).textContent === 'Leave that one blank', 'one still blank: still no Approve');
     q.click(q.act('cqSkip', 'common'));
-    ok(c().querySelector('[data-act="ok"]').textContent === 'Approve' && c().textContent.includes('1 left blank on purpose.'), 'saying the blank is on purpose brings Approve up');
+    ok(c().querySelector('[data-act="ok"]').textContent === 'Approve' && !c().querySelector('.todo'), 'saying the blank is on purpose brings Approve up');
     q.click(q.act('ok', 'common'));
     ok(q.done('common') && q.card('common').textContent.includes('2 of 3 answered'), 'the card can be signed off with a blank left on purpose: ' + q.card('common').querySelector('.sum').textContent);
     const st = q.saved();
@@ -688,7 +691,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
     // answers we found on their website arrive filled in, marked, and become theirs once changed
     const q3 = await open({ respond: () => res(Object.assign(ready(), { common_questions: CQ, found: Object.assign({}, ready().found, { common_faqs: ['lead_time | About a week | We book about a week out.', 'hours |  | Monday to Friday, 8 to 5', 'discounts | Maybe | ', 'nope | Yes | x', 'lead_time | Usually within a few days | duplicate'] }) })) });
     const c3 = () => q3.card('common');
-    ok(!q3.err && c3().querySelector(q3.act('cq', 'common', '0:1')).getAttribute('aria-pressed') === 'true' && c3().querySelector('#f-cq-0').value === 'We book about a week out.' && c3().querySelector('#f-cq-1').value === 'Monday to Friday, 8 to 5' && c3().querySelectorAll('.cq-found').length === 2 && c3().querySelector('.src').textContent.startsWith('We’ve filled in what we found'), 'answers found on their website arrive filled in and marked; bad ones are dropped' + (q3.err ? ' ' + (q3.err.stack || q3.err) : ''));
+    ok(!q3.err && c3().querySelector(q3.act('cq', 'common', '0:1')).getAttribute('aria-pressed') === 'true' && c3().querySelector('#f-cq-0').value === 'We book about a week out.' && c3().querySelector('#f-cq-1').value === 'Monday to Friday, 8 to 5' && c3().querySelectorAll('.cq-found').length === 2 && c3().querySelector('.src').textContent === 'We’ve filled in what we found on your website and listings' && c3().querySelector('.cq-found').textContent === 'We found this on your website or listings. Correct it if it isn’t accurate.', 'answers found on their website arrive filled in and marked; bad ones are dropped' + (q3.err ? ' ' + (q3.err.stack || q3.err) : ''));
     q3.type('#f-cq-1', 'Monday to Saturday');
     ok(c3().querySelectorAll('.cq-found').length === 1 && q3.saved().common.a.hours.found === false && q3.saved().common.a.lead_time.found === true, 'changing a found answer makes it theirs');
     // progress saved before this card existed still loads

@@ -616,18 +616,17 @@ function setup(d){
     // These two are for the client's results, never their website: a typical job and how many inquiries become jobs
     // are what turn a count of leads into dollars.
     {f:'jobValue',q:'About how much does a typical job bring in?',ph:'A rough amount, like $450',money:true,
-     note:'Think of your usual job, not your biggest one. We use this to estimate what the leads from your marketing are worth. It’s only for your private Results page and never goes on your website.'},
+     note:'Your usual job, not your biggest one. We use this to estimate what the leads from your marketing are worth. It’s only for your private Results page and never goes on your website.'},
     {f:'closeRate',q:'Out of every 10 people who contact you about a job, about how many hire you?',opts:['1','2','3','4','5','6','7','8','9','10'],
-     note:'Your best guess is fine. Together with your typical job, it lets us show what your marketing brings in, in dollars.'},
+     note:'With your typical job, this lets us show what your marketing brings in, in dollars.'},
     {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
     {f:'license',q:'Do you hold a contractor license? Add the number, or every number if you hold more than one.',ph:'License number, or several separated by commas',opts:['Not required for my work']},
     {f:'crm',q:'What software or CRM do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','QuickBooks','Nothing yet'],ph:'Or type what you use',
      note:'If your software supports incoming leads, we can connect your website to it so new inquiries flow directly into your account without manual entry.'},
-    {f:'groups',q:'Are you a member of any local or trade groups?',opts:['None right now'],ph:'Chamber of Commerce, Home Builders Association, a Realtor association\u2026',
-     note:'Memberships show homeowners you’re an established local business.'},
+    {f:'groups',q:'Are you a member of any local or trade groups?',opts:['None right now'],ph:'Chamber of Commerce, Home Builders Association, a Realtor association\u2026'},
     {f:'certs',q:'Are you a certified installer, or certified by any brand or program?',opts:['None right now'],ph:'A window or door brand, smart home products, lead-safe work\u2026'},
     {f:'personal',q:'Is there anything personal you’d like customers to know about you or your business?',ph:'Family-owned, veteran-owned, your faith, how you give back locally\u2026',
-     note:'Only what you’re comfortable sharing. These details are often what makes a homeowner choose you.'}
+     note:'Only what you’re comfortable sharing.'}
   ];
   (F.questions||[]).map(trim).filter(Boolean).slice(0,3).forEach(function(q,i){
     GAPS.push({f:'q'+i,q:toYou(q),ph:'Your answer',asked:q});
@@ -642,18 +641,20 @@ function setup(d){
 
   var hasBio=trim((d.prefill||{}).bio)!=='';
   META={
+    // The line under a title says where we got what is in the section, or what the thing is (the domain).
+    // A section with neither has no line.
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
     logo:{t:'Your logo',src:''},
     pricing:{t:'Pricing on your website',src:''},
-    services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':'Select the services you offer'},
-    photos:{t:'Your photos',src:'Optional, and worth it'},
-    area:{t:'Where you work',src:d.researched?'From your listings and our call':'Tell us where you take jobs'},
-    praise:{t:'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):(PRAISE.length?'Drafted from what we found':'In your own words')},
-    slogan:{t:'Your slogan',src:SLOGANS.length?'Existing slogan and suggestions':'Write your own or skip this step'},
-    about:{t:'Your story',src:hasBio?'Drafted from what we found':'In your own words'},
-    design:{t:'Pick your site design',src:'Shown with your business name'},
-    gaps:{t:'A few quick questions',src:'Standard questions we ask every new client'},
-    common:{t:'Frequently asked questions',src:((d.found||{}).common_faqs||[]).length?'We’ve filled in what we found. Check those answers and fill in the rest.':'Select an answer. Skip any that don’t apply.'},
+    services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':''},
+    photos:{t:'Your photos',src:''},
+    area:{t:'Where you work',src:d.researched?'From your listings and our call':''},
+    praise:{t:'What sets you apart',src:themes.length?(toYou(R.source_note)||'From your reviews'):(PRAISE.length?'Drafted from what we found':'')},
+    slogan:{t:'Your slogan',src:SLOGANS.length?'Existing slogan and suggestions':''},
+    about:{t:'Your story',src:hasBio?'Drafted from what we found':''},
+    design:{t:'Pick your site design',src:''},
+    gaps:{t:'A few quick questions',src:''},
+    common:{t:'Frequently asked questions',src:((d.found||{}).common_faqs||[]).length?'We’ve filled in what we found on your website and listings':''},
     domain:{t:'Your domain',src:'The address people type to reach your site'}
   };
 }
@@ -679,7 +680,7 @@ function metaOf(id){
   if(id!=='details'){return META[id];}
   if(FAQ_ONLY){return {t:'Your questions and answers',src:PRO?'Drafted for the '+SERVICES_ALL.length+' services on your site':'The questions customers ask most'};}
   if(MODE==='setup'){return {t:PRO?'Prices, questions and photos':'Prices and photos',src:'For the '+SERVICES_ALL.length+' services on your site'};}
-  if(!PRO){return {t:'Your starting prices',src:'One number per service'};}
+  if(!PRO){return {t:'Your starting prices',src:''};}
   return {t:'Your services in detail',src:(pricingMode()==='each'?'A starting price and the questions customers ask':'The questions customers ask')+', one service at a time'};
 }
 // Every service they can pick: our standard list, what we found, and any they typed in themselves.
@@ -923,7 +924,7 @@ var GATE={},gateShown={};
 function approveBtn(id,more){
   return '<div class="actions"><button class="btn primary" data-act="ok" data-id="'+id+'">Approve</button>'+(more||'')+'</div>';
 }
-function todo(strong,text){return '<p class="todo"><strong>'+strong+'</strong> '+text+'</p>';}
+function todo(strong,text){return '<p class="todo"><strong>'+strong+'</strong>'+(text?' '+text:'')+'</p>';}
 function gate(id){
   gateShown[id]=GATE[id]();
   return '<div class="gate" data-gate="'+id+'" aria-live="polite">'+gateShown[id]+'</div>';
@@ -997,8 +998,7 @@ GATE.basics=function(){
   var open=basicsOpen(),n=open.length;
   if(!n){return approveBtn('basics','<button class="btn" data-act="edit" data-id="basics">Edit</button>');}
   var skippable=open.some(function(b){return !!b.skip;});
-  return todo(n+' still blank.','Fill '+(n===1?'it':'each one')+' in above'
-      +(skippable?', or tap the button under it if you don’t have one':'')+'. Then you can approve this section.')
+  return todo(n+' still blank.','Fill '+(n===1?'it':'each one')+' in'+(skippable?', or tap the button under it':'')+'.')
     +'<div class="actions"><button class="btn slim" data-act="edit" data-id="basics">Edit what we found</button></div>';
 };
 function bBasics(){
@@ -1008,8 +1008,7 @@ function bBasics(){
       +BASICS.map(function(b){return bInputs(b)+(b.k==='addr'?addrNote():'');}).join('')
       +'</div>'
       +(s.err?'<p class="warn" role="alert">'+esc(s.err)+'</p>':'')
-      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="basics">Save changes</button></div>'
-      +'<p class="hint">Saving takes you back to review this section before you approve it.</p>';
+      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="basics">Save changes</button></div>';
   }
   var ask=basicsAsk(),have=BASICS.filter(function(b){return ask.indexOf(b)===-1;});
   var addr=[trim(s.street),[trim(s.city),trim(s.st)].filter(Boolean).join(', '),trim(s.zip)].filter(Boolean).join(', ');
@@ -1088,19 +1087,18 @@ function bPhotos(){
   var h='<p class="lead">'+(pulled
       ?'We found '+pulled+(pulled===1?' photo':' photos')+' on your website and sorted '+(pulled===1?'it':'them')+' by service. Move any we got wrong and remove any that aren’t your own work. '
       :'')
-    +'Real photos of your own work replace the stock photos on your site and show homeowners what you do. Phone photos are fine. Add what you have now, all in one go.</p>';
+    +'Real photos of your own work replace the stock photos on your site. Phone photos are fine.</p>';
   if(list.length){
     h+='<h3 class="sub first">Your work, by service</h3><div class="pboxes">'
       +list.map(function(n,k){return photoBox('f-photos-s'+k,n,'',n,all.filter(function(f){return f.label===n;}),list);}).join('')+'</div>';
   }
   h+='<h3 class="sub'+(list.length?'':' first')+'">Everything else</h3><div class="pboxes">'
     +photoBox('f-photos-other','Other photos of your work','Good work that doesn’t fit one service','',otherPhotos(),list)
-    +photoBox('f-photos-team','You and your team','People hire people. You by your work truck is ideal.','Team',filesOf('photo','Team'),list)+'</div>';
+    +photoBox('f-photos-team','You and your team','You by your work truck is ideal','Team',filesOf('photo','Team'),list)+'</div>';
   // With photos in, they approve. With none, the way on is a plain button that says so, not a big "Approve".
   var some=uploading()||all.some(function(f){return f.status==='done';});
   h+=some?'<div class="actions"><button class="btn primary" data-act="ok" data-id="photos"'+(uploading()?' disabled':'')+'>Approve</button></div>'
-         :'<div class="actions"><button class="btn slim" data-act="later" data-id="photos">I’ll send photos later</button></div>'
-          +'<p class="hint">No photos handy? That’s fine. Email them to us when you have them.</p>';
+         :'<div class="actions"><button class="btn slim" data-act="later" data-id="photos">I’ll send photos later</button></div>';
   return h;
 }
 function fileBtn(id,text,kind,label,multiple,cls){
@@ -1132,8 +1130,7 @@ function bLogo(){
   logoDrawn=logoSources().join();
   if(mine.length){
     var good=mine.filter(function(f){return f.status==='done';}).length;
-    return '<p class="lead">Got it! This is the logo we’ll use to design your website.</p>'
-      +fileTiles(mine)
+    return fileTiles(mine)
       +'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo"'+(good&&!uploading()?'':' disabled')+'>Approve</button>'
       +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
   }
@@ -1173,8 +1170,7 @@ function bPricing(){
     h+='<h3 class="sub">What’s your minimum charge for a visit?</h3><div class="chips">'
       +MINS.map(function(o){return '<button class="chip" aria-pressed="'+(s.minFee===o)+'" data-act="minSet" data-id="pricing" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>'
       +'<label class="lbl" for="f-pricing-min" style="margin-top:10px">Or type an amount'
-      +'<input class="inp" id="f-pricing-min" data-bind="pricing.minFee" value="'+esc(typed)+'" placeholder="$" inputmode="decimal"></label>'
-      +(s.mode==='each'?'<p class="hint" style="margin-top:8px">You’ll add a starting price for each service a little further down.</p>':'');
+      +'<input class="inp" id="f-pricing-min" data-bind="pricing.minFee" value="'+esc(typed)+'" placeholder="$" inputmode="decimal"></label>';
   }
   return h+gate('pricing');
 }
@@ -1184,8 +1180,8 @@ function pricingReady(){var s=state.pricing;return !!s.mode&&(s.mode==='none'||!
 GATE.pricing=function(){
   if(pricingReady()){return approveBtn('pricing');}
   return state.pricing.mode
-    ?todo('One more thing.','Pick your minimum charge for a visit above, or tap “No minimum”. Then you can approve this section.')
-    :'<p class="hint">Pick one to continue.</p>';
+    ?todo('One more thing.','Pick your minimum charge for a visit, or tap “No minimum”.')
+    :'';
 };
 
 // Where we found a service, in their words ("From your Yelp listing"), or that they added it themselves.
@@ -1211,14 +1207,13 @@ function bServices(){
     +(mine.length?'<div class="chips" id="svc-mine">'+mine.map(function(n){return chip(n,true);}).join('')+'</div>'
                  :'<p class="hint" style="margin-top:0">None yet. Tap any service below to add it.</p>')
     +'<h3 class="sub">Common handyman services you can add</h3>'
-    +'<p class="hint" style="margin:0 0 10px">This is our standard list, the same for every client. Tap any you offer and it moves up to your services.</p>'
     +'<div class="chips" id="svc-rest">'+rest.map(function(n){return chip(n,false);}).join('')+'</div>'
     +'<div class="row" style="margin-top:14px"><label class="lbl" for="f-services-draft" style="flex:1 1 220px">Not on the list? Add your own'
     +'<input class="inp" id="f-services-draft" data-bind="services.draft" value="'+esc(s.draft)+'" placeholder="Service name"></label>'
     +'<button class="btn slim" data-act="svcAdd" data-id="services" style="align-self:end">Add</button></div>'
     +(trades?'<div class="note"><span>If you offer electrical or plumbing services, make sure the services you select reflect the work you’re qualified and licensed to do. We’ll list them as light electrical and light plumbing unless you tell us otherwise.</span>'
       +'<div class="chips"><button class="chip" aria-pressed="'+s.light+'" data-act="light" data-id="services">Minor jobs only</button></div></div>':'')
-    +(s.on.length?approveBtn('services'):'<p class="hint">Tap at least one service to continue.</p>');
+    +(s.on.length?approveBtn('services'):'');
 }
 
 // One answer per standard question: the quick answer they tapped, plus anything they typed.
@@ -1245,7 +1240,7 @@ function commonList(){
 }
 function commonBlank(){return COMMON.length-commonAnswers().length;}
 function bCommon(){
-  return '<p class="lead">These are the questions customers ask before booking a job. We’ll build the FAQ page on your website from your answers, and they help whoever answers your phone.</p>'
+  return '<p class="lead">Your answers become the FAQ page on your website.</p>'
     +commonList()
     +gate('common');
 }
@@ -1253,10 +1248,10 @@ function bCommon(){
 GATE.common=function(){
   var n=commonBlank();
   if(n&&!state.common.skipRest){
-    return todo(n+' of '+COMMON.length+' still blank.','Each answer is one less thing a customer has to call and ask. Answer what you can above.')
+    return todo(n+' of '+COMMON.length+' still blank.','')
       +'<div class="actions"><button class="btn slim" data-act="cqSkip" data-id="common">'+(n===1?'Leave that one blank':'Leave those '+n+' blank')+'</button></div>';
   }
-  return approveBtn('common')+(n?'<p class="hint">'+n+' left blank on purpose. You can still answer '+(n===1?'it':'them')+' above.</p>':'');
+  return approveBtn('common');
 };
 // One drafted question: the answer to edit, a clear word on whether it is going on their site, and the way to change that.
 function faqItem(f,id,attrs,act,v){
@@ -1308,7 +1303,7 @@ function bFaqList(){
 function bPrices(){
   var list=svcList();
   if(!list.length){return '<p class="lead">Pick at least one service in “What you do” first.</p>';}
-  return '<p class="lead">The lowest you’d charge for each kind of job. Your site shows it as a “Starting at” price, so it never commits you to a final price. Not sure about one? Leave it blank.</p>'
+  return '<p class="lead">The lowest you’d charge for each kind of job. Your site shows it as a “Starting at” price.</p>'
     +'<div class="prices">'+list.map(function(n,k){
       var p=ensure(n);
       return '<label class="price" for="f-price-'+k+'"><span>'+esc(n)+'</span>'
@@ -1343,7 +1338,7 @@ function bDetails(){
   if(PRO){
     h+='<h3 class="sub"'+(priced?'':' style="margin-top:16px"')+'>Questions customers ask about '+esc(low)+'</h3>';
     if(p.faqs.length){
-      h+='<p class="hint" style="margin:0 0 10px">We’ve drafted these for your '+esc(low)+' page. Review each answer and correct anything that isn’t right.</p><div class="faqs">'
+      h+='<p class="hint" style="margin:0 0 10px">Drafted for your '+esc(low)+' page. Correct anything that isn’t right.</p><div class="faqs">'
         +p.faqs.map(function(f,k){return faqItem(f,'f-faq-'+k,'data-dfaq="'+k+'"','dFaq',k);}).join('')+'</div>';
     }
     h+='<div class="faq add"><label class="lbl" for="f-details-dq">Add a question you get asked'
@@ -1370,10 +1365,7 @@ function bDetails(){
   h+='<div class="actions">'
     +(nx===-1?'<button class="btn primary" data-act="ok" data-id="details">Approve</button>'
              :'<button class="btn primary" data-act="dNext" data-id="details">'+esc(name)+' done. Next: '+esc(list[nx])+'</button>')
-    +'</div>'
-    +'<p class="hint">You can do your services in any order by picking a name at the top. '
-    +(priced?'Starting prices are helpful but optional. ':'')
-    +(PRO&&p.faqs.length?'Check the drafted answers for accuracy.':'')+'</p>';
+    +'</div>';
   return h;
 }
 
@@ -1408,16 +1400,15 @@ function bPraise(){
     return '<button class="chip" aria-pressed="true" data-act="praiseDrop" data-id="praise" data-v="'+i+'">'+esc(t)
       +'<span class="ev">Added by you</span><span class="sr"> (tap to remove)</span></button>';
   }).join('');
-  return '<p class="lead">What makes working with you different from the next handyman? '
-    +(HAS_THEMES?'These are the things your customers bring up most in their reviews. ':(PRAISE.length?'Here’s what we picked up about you. ':''))
-    +(PRAISE.length?'Pick the ones you want front and center on your site, and add anything we missed.':'Add the things you’d want a new customer to know.')+'</p>'
+  return '<p class="lead">'
+    +(HAS_THEMES?'These are the things your customers bring up most in their reviews. ':'')
+    +(PRAISE.length?'Pick the ones you want front and center on your site, and add anything we missed.':'What makes working with you different from the next handyman?')+'</p>'
     +(chips?'<div class="chips">'+chips+'</div>':'')
     +'<div class="row" style="margin-top:12px"><label class="lbl" for="f-praise-draft" style="flex:1 1 220px">Add your own'
     +'<input class="inp" id="f-praise-draft" data-bind="praise.draft" value="'+esc(s.draft)+'" placeholder="Same-day callbacks, lifetime workmanship warranty…"></label>'
     +'<button class="btn slim" data-act="praiseAdd" data-id="praise" style="align-self:end">Add</button></div>'
     +(featured().length?approveBtn('praise')
-      :'<div class="actions"><button class="btn slim" data-act="later" data-id="praise">Skip this for now</button></div>'
-       +'<p class="hint">'+(PRAISE.length?'Pick at least one above, or add your own, and you can approve this section.':'Add at least one above and you can approve this section.')+'</p>');
+      :'<div class="actions"><button class="btn slim" data-act="later" data-id="praise">Skip this for now</button></div>');
 }
 
 function bSlogan(){
@@ -1433,7 +1424,7 @@ function bSlogan(){
 }
 // With no slogan found, nothing is picked for them (pick is -3): they type one, or tap "No slogan for now".
 GATE.slogan=function(){
-  return state.slogan.pick===-3?'<p class="hint">Type your slogan above, or tap “No slogan for now”, to continue.</p>':approveBtn('slogan');
+  return state.slogan.pick===-3?'<p class="hint">Type a slogan, or tap “No slogan for now”.</p>':approveBtn('slogan');
 };
 
 function bAbout(){
@@ -1441,11 +1432,10 @@ function bAbout(){
   if(s.editing){
     return '<label class="lbl" for="f-about-text">'+(trim((D.prefill||{}).bio)?'Edit your story':'How did you get started, and what do you want customers to know about you?')
       +'<textarea class="inp" id="f-about-text" data-bind="about.text">'+esc(s.text)+'</textarea></label>'
-      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="about">Save changes</button></div>'
-      +'<p class="hint">Saving takes you back to review this section before you approve it.</p>';
+      +'<div class="actions"><button class="btn primary" data-act="saveEdit" data-id="about">Save changes</button></div>';
   }
   var paras=s.text.split(/\n\s*\n/).map(function(p){return '<p style="margin-bottom:10px">'+esc(p)+'</p>';}).join('');
-  return '<p class="lead quiet">We drafted your story from what we found. Review it before we add it to your About page.</p>'
+  return '<p class="lead quiet">We’ll add this to your About page.</p>'
     +paras
     +'<div class="actions"><button class="btn primary" data-act="ok" data-id="about">Approve</button>'
     +'<button class="btn" data-act="edit" data-id="about">Edit</button></div>';
@@ -1472,8 +1462,8 @@ function bDesign(){
   var said=trim((D.found||{}).design_notes);
   return '<p class="lead">Each one is a starting point. We adjust it once your first draft is ready.</p>'
     +'<div class="thumbs" role="radiogroup" aria-label="Site designs">'+thumbs+'</div>'
-    +(said?'<div class="note"><span><strong>Design notes from our call:</strong> '+esc(said)+'</span><span>We’ll work these into your design.</span></div>':'')
-    +(s.pick?approveBtn('design'):'<p class="hint">Pick a design to continue.</p>');
+    +(said?'<div class="note"><span><strong>Design notes from our call:</strong> '+esc(said)+'</span></div>':'')
+    +(s.pick?approveBtn('design'):'');
 }
 
 function bGaps(){
@@ -1493,7 +1483,7 @@ function bGaps(){
   if(q.note){h+='<div class="note"><span>'+esc(q.note)+'</span></div>';}
   if(q.file){
     var mine=filesOf('insurance');
-    h+='<div class="note"><span>'+(mine.length?'Thanks! We’ll use the coverage amount from your certificate.':'You can also take a photo of your insurance certificate and upload it here.')+'</span>'
+    h+='<div class="note"><span>'+(mine.length?'We’ll use the coverage amount from your certificate.':'You can also take a photo of your insurance certificate and upload it here.')+'</span>'
       +(mine.length?fileTiles(mine):'')
       +'<div>'+fileBtn('f-gaps-coi',mine.length?'Add another photo':'Add a photo','insurance','',false)+'</div></div>';
   }
@@ -1509,8 +1499,7 @@ GATE.gaps=function(){
   else if(gapOpen()===-1){h+='<button class="btn primary" data-act="ok" data-id="gaps">Approve</button>';}
   else{h+='<button class="btn primary" data-act="gapMissed" data-id="gaps">Go to the question you missed</button>';}
   h+=(i>0?'<button class="btn" data-act="gapBack" data-id="gaps">Back</button>':'')+'</div>';
-  return h+'<p class="hint">'+(skipped?'You skipped this one. You can still answer it above.'
-    :(has?'':'Not sure? Skip it and we can sort it out later.'))+'</p>';
+  return h+(skipped?'<p class="hint">You skipped this one.</p>':'');
 };
 
 // The domain is where new clients worry most ("do I do that? do you?"). The answer is said plainly, in green:
@@ -1521,7 +1510,7 @@ function bDomain(){
   if(s.name&&!s.wrong&&!s.help){
     return '<dl class="facts"><div><dt>Domain</dt><dd>'+esc(s.name)+'</dd></div>'
       +(trim(s.registrar)?'<div><dt>Registered at</dt><dd>'+esc(s.registrar)+'</dd></div>':'')+'</dl>'
-      +calm+'<span>We’ve got this covered. We’ll email you a few simple steps to connect it'+(trim(s.registrar)?' at '+esc(s.registrar):'')
+      +calm+'<span>We’ll email you a few simple steps to connect it'+(trim(s.registrar)?' at '+esc(s.registrar):'')
       +', and we handle the technical part. Your current site stays up until the new one launches.</span></div></div>'
       +'<div class="actions"><button class="btn primary" data-act="ok" data-id="domain">Approve</button>'
       +'<button class="btn" data-act="domWrong" data-id="domain">Change domain</button></div>';
@@ -2011,9 +2000,9 @@ function render(focusSel){
         +'<p>Set a starting price for each service'+(PRO?', review the answers we drafted':'')+' and add photos for any service that doesn’t have them yet.</p>'
       :D.researched
       ?'<h1>'+(first?esc(first)+', we':'We')+'’ve filled in what we can for you.</h1>'
-        +'<p>We’ve filled in what we could from your website, reviews and our call with you. Review each section, fill in anything we couldn’t find, fix anything that isn’t right and approve it. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>'
+        +'<p>We’ve filled in what we could from your website, reviews and our call with you. Review each section, fill in anything we couldn’t find, fix anything that isn’t right and approve it. Set aside 20 to 30 minutes.</p>'
       :'<h1>'+(first?esc(first)+', let':'Let')+'’s get your site started.</h1>'
-        +'<p>Go through each section and approve it when it looks right. Set aside 20 to 30 minutes. The more we know, the more your website sounds like you and not like a template.</p>')
+        +'<p>Go through each section and approve it when it looks right. Set aside 20 to 30 minutes.</p>')
     +(foundPhotos&&MODE!=='setup'
       ?'<p class="found-note">We also found '+foundPhotos+(foundPhotos===1?' photo':' photos')+' on your website. '
         +'<button class="link" data-act="toPhotos">See the photos we found</button></p>':'')
@@ -2057,12 +2046,12 @@ function render(focusSel){
 
   var busy=uploading();
   h+='<section class="send" id="send" style="margin-top:0"><h2>'+(left?(FAQ_ONLY?'One step left':MODE==='setup'?barLeft+' '+(barLeft===1?'service':'services')+' left to finish':left+' left to approve'):'All sections approved')+'</h2>'
-    +'<p>'+(left?(FAQ_ONLY?'Review the questions above and select “Approve” to continue.':MODE==='setup'?'Mark each service done to submit your updates.':'We’ll start building your website once all '+total+' sections are approved and submitted. Complete the remaining sections above to continue.')
-              :(busy?'Your files are still uploading. Please wait until they’re finished.':'Send your details to our team and we’ll take it from here.'))+'</p>'
+    +(left?'<p>'+(FAQ_ONLY?'Review the questions above and select “Approve” to continue.':MODE==='setup'?'Mark each service done to submit your updates.':'We’ll start building your website once all '+total+' sections are approved and submitted.')+'</p>'
+          :(busy?'<p>Your files are still uploading. Please wait until they’re finished.</p>':''))
     +(sendError?'<p class="warn" role="alert">'+esc(sendError)+'</p>':'')
     +'<div class="actions" style="margin-top:0"><button class="btn primary" data-act="send"'+(left||busy||sending?' disabled':'')+'>'+(sending?'Sending…':(FAQ_ONLY?'Send my FAQs':'Send to our team'))+'</button></div>'
     +(D.locked?'<p style="font-size:14.5px">'+LOCK+' Once you submit your details, you’ll have access to the rest of your portal: project posts, results and useful links.</p>':'')
-    +'<p style="font-size:14.5px">Your progress is saved, so you can return later or continue on another device. Submit your details when you’re ready for us to start.</p></section>';
+    +'<p style="font-size:14.5px">Your progress is saved, so you can return later or continue on another device.</p></section>';
   h+='</main>';
 
   // On an FAQ-only page the full list of what we have lives on Home's checklist, so it is not repeated here.
@@ -2074,8 +2063,7 @@ function render(focusSel){
     +'<div class="side-card"><h2>How we use your answers</h2>'
     +(FAQ_ONLY
       ?'<p>Your answers go on your website’s FAQ page'+(PRO?' and your service pages':'')+'. They answer customers’ questions before they call, and help Google and AI tools understand your business.</p>'
-      :'<p>We’re not filling in a template. We use what you tell us to learn your business, so your website and your marketing sound like you.</p>'
-        +'<p>Your answers shape your website first, then your project posts and the marketing we do for you after launch.</p>')
+      :'<p>Your answers shape your website first, then your project posts and the marketing we do for you after launch.</p>')
     +'<p>Nothing goes live until you’ve approved it.</p></div>'
     +'<div class="side-card stay" id="help" tabindex="-1"><h2>Rather talk it through?</h2><p>Stuck on a question, or want a hand finishing? A real person on our team will help.</p>'
     +'<div><a class="btn primary slim" href="'+esc(helpHref(state.basics.name))+'">Email your marketing team</a></div>'
