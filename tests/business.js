@@ -119,7 +119,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   ok(Array.from(p.d.querySelectorAll('main.list [data-act="ok"]')).every(b => b.textContent === 'Approve') && !/Looks right|Fix it|Sounds like me|Feature these|Use this one/.test(p.text()), 'every section is approved with the same button');
   ok(p.d.querySelector('[data-act="send"]').disabled, 'send is locked until everything is approved');
   const lockedNav = p.d.getElementById('nav');
-  ok(!lockedNav.hasAttribute('hidden') && Array.from(lockedNav.querySelectorAll('a')).map(a => a.textContent).join('|') === 'Your business|Get help' && lockedNav.querySelectorAll('.locked[aria-disabled="true"]').length === 4, 'until it is sent, every other page shows as locked and cannot be opened');
+  ok(!lockedNav.hasAttribute('hidden') && Array.from(lockedNav.querySelectorAll('a')).map(a => a.textContent).join('|') === 'Your business|Your services|Get help' && lockedNav.querySelector('a[href="/services/?k=' + code + '"]') && Array.from(lockedNav.querySelectorAll('.locked[aria-disabled="true"]')).map(x => x.textContent.replace(/ \(locked.*$/, '')).join('|') === 'Home|Project posts|Results', 'until it is sent, Your services can be opened and every other page shows as locked');
   { const help = p.d.getElementById('help');
     ok(lockedNav.querySelector('a.nav-help').getAttribute('href') === '#help' && help && help.classList.contains('side-card') && help.querySelector('h2').textContent === 'Rather talk it through?' && p.d.querySelectorAll('#help').length === 1 && !p.d.querySelector('.card.help') && !/Questions\?/.test(p.d.querySelector('footer').textContent), 'get help: on the sign-off form the menu link lands on the help card beside the sections, and nothing repeats it at the bottom'); }
   ok(p.d.getElementById('brand').getAttribute('href') === '/business/?k=' + code && p.d.getElementById('send').textContent.includes('you’ll have access to the rest of your portal'), 'locked: the name stays on this page and the send box says what unlocks');
@@ -477,7 +477,7 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   p = await open({ respond: () => res(Object.assign(ready(), { locked: false })) });
   ok(p.d.getElementById('nav').querySelectorAll('a').length === 6 && !p.d.getElementById('send').textContent.includes('unlocks the rest'), 'not locked: full menu, no unlock line');
   p = await open({ respond: () => res({ state: 'preparing', locked: true, first_name: 'Joe', business_name: 'Sample Home Services' }) });
-  ok(p.d.getElementById('nav').querySelectorAll('.locked').length === 4 && p.text().includes('gathering your business details'), 'locked while we are still researching');
+  ok(p.d.getElementById('nav').querySelectorAll('.locked').length === 3 && p.d.getElementById('nav').querySelector('a[href="/services/?k=' + code + '"]') && p.text().includes('gathering your business details'), 'locked while we are still researching, with Your services open');
 
   /* an existing client's setup page: only prices, questions and photos, for the services on their site */
   let sent2 = null;

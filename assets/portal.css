@@ -27,6 +27,9 @@ main:focus{outline:none}
 .nav a{display:inline-flex;align-items:center;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#D5E1E8;text-decoration:none;border-bottom:3px solid #012939}
 .nav a:hover{color:#FFFFFF}
 .nav a[aria-current="page"]{color:#FFFFFF;border-bottom-color:#F7C71E}
+/* a page a new client cannot open yet: shown with a padlock until they send in their setup */
+.nav .locked{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:15px;color:#8FA9B8;border-bottom:3px solid #012939;cursor:not-allowed}
+.nav .locked::before{content:"";flex:none;width:13px;height:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FA9B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat}
 .nav .nav-help{margin-left:auto;color:#F7C71E}
 .nav .nav-help:hover{color:#FFFFFF}
 
@@ -257,7 +260,7 @@ h2.out{font-size:22px}
 @media (max-width:480px){
   .bar-in,.nav,.wrap{padding-left:16px;padding-right:16px}
   .nav{gap:0 16px}
-  .nav a{font-size:14px}
+  .nav a,.nav .locked{font-size:14px}
   .brand{font-size:18px}
   h1,.hero h1{font-size:30px}
   .hero{padding:28px 0 104px}

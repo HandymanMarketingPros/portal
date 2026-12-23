@@ -17,8 +17,15 @@ switched-off code shows "This link isn't working" and no data. The pages hold no
 
 A new client's portal is locked until they send in "Your business". The lock is in the HMP Brain
 (`portal_locked`), so a locked client's posts and summary are never sent to their browser. Home,
-Project posts and Results send them to Your business, where the other menu items show a padlock.
-Sending their setup unlocks everything. Someone who was already a client well before the order, or
+Project posts and Results send them to Your business, and show in the menu with a padlock.
+Sending their setup unlocks everything.
+
+**Your services is open during onboarding.** A new client can read what is in their plan before they send
+their setup (`portal_services` does not check the lock; with no client record yet it goes by the plan they
+ordered). The page shows the same padlocked menu and a line leading back to their business details. Which
+pages are open early is one list, kept in two places: `EARLY` in `assets/portal.js` (the shared menu) and
+`EARLY` in `business/index.html` (the sign-off form's own menu). To open another page early, add it to
+both and take the `portal_locked` check out of that page's database function. Someone who was already a client well before the order, or
 who has no onboarding page at all, is never locked.
 
 To unlock a client by hand (for example, they onboarded by phone):

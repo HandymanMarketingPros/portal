@@ -12,6 +12,10 @@
     { id: 'services', label: 'Your services', path: '/services/' }
   ];
 
+  // The pages a new client can open before they send in their setup: the setup itself, and what is in their plan.
+  // Every other page shows in the menu with a padlock until then. (The sign-off form's own menu follows the same list.)
+  var EARLY = ['business', 'services'];
+
   var code = (function () {
     var m = /[?&]k=([a-f0-9]{64})(?:&|$)/.exec(window.location.search || '');
     return m ? m[1] : '';
@@ -37,13 +41,19 @@
   function mail() { return el('a', { href: 'mailto:' + SUPPORT }, SUPPORT); }
 
   // The top bar is the client's: their business name leads, and ours steps back to the small line beside it.
+  // withMenu: true = the full menu; 'locked' = a new client's menu before their setup is sent; false = no menu.
   function header(active, withMenu, businessName) {
+    var early = withMenu === 'locked';
     var bar = el('header', { class: 'bar' + (withMenu ? '' : ' plain') }, el('div', { class: 'bar-in' }, [
-      el('a', { class: 'brand', href: href('/') }, businessName || 'Handyman Marketing Pros'),
+      el('a', { class: 'brand', href: href(early ? '/business/' : '/') }, businessName || 'Handyman Marketing Pros'),
       el('span', { class: 'private' }, businessName ? 'Your private portal, by Handyman Marketing Pros' : 'Your private portal')
     ]));
     if (withMenu) {
       bar.appendChild(el('nav', { class: 'nav', 'aria-label': 'Your pages' }, PAGES.map(function (p) {
+        if (early && EARLY.indexOf(p.id) === -1) {
+          return el('span', { class: 'locked', 'aria-disabled': 'true', title: 'Opens when you submit your business details' },
+            [p.label, el('span', { class: 'sr' }, ' (locked until you submit your business details)')]);
+        }
         return el('a', { href: href(p.path), 'aria-current': p.id === active ? 'page' : null }, p.label);
       }).concat([el('a', { class: 'nav-help', href: '#help' }, 'Get help')])));
     }
@@ -56,7 +66,7 @@
     while (app.firstChild) { app.removeChild(app.firstChild); }
     // Keyboard and screen-reader users can jump past the menu to the page itself.
     app.appendChild(el('a', { class: 'skip', href: '#main' }, 'Skip to content'));
-    app.appendChild(header(active, withMenu !== false, businessName));
+    app.appendChild(header(active, withMenu === 'locked' ? 'locked' : withMenu !== false, businessName));
     (Array.isArray(content) ? content : [content]).forEach(function (node) { if (node) { app.appendChild(node); } });
     var main = app.querySelector('main');
     if (main) { main.id = 'main'; main.setAttribute('tabindex', '-1'); }
@@ -121,7 +131,8 @@
     ], null, false);
   }
 
-  // Until a new client has sent in their setup, every other page is locked (the server sends no data for it).
+  // Until a new client has sent in their setup, every page but their setup and Your services is locked
+  // (the server sends no data for it).
   function locked(active) {
     message(active, 'Complete your business setup', [
       'Your full portal opens once you review and submit your business details. Set aside 20 to 30 minutes.'

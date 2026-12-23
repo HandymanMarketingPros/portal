@@ -444,7 +444,7 @@ input[type=file]{font-size:16px;max-width:100%}
 <div class="wrap"><div id="app" tabindex="-1"></div></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
 
-<script src="/assets/portal.js?v=db2c37fd0e"></script>
+<script src="/assets/portal.js?v=f5148b28f7"></script>
 <script src="/assets/portal-photos.js?v=d601d52399"></script>
 <script>
 (function(){
@@ -1516,14 +1516,16 @@ var BODY={basics:bBasics,logo:bLogo,pricing:bPricing,services:bServices,details:
 var MENU=[['Home','/'],['Your business','/business/'],['Project posts','/posts/'],['Results','/results/'],['Your services','/services/']];
 function portalHref(path){return path+(code?'?k='+code:'');}
 var LOCK='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
-// on: true = the full menu; 'locked' = every other page shown locked until the setup is sent; false = no menu.
+// on: true = the full menu; 'locked' = a new client's menu until their setup is sent (this page and Your services
+// open, the rest shown with a padlock; the same list as EARLY in assets/portal.js); false = no menu.
+var EARLY=['/business/','/services/'];
 function menu(on){
   var nav=document.getElementById('nav'),bar=document.getElementById('bar'),brand=document.getElementById('brand');
   if(brand){brand.setAttribute('href',on==='locked'?portalHref('/business/'):portalHref('/'));}
   if(!nav||!bar){return;}
   if(!on){nav.setAttribute('hidden','');nav.innerHTML='';bar.className='bar';return;}
   nav.innerHTML=MENU.map(function(m){
-    if(on==='locked'&&m[1]!=='/business/'){
+    if(on==='locked'&&EARLY.indexOf(m[1])===-1){
       return '<span class="locked" aria-disabled="true" title="Opens when you submit your business details">'+LOCK+m[0]+'<span class="sr"> (locked until you submit your business details)</span></span>';
     }
     return '<a href="'+esc(portalHref(m[1]))+'"'+(m[1]==='/business/'?' aria-current="page"':'')+'>'+m[0]+'</a>';

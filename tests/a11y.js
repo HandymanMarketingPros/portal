@@ -40,6 +40,7 @@ const PAGES = [
   { name: 'Your business (reviewing drafted FAQs)', url: '/business/?k=' + CODE + '#review', business: profile },
   { name: 'Project posts', url: '/posts/?k=' + CODE, home: home },
   { name: 'Your services', url: '/services/?k=' + CODE, home: home },
+  { name: 'Your services (during onboarding)', url: '/services/?k=' + CODE, home: Object.assign({}, home, { locked: true }) },
   { name: 'Results (no numbers yet)', url: '/results/?k=' + CODE, home: home, results: { state: 'none' } },
   { name: 'Results (with numbers)', url: '/results/?k=' + CODE, home: home },
   { name: 'Results (with a receptionist)', url: '/results/?k=' + CODE, home: home, results: Object.assign({}, results, { receptionist: data('receptionist') }) },

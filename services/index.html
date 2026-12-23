@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/assets/portal.css?v=bf099e1eb2">
+<link rel="stylesheet" href="/assets/portal.css?v=090b30422b">
 <!--
   HMP client portal: Your services
   Lives at https://portal.handymanmarketingpros.com/services/
@@ -35,7 +35,7 @@
 <body>
 <div id="app"></div>
 <noscript><p style="font-family:Arial,sans-serif;padding:24px">Turn on JavaScript in your browser to use this page.</p></noscript>
-<script src="/assets/portal.js?v=db2c37fd0e"></script>
+<script src="/assets/portal.js?v=f5148b28f7"></script>
 <script>
 (function () {
   'use strict';
@@ -95,6 +95,8 @@
 
   function render(d, s) {
     var name = d.business_name || '', first = text(d.first_name);
+    // A new client who has not sent their setup yet can read this page; their other pages show a padlock.
+    var early = d.locked === true;
     var plan = s.plan && typeof s.plan === 'object' && text(s.plan.name) ? s.plan : null;
     var addons = (Array.isArray(s.addons) ? s.addons : []).filter(function (a) { return a && text(a.name); });
     var more = (Array.isArray(s.more) ? s.more : []).filter(function (o) { return o && text(o.name); });
@@ -125,10 +127,13 @@
         el('h1', null, (first ? first + ', here’s' : 'Here’s') + ' what’s in your plan.'),
         el('p', { class: 'lede' }, 'Everything we do for you, in plain words, and what each part does for your business.')
       ]),
+      // still in onboarding: a clear way back to the form, since the rest of the portal opens once it is sent
+      early ? el('p', { class: 'note', id: 'back-to-setup', style: 'background:#FFFFFF;border:1px solid #E0E4E8;color:#012939' }, ['Your other pages open once you submit your business details. ',
+        el('a', { href: H.href('/business/') }, 'Go back to your business details'), '.']) : null,
       plan ? mine('Your plan', plan) : earlier
     ].concat(addons.map(function (a) { return mine('Your add-on', a); })).concat([
       curious, H.help(name), H.footer(name)
-    ])), true, name);
+    ])), early ? 'locked' : true, name);
   }
 
   function fail() {
@@ -152,7 +157,7 @@
       return res.json();
     }).then(function (d) {
       if (!d) { H.notFound('services'); return; }
-      if (d.locked) { H.locked('services'); return; }
+      // This page is open during onboarding, so a locked portal is not a reason to send them away.
       return services.then(function (s) {
         if (!s || s.state === 'locked') { H.locked('services'); return; }
         render(d, s);

@@ -66,8 +66,16 @@ async function open(respond, search) {
     ok(!p.err && !p.d.querySelector('main img') && !p.d.querySelector('.feats b') && p.d.querySelectorAll('.card .feats li').length === 1 && !p.d.querySelector('#more > ul.plans > li .price') === false && p.d.querySelectorAll('#more > ul.plans > li')[0].querySelector('.price') === null, 'server text is shown as text, and a price or feature list that is not what we expect is left out'); }
 
   // Locked, broken link, no code, server trouble
+  // A new client still in onboarding: this page is open to them, the rest of the menu is not
+  p = await open(both(Object.assign({}, sam, { locked: true }), sample()));
+  { const nav = p.d.querySelector('nav');
+    ok(!p.err && open.went === null && p.d.querySelector('h1').textContent === 'Sam, here’s what’s in your plan.' && p.d.querySelector('.card .feats') && p.d.querySelector('#more'), 'during onboarding: the page opens and shows their plan' + (p.err ? ' ' + p.err.stack : ''));
+    ok(Array.from(nav.querySelectorAll('a')).map(a => a.textContent).join('|') === 'Your business|Your services|Get help' && nav.querySelector('[aria-current="page"]').textContent === 'Your services' && Array.from(nav.querySelectorAll('.locked[aria-disabled="true"]')).map(x => x.firstChild.textContent).join('|') === 'Home|Project posts|Results' && nav.querySelector('.locked .sr').textContent.includes('locked until you submit'), 'during onboarding: the menu opens their setup and this page; the rest show as locked');
+    ok(p.d.querySelector('a.brand').getAttribute('href') === '/business/?k=' + code && p.d.querySelector('#back-to-setup a').getAttribute('href') === '/business/?k=' + code && p.d.querySelector('#back-to-setup').textContent.includes('Your other pages open once you submit your business details.'), 'during onboarding: their name and a note both lead back to the setup'); }
+  p = await open(both(sam, sample()));
+  ok(!p.d.querySelector('#back-to-setup') && !p.d.querySelector('nav .locked') && p.d.querySelector('a.brand').getAttribute('href') === '/?k=' + code, 'everyone else: the full menu and no note');
   p = await open(both(Object.assign({}, sam, { locked: true }), { state: 'locked' }));
-  ok(!p.err && p.text().includes('Complete your business setup') && open.went === '/business/?k=' + code && !p.d.querySelector('.feats'), 'a locked portal sends them to their setup and shows no plan');
+  ok(!p.err && p.text().includes('Complete your business setup') && open.went === '/business/?k=' + code && !p.d.querySelector('.feats'), 'if the plans call itself says locked, they are sent to their setup and no plan shows');
   p = await open(both(sam, { state: 'locked' }));
   ok(!p.err && open.went === '/business/?k=' + code, 'locked according to the plans call: same');
   p = await open(() => res({ error: 'not_found' }, 404));
