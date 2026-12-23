@@ -688,6 +688,54 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     q = await open({ respond: () => res({ state: 'none', first_name: 'Ann', business_name: 'Ann Co', profile: { basics: {}, services: [], links: [], faqs: {} } }) });
     ok(!q.err && q.text().includes('Coming soon') && !q.d.querySelector('.prof'), 'profile: with nothing at all on file, the page says so');
 
+    // once we have looked at their services: what we have for each one, and what is still missing, at a glance
+    { const full = copy(sample), P = full.profile, form = 'https://handymanmarketingpros.com/page-request/';
+      Object.assign(P, { services_checked: true, site_read: true, pro: true, page_request: form, photos_need: ['Painting'] });
+      Object.assign(P.services[0], { about: 'Repair only, not new installs', price: '$150', page: 'https://samplehandyman.com/drywall-repair/' });
+      Object.assign(P.services[1], { about: 'Interior doors only', price: 'Just my visit minimum' });
+      Object.assign(P.services[2], { about: '<img src=x onerror=alert(1)>', page: 'javascript:alert(1)' });
+      P.area.pages = [{ town: 'Chatham', url: 'https://samplehandyman.com/chatham-handyman-service/' }, { town: 'Auburn', url: 'https://samplehandyman.com/auburn-handyman-service/' }, { town: 'Bad', url: 'javascript:alert(1)' }];
+      q = await open({ respond: (u) => u.includes('/portal-photos') ? res({ photos: [] }) : res(copy(full)) });
+      const rows = Array.from(q.d.querySelectorAll('#p-services .p-row:not(.h)')), head = q.d.querySelector('#p-services .p-row.h');
+      const sums = (id) => Array.from(q.d.querySelectorAll('#p-' + id + ' .p-sum li')).map(li => li.textContent).join('|');
+      ok(!q.err && rows.length === 8 && !q.d.querySelector('#p-services details') && head.textContent === 'ServiceStarting pricePhotoService page' && q.d.querySelector('#p-services .p-rows').getAttribute('style') === '--n:3'
+        && q.d.querySelector('#p-services .p-head p').textContent === 'The 8 services we list for you, with what we have for each one and what’s still missing.',
+        'services at a glance: every service is a row, with a column for each thing we can have for it' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+      ok(rows[0].textContent === 'Drywall RepairRepair only, not new installsStarting price: $150Photo: Not yetService page: View' && rows[1].textContent === 'DoorsInterior doors onlyStarting price: Not yetPhoto: On fileService page: Request'
+        && rows[3].textContent === 'PaintingNo details on file yetStarting price: Not yetPhoto: AddService page: Request',
+        'services at a glance: each row says what we know, then what we have and what is missing: ' + rows.slice(0, 2).map(r => r.textContent).join(' / '));
+      ok(rows[0].querySelectorAll('.tk.on').length === 2 && rows[0].querySelectorAll('.tk').length === 3 && rows[1].querySelectorAll('.tk.on').length === 1 && rows[3].querySelectorAll('.tk.on').length === 0
+        && sums('services') === 'Details: 3 of 8|Starting prices: 1 of 8|Photos: 3 of 8|Service pages: 1 of 8',
+        'services at a glance: a box is ticked only for what we have, and the totals say the same: ' + sums('services'));
+      { const view = rows[0].querySelector('.mark a'), ask = rows[1].querySelector('.mark a'), add = rows[3].querySelector('.mark a');
+        ok(view.getAttribute('href') === 'https://samplehandyman.com/drywall-repair/' && view.getAttribute('target') === '_blank' && view.getAttribute('aria-label') === 'View your Drywall Repair page'
+          && ask.getAttribute('href') === form && ask.getAttribute('aria-label') === 'Request a page for Doors' && add.getAttribute('href') === '#p-photos' && q.d.getElementById('p-photos'),
+          'services at a glance: a page opens, a missing page goes to the page request form, a missing photo goes to the uploader'); }
+      ok(!q.d.querySelector('#app img') && rows[2].textContent.includes('<img src=x onerror=alert(1)>') && rows[2].querySelector('.mark a').getAttribute('href') === form
+        && !Array.from(q.d.querySelectorAll('#app a')).some(a => /^javascript:/i.test(a.getAttribute('href') || '')),
+        'services at a glance: a line is shown as text, and only a plain https page is linked');
+      { const tips = q.d.querySelector('#p-services .p-tips').textContent;
+        ok(tips.includes('Details. Is a line wrong') && tips.includes('Starting prices. We’re increasingly seeing') && tips.includes('reply to any email from us with one number per service') && tips.includes('top of this page') && tips.includes('Service pages. A page for each service') && tips.includes('included in your plan') && !tips.includes('higher plan'),
+          'services at a glance: under the list, what each missing thing is for and the one way to send it'); }
+      { const li = Array.from(q.d.querySelectorAll('#p-area .p-towns li'));
+        ok(li.length === 5 && sums('area') === 'City pages: 2 of 5' && li[0].textContent === 'SpringfieldRequest a page' && li[0].querySelector('a').getAttribute('href') === form && !li[0].querySelector('.tk.on')
+          && li[1].textContent === 'ChathamView page' && li[1].querySelector('a').getAttribute('href') === 'https://samplehandyman.com/chatham-handyman-service/' && li[1].querySelector('.tk.on') && li[4].textContent === 'AuburnView page' && !q.d.querySelector('#p-area .p-chips'),
+          'where you work: each town says whether it has a city page, and a city page we found for another town is listed too: ' + li.map(x => x.textContent).join(' / ')); }
+
+      // a plan without pages: no page column, no request links, and the plans are one tap away
+      P.pro = false; delete P.page_request;
+      q = await open({ respond: (u) => u.includes('/portal-photos') ? res({ photos: [] }) : res(copy(full)) });
+      ok(!q.err && q.d.querySelector('#p-services .p-row.h').textContent === 'ServiceStarting pricePhoto' && q.d.querySelector('#p-services .p-rows').getAttribute('style') === '--n:2' && sums('services') === 'Details: 3 of 8|Starting prices: 1 of 8|Photos: 3 of 8'
+        && q.d.querySelector('#p-services .p-tips a[href="/services/?k=' + code + '"]').textContent === 'See the plans' && !q.d.querySelector('#p-services a[href="' + form + '"]')
+        && q.d.querySelector('#p-area .p-towns li').textContent === 'SpringfieldNo city page yet' && !q.d.querySelector('#p-area a[href="' + form + '"]'),
+        'services at a glance: a client whose plan has no pages sees no page column and is pointed to the plans' + (q.err ? ' ' + (q.err.stack || q.err) : ''));
+
+      // a website we could not read: nothing is said about pages
+      P.pro = true; P.page_request = form; P.site_read = false; P.photos_tracked = false;
+      q = await open({ respond: (u) => u.includes('/portal-photos') ? res({ photos: [] }) : res(copy(full)) });
+      ok(!q.err && q.d.querySelector('#p-services .p-row.h').textContent === 'ServiceStarting price' && q.d.querySelectorAll('#p-services .p-row:not(.h)').length === 8 && !q.d.querySelector('#p-area .p-towns') && q.d.querySelectorAll('#p-area .p-chips li').length === 5,
+        'services at a glance: with no photo record and a website we could not read, only what we know is claimed' + (q.err ? ' ' + (q.err.stack || q.err) : '')); }
+
     // after they send their FAQs
     // photos we still need: the same uploader as on Home, first on the page, gone once they are sent
     { const need = copy(sample); need.profile.photos_need = ['Painting', 'Drywall <b>Repair</b>'];

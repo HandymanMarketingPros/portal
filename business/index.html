@@ -328,6 +328,24 @@ input[type=file]{font-size:16px;max-width:100%}
 .p-row b{font-weight:500}
 .p-row span{color:#555555}
 .p-more>summary{cursor:pointer;color:#265D84;font-weight:500;font-size:15px;padding:12px 0 4px;width:fit-content}
+/* what we have for each service, at a glance: a line about it, then a box per thing, ticked when we have it */
+.tk{flex:none;width:22px;height:22px;border:2px solid #8A959E;border-radius:4px;background:#FFFFFF;display:grid;place-items:center}
+.tk.on{background:#0A5C45;border-color:#0A5C45}
+.p-sum{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 16px;padding:0;font-size:14px}
+.p-sum li{background:#F5F7FA;border-radius:6px;padding:6px 12px}
+.p-rows.have .p-row{grid-template-columns:minmax(0,1fr) repeat(var(--n,3),84px);align-items:start}
+.p-rows.have .p-row.h span+span{text-align:center}
+.p-row .p-svc{display:grid;gap:2px;color:#012939}
+.p-svc small{font-size:14px;color:#555555;font-weight:400}
+.mark{display:grid;justify-items:center;gap:3px;font-size:13px;text-align:center;overflow-wrap:anywhere}
+.mark a{display:inline-block;padding:3px 2px;font-weight:500}
+.p-tips{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid #E0E4E8;display:grid;gap:10px;font-size:15px;color:#555555;max-width:680px}
+.p-tips strong{color:#012939}
+.p-towns{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;font-size:15px}
+.p-towns li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #E0E4E8}
+.p-towns b{font-weight:500;flex:1 1 auto;min-width:0}
+.p-towns a,.p-towns li>span:last-child{font-size:14px;color:#555555;white-space:nowrap}
+.p-towns a{color:#265D84;font-weight:500;padding:3px 0}
 .p-more[open]>summary{margin-bottom:4px}
 .p-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .p-chips li{border:1px solid #D5DCE2;border-radius:18px;padding:6px 14px;font-size:15px}
@@ -362,6 +380,13 @@ input[type=file]{font-size:16px;max-width:100%}
   .prof-menu a{background:#FFFFFF;border:1px solid #E0E4E8;gap:8px}
   .facts.duo,.p-tiles{grid-template-columns:1fr}
   .p-row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+  /* on a phone the name and its line take the full width, and the boxes sit in a row under them, each with its label */
+  .p-rows.have .p-row{grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px 8px}
+  .p-rows.have .p-row.h{display:none}
+  .p-rows.have .p-svc{grid-column:1/-1}
+  .p-rows.have .mark{justify-items:start;text-align:left}
+  .p-rows.have .mark .sr{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;color:#012939;font-weight:500}
+  .p-towns{grid-template-columns:1fr}
 }
 @media (max-width:480px){
   .cols{gap:24px}
@@ -1342,6 +1367,7 @@ function menu(on){
   nav.removeAttribute('hidden');
   bar.className='bar has-menu';
 }
+var TICKW='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 var TICK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007CC2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 // The top bar is the client's: their business name leads, and ours steps back to the small line beside it.
 function privateFor(name){
@@ -1516,13 +1542,53 @@ function showProfile(d){
   // What you do
   var S=(Array.isArray(P.services)?P.services:[]).filter(function(x){return x&&str(x.name);});
   var showPhoto=P.photos_tracked===true,showFaq=S.some(function(x){return x.faqs>0;});
-  function svcRow(x){
-    return '<div class="p-row" role="row"><b role="cell">'+esc(str(x.name))+'</b>'
-      +(showPhoto?'<span role="cell">'+(x.photo===true?'On file':'Not yet')+'</span>':'')
-      +(showFaq?'<span role="cell">'+(x.faqs>0?x.faqs+' drafted':'None yet')+'</span>':'')+'</div>';
-  }
-  var svc='';
-  if(S.length&&(showPhoto||showFaq)){
+  // Service and city pages are part of the higher plan; those clients ask for one through the page request form.
+  var pageForm=P.pro===true?https(P.page_request):'';
+  var BOX='<span class="tk" aria-hidden="true"></span>',BOXON='<span class="tk on" aria-hidden="true">'+TICKW+'</span>';
+  var svc='',svcIntro=S.length?'The '+plural(S.length,'service','services')+' we list for you.':'';
+  if(S.length&&P.services_checked===true){
+    // We have looked at their services (the portal-service-notes function): one row each, saying what we know about
+    // it, then a box for each thing we can have for it, ticked when we do. A page of its own only counts for clients
+    // whose plan includes pages, and only when we could read their website.
+    var showPage=P.pro===true&&P.site_read===true;
+    var mark=function(label,have,word,href,newTab,says){
+      return '<span role="cell" class="mark'+(have?' yes':'')+'">'+(have?BOXON:BOX)+'<span class="sr">'+label+': </span>'
+        +(href?'<a href="'+esc(href)+'"'+(newTab?' target="_blank" rel="noopener noreferrer"':'')+' aria-label="'+esc(says)+'">'+word+'</a>':'<span>'+word+'</span>')+'</span>';
+    };
+    var priceOfSvc=function(x){var v=str(x.price);return /\d/.test(v)?(v.length>14?v.slice(0,13)+'…':v):'';};
+    var nAbout=S.filter(function(x){return str(x.about);}).length,nPrice=S.filter(priceOfSvc).length;
+    var nPhoto=S.filter(function(x){return x.photo===true;}).length,nPage=S.filter(function(x){return https(x.page);}).length;
+    svcIntro='The '+plural(S.length,'service','services')+' we list for you, with what we have for each one and what’s still missing.';
+    svc='<ul class="p-sum" aria-label="What we have so far">'
+      +'<li><b>Details:</b> '+nAbout+' of '+S.length+'</li><li><b>Starting prices:</b> '+nPrice+' of '+S.length+'</li>'
+      +(showPhoto?'<li><b>Photos:</b> '+nPhoto+' of '+S.length+'</li>':'')+(showPage?'<li><b>Service pages:</b> '+nPage+' of '+S.length+'</li>':'')+'</ul>'
+      +'<div class="p-rows have" style="--n:'+(1+(showPhoto?1:0)+(showPage?1:0))+'" role="table" aria-label="Your services"><div class="p-row h" role="row"><span role="columnheader">Service</span>'
+      +'<span role="columnheader">Starting price</span>'+(showPhoto?'<span role="columnheader">Photo</span>':'')+(showPage?'<span role="columnheader">Service page</span>':'')+'</div>'
+      +S.map(function(x){
+        var n=str(x.name),price=priceOfSvc(x),page=https(x.page);
+        return '<div class="p-row" role="row"><span role="cell" class="p-svc"><b>'+esc(n)+'</b><small>'+(str(x.about)?esc(str(x.about)):'No details on file yet')+'</small></span>'
+          +mark('Starting price',!!price,price?esc(price):'Not yet')
+          +(showPhoto?(x.photo===true?mark('Photo',true,'On file')
+            :(wantPhotos.indexOf(n)>-1?mark('Photo',false,'Add','#p-photos',false,'Add a photo for '+n):mark('Photo',false,'Not yet'))):'')
+          +(showPage?(page?mark('Service page',true,'View',page,true,'View your '+n+' page')
+            :(pageForm?mark('Service page',false,'Request',pageForm,true,'Request a page for '+n):mark('Service page',false,'Not yet'))):'')
+          +'</div>';
+      }).join('')+'</div>';
+    // What each missing thing is for, and the one way to send it.
+    var tips=[];
+    tips.push('<strong>Details.</strong> Is a line wrong, or is there work you don’t take on, like exterior doors? Reply to any email from us and we’ll update it.');
+    if(nPrice<S.length){tips.push('<strong>Starting prices.</strong> We’re increasingly seeing that businesses that show their pricing get recommended by Google and AI tools like ChatGPT more often. To add yours, reply to any email from us with one number per service. Rough numbers are fine.');}
+    if(showPhoto&&nPhoto<S.length){tips.push('<strong>Photos.</strong> Photos of your own jobs show homeowners the quality of your work. '
+      +(wantPhotos.length?'Add them at the <a href="#p-photos">top of this page</a>.':'Send them to '+mail()+' and tell us which service each one is for.'));}
+    if(showPage&&nPage<S.length&&pageForm){tips.push('<strong>Service pages.</strong> A page for each service gives you a better chance of showing up when a homeowner searches for that exact job. They’re included in your plan: select “Request” and fill in the form once for each one.');}
+    if(P.pro!==true){tips.push('<strong>Service pages.</strong> A page of its own for each service is included in a higher plan. <a href="'+esc(portalHref('/services/'))+'">See the plans</a>.');}
+    svc+='<ul class="p-tips">'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>';
+  }else if(S.length&&(showPhoto||showFaq)){
+    var svcRow=function(x){
+      return '<div class="p-row" role="row"><b role="cell">'+esc(str(x.name))+'</b>'
+        +(showPhoto?'<span role="cell">'+(x.photo===true?'On file':'Not yet')+'</span>':'')
+        +(showFaq?'<span role="cell">'+(x.faqs>0?x.faqs+' drafted':'None yet')+'</span>':'')+'</div>';
+    };
     svc='<div class="p-rows" role="table" aria-label="Your services"><div class="p-row h" role="row"><span role="columnheader">Service</span>'
       +(showPhoto?'<span role="columnheader">Your photo</span>':'')+(showFaq?'<span role="columnheader">FAQs</span>':'')+'</div>'
       +S.slice(0,6).map(svcRow).join('')+'</div>'
@@ -1531,14 +1597,32 @@ function showProfile(d){
   }else if(S.length){
     svc=chips(S.map(function(x){return str(x.name);}));
   }
-  sec('services','What you do','What you do',S.length?'The '+plural(S.length,'service','services')+' we list for you.':'',svc);
+  sec('services','What you do','What you do',svcIntro,svc);
 
-  // Where you work
+  // Where you work. When we could read their website, each town says whether it has a city page there.
   var A=P.area||{},towns=list(A.towns),counties=list(A.counties);
   var where=[B.based_in?'Based in '+esc(str(B.based_in))+'.':'',
     counties.length?esc(counties.join(' and '))+(counties.length===1?' County.':' counties.'):''].filter(Boolean).join(' ');
+  var cityPages={},nCity=0;
+  (Array.isArray(A.pages)?A.pages:[]).forEach(function(x){
+    var t=str(x&&x.town),u=https(x&&x.url);
+    if(t&&u&&!cityPages[t.toLowerCase()]){cityPages[t.toLowerCase()]=u;if(!towns.some(function(n){return n.toLowerCase()===t.toLowerCase();})){towns.push(t);}}
+  });
+  var townList='';
+  if(P.site_read===true&&towns.length){
+    townList='<ul class="p-towns">'+towns.map(function(t){
+      var u=cityPages[t.toLowerCase()];
+      if(u){nCity++;}
+      return '<li>'+(u?BOXON:BOX)+'<b>'+esc(t)+'</b>'
+        +(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('View page for '+t)+'">View page</a>'
+          :(pageForm?'<a href="'+esc(pageForm)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Request a page for '+t)+'">Request a page</a>':'<span>No city page yet</span>'))+'</li>';
+    }).join('')+'</ul>';
+    townList='<ul class="p-sum" aria-label="What we have so far"><li><b>City pages:</b> '+nCity+' of '+towns.length+'</li></ul>'+townList;
+  }else if(towns.length){
+    townList=chips(towns);
+  }
   sec('area','Where you work','Where you work',where,
-    (towns.length?chips(towns):'')+(!towns.length&&str(A.text)?'<p class="p-text">'+esc(str(A.text))+'</p>':''));
+    townList+(!towns.length&&str(A.text)?'<p class="p-text">'+esc(str(A.text))+'</p>':''));
 
   // Your reputation
   var R=P.reputation||{},G=R.google||null,O=R.other||null,themes=list(R.themes);

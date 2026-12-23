@@ -468,8 +468,8 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 | Section | Where it comes from |
 |---|---|
 | The basics | `clients`: name, owner, phone, email, city, website, client since |
-| What you do | services we looked up, else `clients.services`; photo status from `portal_checklists`; drafted FAQ counts |
-| Where you work | towns and counties we looked up, else `clients.service_area` |
+| What you do | one list of services (`portal_service_names`), and for each one what we know about it, its starting price, its photo and its page (see below) |
+| Where you work | towns and counties we looked up, else `clients.service_area`; each town says whether it has a city page |
 | Your reputation | `clients.gbp_rating` and `gbp_review_count`, plus the other review source we looked up |
 | Your brand | `clients.slogan`, `site_design`, `bio`; what sets them apart |
 | The expert behind your work | `clients.owner_bio` (shown only once authorship is set up), license and insurance from their intake answers, published post count |
@@ -483,6 +483,40 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 - Only the fields `portal_profile` builds leave the database: no billing, plan, health scores, internal
   summaries, sales-call notes or team-only research.
 - A new client still gets the one-sitting sign-off first; their page is unchanged.
+
+#### What you do: what we have for each service, and what is missing
+
+Each service is a row: its name, one line of what we know about it ("Interior doors only"), then a box for each
+thing we can have for it, ticked when we do. A count of each sits above the list, and under it one short note per
+missing thing says what it is for and the one way to send it.
+
+| Column | Ticked when | Not ticked |
+|---|---|---|
+| Starting price | they gave us one on Your business (`answers.service_details.<service>.smallest_job`, a number), else their website shows one | "Not yet" (they reply to any email with one number per service) |
+| Photo | the service is in `portal_checklists.items.photos_have`. The column shows only for clients with a checklist row | "Add" (goes to the uploader at the top) when it is in `photos_need`, else "Not yet" |
+| Service page | their website has a page about that service. The column shows only for clients whose plan includes pages (the page-request rule) and whose website we could read | "Request" opens the page request form |
+
+- **One list of services.** `portal_service_names(client_id)` is the only definition of a client's services: the
+  ones we looked up (or the list on their record, where a name with a comma stays whole), plus any service we
+  track a photo for that is not on it yet. Home's photo step and Your business therefore always agree: a service
+  can not be asked for a photo without being listed. To add or rename a service, change it where the list comes
+  from and in the photo lists with the same spelling.
+- **The lines, pages, prices and city pages** are written by the `portal-service-notes` function into
+  `client_service_notes` (one row per client). It reads the client's own words (what they signed off, emails
+  that mention a service, the sales call), their project posts and their website (through the site's own
+  WordPress feed, `/wp-json/wp/v2/pages`), and keeps evidence only: a service with nothing specific on file has
+  no line ("No details on file yet"), a page counts only if its title is really on their site, and a price only if
+  it is in the site's text. City pages are found by title ("Ceres Handyman Service").
+- **When it runs.** Every 15 minutes for whoever is due (`service_notes_due`): a client with a portal link and
+  nothing written yet, everyone at the start of each month, and anyone whose service list changed. Nothing to set
+  up per client. Until it has run for a client (`services_checked` in the profile), their page lists the services
+  as before and claims nothing. Do one client now:
+  `select net.http_post(url := <project url> || '/functions/v1/portal-service-notes', headers := <the cron secret header>, body := '{"client_id": 62}');`
+- **Fixing a line.** The team's wording wins and is never rewritten:
+  `update client_service_notes set overrides = overrides || '{"Doors": "Interior doors only"}' where client_id = 62;`
+  An empty string hides that service's line.
+- **See what a client gets:** `select portal_profile(<client id>) -> 'services';` and
+  `select notes, pages, prices, towns, evidence, error from client_service_notes where client_id = <client id>;`
 
 ### The resource hub on Home
 
@@ -538,6 +572,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 - `portal`: `?k=<code>&view=home` for Home, `?k=<code>&view=resources` for the resource hub, `?k=<code>&view=results` for the monthly numbers, `?k=<code>&view=reviews` for the review list and what customers say, `?k=<code>&view=calls` for the AI Receptionist leads and what callers ask for, `?k=<code>` for Project posts.
 - `portal-review-themes`: writes "What people are saying about you" from a client's reviews (not called by any page).
 - `portal-call-themes`: writes "What callers are asking for" from a client's AI Receptionist calls (not called by any page).
+- `portal-service-notes`: writes what we know about each of a client's services, and finds their service pages, city pages and starting prices on their website (not called by any page).
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their

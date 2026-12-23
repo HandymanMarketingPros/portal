@@ -32,6 +32,11 @@ const PAGES = [
   { name: 'Your business (new client sign-off)', url: '/business/?k=' + CODE },
   { name: 'Your business (existing client)', url: '/business/?k=' + CODE, business: profile },
   { name: 'Your business (existing client, photos needed)', url: '/business/?k=' + CODE, business: Object.assign({}, profile, { profile: Object.assign({}, profile.profile, { photos_need: ['Caulking', 'Drywall Repair', 'Painting'] }) }) },
+  // once we have looked at their services: what we have for each one and what is missing, with a box per thing
+  { name: 'Your business (existing client, services at a glance)', url: '/business/?k=' + CODE, business: Object.assign({}, profile, { profile: Object.assign({}, profile.profile, {
+    services_checked: true, site_read: true, pro: true, page_request: 'https://handymanmarketingpros.com/page-request/', photos_need: ['Painting'],
+    services: profile.profile.services.map((x, i) => Object.assign({}, x, i === 0 ? { about: 'Repair only, not new installs: patches, cracks, water damage, texture matching', price: '$150', page: 'https://samplehandyman.com/drywall-repair/' } : i === 1 ? { about: 'Interior doors only' } : {})),
+    area: Object.assign({}, profile.profile.area, { pages: [{ town: 'Chatham', url: 'https://samplehandyman.com/chatham-handyman-service/' }] }) }) }) },
   { name: 'Your business (reviewing drafted FAQs)', url: '/business/?k=' + CODE + '#review', business: profile },
   { name: 'Project posts', url: '/posts/?k=' + CODE, home: home },
   { name: 'Your services', url: '/services/?k=' + CODE, home: home },
