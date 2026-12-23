@@ -147,7 +147,13 @@ const skipGaps = q => { let n = 0; while (q.card('gaps').querySelector(q.act('ga
   p.click(p.act('ok', 'basics'));
 
   /* logo */
-  ok(!p.card('logo').querySelector('[data-act="ok"]') && p.card('logo').textContent.includes('I don’t have a logo yet'), 'logo cannot be approved with nothing chosen, and having no logo is an answer');
+  ok(!p.card('logo').querySelector('[data-act="ok"]') && p.card('logo').querySelector(p.act('logoPick', 'logo', 'none')).textContent === 'I don’t have a logo yet and will send one ASAP' && p.card('logo').querySelector('.lead').textContent === 'Your logo helps us choose the colors for your website. The original logo file is ideal.', 'logo cannot be approved with nothing chosen, and "none yet, will send one" is an answer');
+  ok(!p.card('logo').querySelector('.src') && p.card('services').querySelector('.src'), 'logo: no line under the title (other sections keep theirs)');
+  p.click(p.act('logoPick', 'logo', 'none'));
+  ok(p.card('logo').querySelector('[data-act="ok"]') && !p.card('logo').querySelector('.hint') && !/professional font|truck or business card/.test(p.card('logo').textContent), 'logo: picking "none yet" adds no extra line, just Approve');
+  p.click(p.act('ok', 'logo'));
+  ok(p.done('logo') && p.card('logo').textContent.includes('No logo yet. You’ll send one as soon as you can.'), 'logo: approved without one says they will send it');
+  p.click(p.act('reopen', 'logo'));
   p.click(p.act('logoPick', 'logo', 'site'));
   p.click(p.act('ok', 'logo'));
   ok(p.done('logo') && p.card('logo').textContent.includes('Using the logo from your current site'), 'logo: use the one on my site');

@@ -643,7 +643,7 @@ function setup(d){
   var hasBio=trim((d.prefill||{}).bio)!=='';
   META={
     basics:{t:'Your business basics',src:toYou(F.business_note)||'From your order form'},
-    logo:{t:'Your logo',src:'Upload a file or use your existing logo'},
+    logo:{t:'Your logo',src:''},
     pricing:{t:'Pricing on your website',src:''},
     services:{t:'What you do',src:Object.keys(FOUND).length?'From your website, listings, reviews and our call':'Select the services you offer'},
     photos:{t:'Your photos',src:'Optional, and worth it'},
@@ -874,7 +874,7 @@ function summary(id){
     case 'basics':return s.name+' \u00b7 '+s.phone;
     case 'logo':
       var lf=filesOf('logo').filter(function(f){return f.status==='done';});
-      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':s.choice==='facebook'?'Using the logo from your Facebook page':'No logo yet. We’ll display your business name in a clean, professional font.');
+      return lf.length?'Your upload: '+lf[lf.length-1].name:(s.choice==='site'?'Using the logo from your current site':s.choice==='facebook'?'Using the logo from your Facebook page':'No logo yet. You’ll send one as soon as you can.');
     case 'services':return s.on.length+' services';
     case 'pricing':
       var fee=trim(s.minFee)?' \u00b7 Minimum: '+trim(s.minFee):'';
@@ -1138,15 +1138,14 @@ function bLogo(){
       +fileBtn('f-logo-file','Add another file','logo','',true,'plain')+'</div>';
   }
   var from=logoSources();
-  return '<p class="lead">Your logo helps us choose the colors for your website. The original logo file is ideal. A clear photo of your truck or business card works too.</p>'
+  return '<p class="lead">Your logo helps us choose the colors for your website. The original logo file is ideal.</p>'
     +'<div class="actions" style="margin-top:0">'+fileBtn('f-logo-file','Upload my logo','logo','',true,'primary')+'</div>'
     +'<h3 class="sub">No file handy?</h3>'
     +'<div class="opts" role="radiogroup" aria-label="Other logo options">'
     +(from.indexOf('site')>-1?'<button class="opt" role="radio" aria-checked="'+(s.choice==='site')+'" data-act="logoPick" data-id="logo" data-v="site">Use the one on my current website</button>':'')
     +(from.indexOf('facebook')>-1?'<button class="opt" role="radio" aria-checked="'+(s.choice==='facebook')+'" data-act="logoPick" data-id="logo" data-v="facebook">Use the one on my Facebook page</button>':'')
-    +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I don’t have a logo yet</button>'
+    +'<button class="opt" role="radio" aria-checked="'+(s.choice==='none')+'" data-act="logoPick" data-id="logo" data-v="none">I don’t have a logo yet and will send one ASAP</button>'
     +'</div>'
-    +(s.choice==='none'?'<p class="hint">No problem. We’ll display your business name in a clean, professional font.</p>':'')
     +(s.choice?'<div class="actions"><button class="btn primary" data-act="ok" data-id="logo">Approve</button></div>':'');
 }
 
