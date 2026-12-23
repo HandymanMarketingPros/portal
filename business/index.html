@@ -494,6 +494,19 @@ function esc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function trim(v){return typeof v==='string'?v.replace(/^\s+|\s+$/g,''):'';}
+// A dollar amount as they typed it ("$450", "1,200", "1.5k") as one whole number; a range ("400-600") gives its middle.
+// Anything that can't be read as one amount gives null. What they typed is always sent as written too.
+function dollars(v){
+  var s=trim(v).replace(/,(?=\d{3}(?!\d))/g,''),re=/(\d+(?:\.\d+)?)\s*(k\b)?/gi,m,n=[],k=[];
+  while((m=re.exec(s))){n.push(+m[1]);k.push(!!m[2]);}
+  if(!n.length||n.length>2){return null;}
+  if(n.length===2&&k[1]&&!k[0]&&n[0]<n[1]){k[0]=true;}
+  var x=n.map(function(v,i){return k[i]?v*1000:v;});
+  var out=Math.round(x.length===2?(x[0]+x[1])/2:x[0]);
+  return out>0&&out<1000000?out:null;
+}
+// How many of every 10 people who contact them become jobs: a whole number from 1 to 10, or null.
+function outOfTen(v){var n=parseInt(trim(v),10);return n>=1&&n<=10&&String(n)===trim(v)?n:null;}
 // "Sycamore (named on our call)" -> {name:'Sycamore', note:'named on our call'}
 function splitNote(text){
   var m=/^(.*?)\s*\(([^()]*)\)\s*$/.exec(trim(text));
@@ -586,6 +599,12 @@ function setup(d){
   // The standing questions every new client is asked. Pricing has a section of its own, near the top.
   GAPS=[
     {f:'moreOf',q:'Which jobs would you like more of? Are there any you’d rather not take?',ph:'More deck repairs, fewer one-off TV mounts\u2026'},
+    // These two are for the client's results, never their website: a typical job and how many inquiries become jobs
+    // are what turn a count of leads into dollars.
+    {f:'jobValue',q:'About how much does a typical job bring in?',ph:'A rough amount, like $450',money:true,
+     note:'Think of your usual job, not your biggest one. We use this to estimate what the leads from your marketing are worth. It’s only for your private Results page and never goes on your website.'},
+    {f:'closeRate',q:'Out of every 10 people who contact you about a job, about how many hire you?',opts:['1','2','3','4','5','6','7','8','9','10'],
+     note:'Your best guess is fine. Together with your typical job, it lets us show what your marketing brings in, in dollars.'},
     {f:'insured',q:'How much liability insurance do you carry?',opts:['$1M','$2M','Not insured','Not sure'],file:true},
     {f:'license',q:'Do you hold a contractor license? Add the number, or every number if you hold more than one.',ph:'License number, or several separated by commas',opts:['Not required for my work']},
     {f:'crm',q:'What software or CRM do you use to schedule jobs, send invoices and keep track of customers?',opts:['Jobber','Housecall Pro','Markate','Workiz','QuickBooks','Nothing yet'],ph:'Or type what you use',
@@ -1317,7 +1336,7 @@ function bGaps(){
   }
   if(q.ph){
     h+='<label class="lbl" for="f-gaps-'+q.f+'"'+(q.opts?' style="margin-top:10px"':'')+'><span class="sr">Your answer</span>'
-      +'<input class="inp" id="f-gaps-'+q.f+'" data-gap="'+q.f+'" value="'+esc(q.opts&&q.opts.indexOf(val)>-1?'':val)+'" placeholder="'+esc(q.ph)+'"></label>';
+      +'<input class="inp" id="f-gaps-'+q.f+'" data-gap="'+q.f+'" value="'+esc(q.opts&&q.opts.indexOf(val)>-1?'':val)+'" placeholder="'+esc(q.ph)+'"'+(q.money?' inputmode="decimal"':'')+'></label>';
   }
   if(q.note){h+='<div class="note"><span>'+esc(q.note)+'</span></div>';}
   if(q.file){
@@ -1484,7 +1503,10 @@ function showRecord(d){
   var shown=a.pricing_display==='each'?'A starting price for each service':(a.pricing_display==='minimum'?'Your minimum visit fee only'
     :(a.pricing_display==='none'||a.show_prices===false?'Kept off your site':''));
   h+=card('Pricing on your website',facts(row('Pricing',shown)+row('Minimum',a.minimum_fee)));
-  var know=facts(row('More of',a.wants_more_of)+row('Insurance',a.insured)+row('License',a.license_number)+row('Software (CRM)',a.crm)
+  var know=facts(row('More of',a.wants_more_of)
+    +row('Typical job',a.typical_job_usd?'$'+Number(a.typical_job_usd).toLocaleString('en-US'):a.typical_job_value)
+    +row('Jobs won',a.close_rate_of_10?a.close_rate_of_10+' of every 10 people who contact you':'')
+    +row('Insurance',a.insured)+row('License',a.license_number)+row('Software (CRM)',a.crm)
     +row('Memberships',a.memberships)+row('Certifications',a.certifications)+row('About you',a.personal_notes));
   h+=card('Your answers to our questions',know+(asked.length?(know?'<h3 class="sub">Your answers</h3>':'')+list(asked):''));
 
@@ -2065,6 +2087,8 @@ function collect(){
     pricing_display:mode==='each'?'each':(mode==='min'?'minimum':'none'),
     minimum_fee:MODE==='setup'||mode==='none'?'':trim(s.pricing.minFee),show_prices:mode!=='none',
     wants_more_of:trim(g.moreOf),insured:trim(g.insured),license_number:trim(g.license),crm:trim(g.crm),
+    // for their results, not their website: typical_job_usd and close_rate_of_10 are the numbers to calculate with
+    typical_job_value:trim(g.jobValue),typical_job_usd:dollars(g.jobValue),close_rate_of_10:outOfTen(g.closeRate),
     memberships:trim(g.groups),certifications:trim(g.certs),personal_notes:trim(g.personal),
     questions:GAPS.filter(function(q){return q.asked;}).map(function(q){return {question:q.asked,answer:trim(g[q.f])};}),
     domain_status:own?DOMAIN_OWN:DOMAIN_HELP,

@@ -240,8 +240,16 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   p.click(p.act('ok', 'design'));
 
   /* a few quick questions */
-  ok(p.card('gaps').querySelector('h2').textContent === 'A few quick questions' && p.card('gaps').textContent.includes('Question 1 of 9') && !p.card('gaps').textContent.includes('minimum for a visit'), 'seven standing questions plus the two we could not answer; pricing is no longer in here');
+  ok(p.card('gaps').querySelector('h2').textContent === 'A few quick questions' && p.card('gaps').textContent.includes('Question 1 of 11') && !p.card('gaps').textContent.includes('minimum for a visit'), 'nine standing questions plus the two we could not answer; pricing is no longer in here');
   p.type('#f-gaps-moreOf', 'Bath remodels');
+  p.click(p.act('gapNext', 'gaps'));
+  /* the two numbers that turn leads into dollars: a typical job, and how many of 10 inquiries hire them */
+  ok(p.card('gaps').textContent.includes('Question 2 of 11') && p.card('gaps').textContent.includes('About how much does a typical job bring in?') && p.card('gaps').textContent.includes('never goes on your website') && p.d.querySelector('#f-gaps-jobValue').getAttribute('inputmode') === 'decimal' && !p.card('gaps').querySelector('.chip'), 'asks what a typical job brings in, says why and that it stays off their website');
+  p.type('#f-gaps-jobValue', '$400 to $500');
+  p.click(p.act('gapNext', 'gaps'));
+  ok(p.card('gaps').textContent.includes('Out of every 10 people who contact you about a job, about how many hire you?') && Array.from(p.card('gaps').querySelectorAll('.chip')).map(c => c.textContent).join('|') === '1|2|3|4|5|6|7|8|9|10' && !p.card('gaps').querySelector('input'), 'asks how many of 10 hire them: one tap, nothing to type');
+  p.click(p.act('gapSet', 'gaps', '3'));
+  ok(p.card('gaps').querySelector('.chip[aria-pressed="true"]').textContent === '3', 'the number they tapped is marked');
   p.click(p.act('gapNext', 'gaps'));
   p.click(p.act('gapSet', 'gaps', '$2M'));
   p.click(p.act('gapNext', 'gaps'));
@@ -265,7 +273,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(p.d.querySelector('#f-gaps-q0').value === 'Yes', 'answers survive going back and forth');
   p.click(p.act('gapNext', 'gaps'));
   p.click(p.act('ok', 'gaps'));
-  ok(p.card('gaps').textContent.includes('6 of 9 answered'), 'the questions can be approved with blanks: ' + p.card('gaps').querySelector('.sum').textContent);
+  ok(p.card('gaps').textContent.includes('8 of 11 answered'), 'the questions can be approved with blanks: ' + p.card('gaps').querySelector('.sum').textContent);
 
   /* domain */
   ok(p.card('domain').textContent.includes('samplehomeservices.net') && p.card('domain').textContent.includes('GoDaddy'), 'domain shown as a fact');
@@ -290,6 +298,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(a.slogan === 'Done right' && a.bio === 'I am Joe.\n\nI fix things.' && a.site_design === 'Bold', 'slogan, story, design');
   ok(a.pricing_display === 'each' && a.minimum_fee === '$95' && a.show_prices === true, 'pricing: how they want it shown, and their minimum');
   ok(a.wants_more_of === 'Bath remodels' && a.insured === '$2M' && a.license_number === '' && a.crm === 'Markate' && a.memberships === 'Chamber of Commerce' && a.certifications === 'None right now' && a.personal_notes === '', 'the quick questions');
+  ok(a.typical_job_value === '$400 to $500' && a.typical_job_usd === 450 && a.close_rate_of_10 === 3, 'typical job is sent as typed and as one number (the middle of a range), with how many of 10 hire them: ' + JSON.stringify([a.typical_job_value, a.typical_job_usd, a.close_rate_of_10]));
   ok(a.questions.length === 2 && a.questions[0].question === 'Are you still a certified Andersen installer?' && a.questions[0].answer === 'Yes' && a.questions[1].answer === '', 'specific questions');
   ok(a.domain_status === 'I have already purchased a domain.' && a.domain === 'samplehomeservices.net' && a.domain_registrar === 'GoDaddy', 'domain');
   ok(a.signed_off.length === 13 && a.signed_off.indexOf('pricing') === 2 && a.signed_off.indexOf('photos') > -1 && a.team_photos === 0 && a.other_work_photos === 0, 'every section approved');
@@ -321,7 +330,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ['pricing', 'basics', 'services', 'photos', 'area', 'praise', 'slogan', 'about'].forEach(id => q.click(q.act('ok', id)));
     q.click(q.act('logoPick', 'logo', 'none')); q.click(q.act('ok', 'logo'));
     q.click(q.act('design', 'design', 'Classic')); q.click(q.act('ok', 'design'));
-    for (let i = 0; i < 8; i++) q.click(q.act('gapNext', 'gaps'));
+    for (let i = 0; i < 10; i++) q.click(q.act('gapNext', 'gaps'));
     q.click(q.act('ok', 'gaps')); q.click(q.act('ok', 'domain'));
     ok(q.text().includes('12 of 12 approved') && !q.d.querySelector('[data-act="send"]').disabled, 'twelve sections, all approved: ' + ids());
     q.click(q.act('send')); await tick();
@@ -339,10 +348,11 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
     ok(x.card('pricing').textContent.includes('No pricing on your site'), 'no pricing: one tap and approve');
     x.click(x.act('logoPick', 'logo', 'none')); x.click(x.act('ok', 'logo'));
     x.click(x.act('design', 'design', 'Classic')); x.click(x.act('ok', 'design'));
-    for (let i = 0; i < 8; i++) x.click(x.act('gapNext', 'gaps'));
+    for (let i = 0; i < 10; i++) x.click(x.act('gapNext', 'gaps'));
     x.click(x.act('ok', 'gaps')); x.click(x.act('ok', 'domain'));
     x.click(x.act('send')); await tick();
     ok(sentX && sentX.answers.pricing_display === 'none' && sentX.answers.show_prices === false && sentX.answers.minimum_fee === '', 'no pricing is sent as no pricing');
+    ok(sentX && sentX.answers.typical_job_value === '' && sentX.answers.typical_job_usd === null && sentX.answers.close_rate_of_10 === null, 'skipping the typical job and jobs-won questions sends blanks, never a made-up number');
     // progress saved before pricing had its own section still loads, and keeps what they had said
     const old = x.saved() || (await (async () => { const z = await open({ respond: () => res(ready()) }); z.click(z.act('ok', 'basics')); return z.saved(); })());
     delete old.pricing; delete old.photos; delete old.services.added; delete old.praise.own; delete old.basics.showAddr; old.gaps.hidePrices = true; old.gaps.a.minFee = '$75'; old.t = 5;
@@ -614,7 +624,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
       services: ['Doors', 'Painting'], service_details: { Doors: { smallest_job: '$150', faqs: [{ question: 'q', answer: 'a' }], photos: 2 }, Painting: { smallest_job: 'Just my visit minimum', faqs: [], photos: 0 } },
       primary_city_state: 'DeKalb, IL', areas: ['Sycamore', 'Genoa'], service_area_sentence: 'Serving DeKalb, Sycamore, Genoa and the surrounding area.',
       featured: ['Quality work'], slogan: 'Done right', bio: 'I am Joe.\n\nI fix things.', site_design: 'Bold', logo_choice: 'Upload here',
-      minimum_fee: '$95', show_prices: false, wants_more_of: 'Bath remodels', insured: '$2M', license_number: '',
+      minimum_fee: '$95', show_prices: false, wants_more_of: 'Bath remodels', typical_job_value: '$1,250', typical_job_usd: 1250, close_rate_of_10: 3, insured: '$2M', license_number: '',
       questions: [{ question: 'Are you still a certified Andersen installer?', answer: 'Yes' }, { question: 'Other?', answer: '' }],
       domain_status: 'I have already purchased a domain.', domain: 'samplehomeservices.net', domain_registrar: 'GoDaddy' },
     files: [{ kind: 'logo', label: '', name: 'logo.png' }, { kind: 'photo', label: 'Doors', name: 'a.jpg' }, { kind: 'photo', label: 'Doors', name: 'b.jpg' }] }) });
@@ -623,6 +633,7 @@ async function open({ search = '?k=' + code, respond, storage = {} }) {
   ok(Array.from(nav.querySelectorAll('a:not(.nav-help)')).every(a => a.getAttribute('href').endsWith('?k=' + code)) && nav.querySelector('a.nav-help').getAttribute('href') === '#help' && p.d.querySelectorAll('#help').length === 1 && p.d.querySelector('section.card.help#help a.btn').getAttribute('href').startsWith('mailto:support@handymanmarketingpros.com?subject='), 'every menu link keeps the code, and Get help lands on the help card');
   ok(p.text().includes('These are the business details you approved on Dec 1') && !p.d.querySelector('#app input, #app textarea, #app button'), 'the record is read-only');
   ok(p.text().includes('Starting price: $150, 1 question, 2 photos') && p.text().includes('Kept off your site') && p.text().includes('samplehomeservices.net') && p.text().includes('2 files'), 'record shows what they approved');
+  ok(p.text().includes('Typical job') && p.text().includes('$1,250') && p.text().includes('3 of every 10 people who contact you'), 'record shows their typical job and how many of 10 hire them');
   ok(!p.d.querySelector('#app b') && p.text().includes('Sample Home <b>Services</b>'), 'record text is never treated as HTML');
   ok(p.text().includes('Your next steps') && p.text().includes('portal home'), 'not-built part says coming soon');
   p = await open({ respond: () => res({ state: 'none', first_name: 'Sam', business_name: 'Sample Handyman Solutions' }) });

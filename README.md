@@ -128,10 +128,17 @@ After they send it, the page shows what they approved, read-only, with the porta
   website or listings, it arrives filled in and marked "We found this", and becomes theirs once they
   change it. It never fills in a dollar amount.
 - The site designs a client can pick (five today) and their example links are the `DESIGNS` list at the top of the page's script. Each design has "Preview a live <name> site" right under it. To add one, add a line there and a small preview style (`.pv-<name>`) beside the others. Each design can show a screenshot of its example site: save it as `assets/designs/<name>.jpg` (960 by 600) and add `img:'/assets/designs/<name>.jpg'` to its line. Without one, or if the picture fails to load, the small drawn preview shows instead.
-- **A few quick questions** are the entries of `GAPS` in `setup()`: jobs they want more of, insurance, license
-  numbers, their software or CRM (`crm`), memberships (`memberships`), certifications (`certifications`) and
-  anything personal they want customers to know (`personal_notes`). Up to three questions the research wrote
-  for that one business follow, marked "Something we noticed while looking up your business".
+- **A few quick questions** are the entries of `GAPS` in `setup()`: jobs they want more of, what a typical job
+  brings in, how many of every 10 people who contact them hire them, insurance, license numbers, their software
+  or CRM (`crm`), memberships (`memberships`), certifications (`certifications`) and anything personal they want
+  customers to know (`personal_notes`). Up to three questions the research wrote for that one business follow,
+  marked "Something we noticed while looking up your business".
+- **The two money questions are for their results, never their website.** They are what turn a count of leads
+  into dollars (leads x jobs won x typical job). Both can be skipped. They are sent as:
+  - `typical_job_value`: what they typed ("$400 to $500").
+  - `typical_job_usd`: that amount as one whole number (450; a range gives its middle, "1.5k" gives 1500), or
+    `null` when it can't be read as one amount. Calculate with this one.
+  - `close_rate_of_10`: the number they tapped, 1 to 10, or `null`. Divide by 10 for a close rate.
 - **The domain section says plainly that they do not have to do anything about their domain right now**:
   we email the steps and handle the technical part.
 - A page can be sent once. To let a client send again: `update onboarding_profiles set submitted_at = null, status = 'ready' where token = '<code>';`
