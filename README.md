@@ -483,16 +483,20 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 - Only the fields `portal_profile` builds leave the database: no billing, plan, health scores, internal
   summaries, sales-call notes or team-only research.
 - A new client still gets the one-sitting sign-off first; their page is unchanged.
+- **FAQs for each service are parked** (Dec 23): every client gets the FAQs for the whole business only, whatever
+  their plan. One switch in the database, `portal_service_faqs_on()`, read by `portal_business` (`pro`) and
+  `portal_profile`. Make it return true to bring service FAQs back for clients on the higher plan. The research
+  still drafts them, so nothing has to be redone.
 
 #### What you do: what we have for each service, and what is missing
 
 Each service is a row: its name, one line of what we know about it ("Interior doors only"), then a box for each
-thing we can have for it, ticked when we do. A count of each sits above the list, and under it one short note per
-missing thing says what it is for and the one way to send it.
+thing we can have for it, ticked when we do. A count of each sits above the list, with a question mark beside it:
+hovering, focusing or tapping it says what that thing is for and the one way to send it (plain text, no links).
 
 | Column | Ticked when | Not ticked |
 |---|---|---|
-| Starting price | they gave us one on Your business (`answers.service_details.<service>.smallest_job`, a number), else their website shows one | "Not yet" (they reply to any email with one number per service) |
+| Pricing | they gave us one on Your business (`answers.service_details.<service>.smallest_job`, a number), else their website shows one | "Not yet" (they reply to any email with one number per service) |
 | Photo | the service is in `portal_checklists.items.photos_have`. The column shows only for clients with a checklist row | "Add" (goes to the uploader at the top) when it is in `photos_need`, else "Not yet" |
 | Service page | their website has a page about that service. The column shows only for clients whose plan includes pages (the page-request rule) and whose website we could read | "Request" opens the page request form |
 
