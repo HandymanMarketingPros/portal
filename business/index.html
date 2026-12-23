@@ -362,6 +362,17 @@ input[type=file]{font-size:16px;max-width:100%}
 .p-tile .k{font-size:13px;color:#555555}
 .p-tile .big{font:600 19px/1.3 Poppins,Arial,sans-serif}
 .p-sub{font:600 16px Poppins,Arial,sans-serif;margin:20px 0 8px}
+.p-head+.p-sub{margin-top:0}
+/* Your brand: the colors and fonts their website is built from */
+.p-swatches{display:flex;flex-wrap:wrap;gap:16px;list-style:none;margin:0;padding:0}
+.p-swatches li{display:grid;gap:2px;width:132px}
+.p-swatches .sw{display:block;height:72px;border-radius:8px;border:1px solid #D5DCE2;margin-bottom:6px}
+.p-swatches .k{font-size:13px;color:#555555}
+.p-swatches .hex{font-weight:500;letter-spacing:.02em}
+.p-tile .p-font{font-size:26px;font-weight:400;line-height:1.25;font-synthesis:none;overflow-wrap:anywhere}
+.p-site{margin-top:14px}
+.p-site a{display:inline-block;padding:4px 0;font-size:15px;font-weight:500}
+.p-slogan{font:600 19px/1.3 Poppins,Arial,sans-serif}
 .p-text{color:#555555;max-width:680px}
 .p-text+.p-text{margin-top:10px}
 .p-expert{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-start}
@@ -1638,14 +1649,38 @@ function showProfile(d){
     (stats?'<div class="p-tiles">'+stats+'</div>':'')
     +(themes.length?'<p class="p-text"'+(stats?' style="margin-top:16px"':'')+'>What customers mention most: '+esc(themes.join(', ').toLowerCase())+'.</p>':''));
 
-  // Your brand
+  // Your brand, the way a brand guide shows it: how they look (the colors and fonts their website is built from,
+  // read from the site itself) and how they sound (slogan, what sets them apart, their story).
   var Br=P.brand||{},apart=list(Br.apart),story=str(Br.story),site=str(B.website)?https('https://'+bare(B.website)):'';
-  var tiles=(str(Br.slogan)?'<div class="p-tile"><span class="k">Slogan</span><span class="big">“'+esc(str(Br.slogan))+'”</span></div>':'')
-    +(str(Br.design)?'<div class="p-tile"><span class="k">Website design</span><span class="big">'+esc(str(Br.design))+'</span>'
-      +(site?'<a href="'+esc(site)+'" target="_blank" rel="noopener noreferrer">See your live site</a>':'')+'</div>':'');
+  var ROLE={primary:'Main color',secondary:'Second color',accent:'Accent color'};
+  var colors=(Array.isArray(Br.colors)?Br.colors:[]).map(function(c){
+    var h=str(c&&c.hex).toUpperCase(),r=str(c&&c.role);
+    return /^#[0-9A-F]{6}$/.test(h)&&ROLE.hasOwnProperty(r)?{hex:h,label:ROLE[r]}:null;
+  }).filter(Boolean).slice(0,3);
+  function font(x){var f=str(x&&x.family);return /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/.test(f)?{family:f,google:x.google===true}:null;}
+  var Fo=Br.fonts||{},fh=font(Fo.heading),fb=font(Fo.body);
+  var fonts=fh&&fb&&fh.family===fb.family?[{k:'Headlines and body text',f:fh}]
+    :[fh?{k:'Headlines',f:fh}:null,fb?{k:'Body text',f:fb}:null].filter(Boolean);
+  // A font's name is shown in the font itself when it is a Google font; otherwise the name alone.
+  fonts.forEach(function(x){
+    var id='gf-'+x.f.family.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    if(!x.f.google||document.getElementById(id)){return;}
+    var l=document.createElement('link');
+    l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(x.f.family).replace(/%20/g,'+')+'&display=swap';
+    document.head.appendChild(l);
+  });
+  var looks=(colors.length?'<h3 class="p-sub">Your colors</h3><ul class="p-swatches">'+colors.map(function(c){
+      return '<li><span class="sw" style="background:'+c.hex+'" aria-hidden="true"></span><span class="k">'+c.label+'</span><span class="hex">'+c.hex+'</span></li>';
+    }).join('')+'</ul>':'')
+    +(fonts.length?'<h3 class="p-sub">Your fonts</h3><div class="p-tiles">'+fonts.map(function(x){
+      return '<div class="p-tile"><span class="k">'+x.k+'</span><span class="big p-font"'
+        +(x.f.google?' style="font-family:\''+x.f.family+'\',Poppins,Arial,sans-serif"':'')+'>'+esc(x.f.family)+'</span></div>';
+    }).join('')+'</div>':'');
+  if(looks&&site){looks+='<p class="p-site"><a href="'+esc(site)+'" target="_blank" rel="noopener noreferrer">See them on your live site</a></p>';}
   var firstPara=story.split(/\n+/)[0]||'',rest=story.slice(firstPara.length);
   sec('brand','Your brand','Your brand','How your business looks and sounds online.',
-    (tiles?'<div class="p-tiles">'+tiles+'</div>':'')
+    looks
+    +(str(Br.slogan)?'<h3 class="p-sub">Your slogan</h3><p class="p-slogan">“'+esc(str(Br.slogan))+'”</p>':'')
     +(apart.length?'<h3 class="p-sub">What sets you apart</h3>'+chips(apart,'soft')
       :str(Br.apart_text)?'<h3 class="p-sub">What sets you apart</h3><p class="p-text">'+esc(str(Br.apart_text))+'</p>':'')
     +(story?'<h3 class="p-sub">Your story</h3>'+paras(firstPara)

@@ -471,7 +471,7 @@ business, built by `portal_profile(client_id)` and sent as `profile` by `portal_
 | What you do | one list of services (`portal_service_names`), and for each one what we know about it, its starting price, its photo and its page (see below) |
 | Where you work | towns and counties we looked up, else `clients.service_area`; each town says whether it has a city page |
 | Your reputation | `clients.gbp_rating` and `gbp_review_count`, plus the other review source we looked up |
-| Your brand | `clients.slogan`, `site_design`, `bio`; what sets them apart |
+| Your brand | Colors and fonts from `client_brand` (read from their live website); `clients.slogan`, `bio`; what sets them apart |
 | The expert behind your work | `clients.owner_bio` (shown only once authorship is set up), license and insurance from their intake answers, published post count |
 | Your FAQs | what we drafted for them, with one button into the review |
 | Where you're listed online | Google, Yelp, Facebook, Instagram and the other profiles we found (https links only) |
@@ -522,6 +522,45 @@ the boxes are the at-a-glance view.
   An empty string hides that service's line.
 - **See what a client gets:** `select portal_profile(<client id>) -> 'services';` and
   `select notes, pages, prices, towns, evidence, error from client_service_notes where client_id = <client id>;`
+
+### Your brand: their colors and fonts, like a brand guide
+
+Clients are never shown our internal design name ("Design F"). Your brand shows what they care about: how they
+look (their colors and fonts) and how they sound (slogan, what sets them apart, their story).
+
+- **Where colors and fonts come from.** The `portal-brand` function opens the home page of the client's website,
+  finds the site's own style settings (the Elementor kit every HMP site is built on) and reads the named colors
+  (main, second, accent, text) and the fonts used for headlines and body text. It saves them in `client_brand`
+  (one row per client). No AI is involved: what is saved is exactly what the website uses, so a color left over
+  from a template shows here too, the same as it does on their site.
+- **What the page shows.** Up to three swatches (main, second, accent) with their color codes; the text color is
+  kept in the table but not shown. The same color under two names is shown once. Each font is named, and shown
+  in its own letters when it is a Google font. If headlines and body text use one font, it is shown once.
+- **Nothing is guessed.** A website that could not be read, is not built on Elementor, or still has the builder's
+  stock palette shows no colors, and the rest of the section stands. Only plain hex colors and plain font names
+  are saved, and the page checks them again before showing them.
+- **Who is read, and when.** `brand_due()` lists clients with a portal link and a website who have nothing read
+  yet, and everyone again at the start of each month. A failed attempt keeps what they already have and is
+  retried 6 hours later, three times, then left for 30 days.
+- **Fixing a client's colors or fonts by hand.** The team's version wins and is never rewritten:
+  `update client_brand set overrides = '{"colors":[{"role":"primary","hex":"#B01818"},{"role":"secondary","hex":"#1E384B"}]}' where client_id = 62;`
+  Fonts work the same way: `{"fonts":{"heading":{"family":"Barlow","google":true},"body":{"family":"Barlow","google":true}}}`.
+  `overrides = '{}'` goes back to what the website says.
+- **Read one client now:** post `{"client_id": 62}` to the `portal-brand` function (with the cron secret).
+- **See what a client gets:** `select portal_profile(<client id>) -> 'brand';` and
+  `select colors, fonts, evidence, error, read_at from client_brand where client_id = <client id>;`
+- **The schedule.** The function is run by a pg_cron job named `portal-brand`, every 15 minutes, only when
+  someone is due. Check it exists with `select jobname, schedule from cron.job where jobname = 'portal-brand';`
+  If it does not, new portal clients are not read and nobody is re-read each month until it is created:
+
+      select cron.schedule('portal-brand', '13-59/15 * * * *', $c$
+        select net.http_post(
+          url := (select decrypted_secret from vault.decrypted_secrets where name = 'hmp_growth_project_url') || '/functions/v1/portal-brand',
+          headers := jsonb_build_object('Content-Type', 'application/json',
+            'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'hmp_growth_cron_secret')),
+          body := '{}'::jsonb, timeout_milliseconds := 140000)
+         where exists (select 1 from public.brand_due(1));
+      $c$);
 
 ### The resource hub on Home
 
@@ -578,6 +617,7 @@ the new one. Without it, a client can see a new page with the old look for a whi
 - `portal-review-themes`: writes "What people are saying about you" from a client's reviews (not called by any page).
 - `portal-call-themes`: writes "What callers are asking for" from a client's AI Receptionist calls (not called by any page).
 - `portal-service-notes`: writes what we know about each of a client's services, and finds their service pages, city pages and starting prices on their website (not called by any page).
+- `portal-brand`: reads the colors and fonts a client's website is built from (no AI) into `client_brand`, for Your brand.
 - `onboarding`: everything on Your business (read, send, saved progress, uploads and which service a photo shows).
 - `portal-hub-check`: once a day, finds which higher-plan clients have a marketing hub (not called by any page).
 - `onboarding-photos`: finds photos on a new client's current website (started by the database when their
